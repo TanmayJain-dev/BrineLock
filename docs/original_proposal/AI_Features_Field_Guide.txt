@@ -1,0 +1,380 @@
+Features for a
+Next-Generation
+AI System
+A catalogue of thirty-six product ideas, and a shortlist of the ten with the
+strongest case for being built.
+
+November 2026
+
+About this document
+Working notes, not a finished plan
+This document collects the feature ideas discussed so far for an AI product built around a language model,
+and ranks the ten that look most worth building. Part One is the shortlist, with notes on how each could be
+built and what could go wrong. Part Two is the full catalogue, grouped by theme. Part Three suggests where
+to start.
+A note on novelty. Almost none of these ideas is unprecedented. Most exist in research papers, early
+products or partial form. What is rare is a reliable, polished, integrated version that someone depends on
+every day. That gap is the opportunity, and it is why the shortlist favours problems where the pain is already
+clear and where buyers have budgets.
+A note on scope. No single feature lets a system do everything. Generality comes from a strong base model,
+tools it can call, a loop that plans and verifies, and a way of learning from its own failures. The ideas below
+are components of that kind of system, and the sensible way to use them is to pick one narrow problem and
+solve it completely before widening.
+A note on the base model. Training a frontier model from scratch costs enormous amounts of compute and
+is not where a small team should start. The practical route is to build on a strong open-weight model and put
+the differentiation in the layers around it: retrieval, verification, permissions, memory and tooling.
+
+Features for a Next-Generation AI System
+
+2
+
+Part One: The shortlist
+Ten features, in order of priority
+
+01 Capability-based agent security
+Catalogue #13
+
+WHAT IT IS Every input is tagged by trust level. Instructions from the user are trusted; emails, web pages
+
+and PDFs are untrusted data and can never trigger a tool call by themselves. Each task runs with a narrowly
+scoped token, for example read access to one folder and permission to send to one address, valid for a
+limited time.
+WHY IT MATTERS Prompt injection is the main reason companies hesitate to give agents real access. A
+
+system that makes the attack harmless by design, instead of trying to detect it, removes the blocker.
+HOW TO BUILD IT Keep the enforcement outside the model: a policy engine checks every proposed tool
+
+call against the task's token. The planner model sees untrusted content only as quoted data. Log every denied
+call.
+MAIN RISK Scopes that are too tight make the agent useless, and scopes that are too loose defeat the
+
+purpose. Expect to spend real time on defaults.
+
+02 Proof-carrying answers
+Catalogue #1
+
+WHAT IT IS A response is broken into individual claims. Each claim is linked to a source passage or to a
+
+computation that was actually executed, and each gets a score from a separate verifier model. The reader can
+see which sentences are grounded and which are the model's own inference.
+WHY IT MATTERS Citations are common, but they are attached to paragraphs and rarely checked.
+
+Claim-level checking is what lawyers, analysts and auditors actually need before they rely on an answer.
+HOW TO BUILD IT Claim extraction, retrieval of supporting spans, an entailment-style verifier (a fine-tuned
+
+small model works), and code execution for anything numeric. Calibrate verifier scores against a labelled set
+so that a score means something.
+MAIN RISK The verifier makes mistakes of its own. Report its measured accuracy instead of presenting
+
+scores as certainty.
+
+03 Error-budget mode
+Catalogue #2
+
+WHAT IT IS The user states how reliable the answer must be, such as 99 percent. The system escalates effort
+
+until the verifier clears that bar: single answer, repeated sampling, tool checks, adversarial review, and
+finally a refusal that says it could not reach the target.
+WHY IT MATTERS It changes what is being sold. Instead of paying per token, customers pay for a quality
+
+guarantee, which is a far easier conversation with a finance or risk team.
+HOW TO BUILD IT Needs the calibrated verifier from the previous feature. Build a calibration curve per
+
+domain so that 99 percent is a measured number. Set cost ceilings and tell the user what each level costs.
+MAIN RISK A guarantee is only as honest as the calibration behind it. Scope it to domains where you have
+
+evaluation data.
+
+Features for a Next-Generation AI System
+
+3
+
+04 Shadow-world preview with rollback
+Catalogue #27 + #7
+
+WHAT IT IS Before an agent changes anything real, it executes its plan against a clone of the environment (a
+
+database snapshot, a staging system, mocked APIs) and shows a diff of what would change. Approved
+actions are then applied through a ledger that records how to undo each one.
+WHY IT MATTERS People approve outcomes more confidently than plans. This is what makes it reasonable
+
+to point an agent at production systems.
+HOW TO BUILD IT Snapshot or fork of the data, a dry-run layer over each integration, a diff renderer, and an
+
+action ledger that stores an inverse operation for each step.
+MAIN RISK Some actions cannot be undone, such as a sent email or a payment. Classify them and require
+
+stronger approval.
+
+05 Permission-aware retrieval
+Catalogue #12
+
+WHAT IT IS Retrieval enforces the asker's access rights when documents are fetched, so the model never
+
+sees a file the user could not open themselves.
+WHY IT MATTERS Many internal RAG projects stall at security review because the index flattens
+
+everyone's permissions into one pool.
+HOW TO BUILD IT Carry access-control metadata from each source system into the index, filter on it before
+
+ranking, and re-check at generation time. Sync permission changes quickly.
+MAIN RISK Stale permissions, and indirect leaks through summaries or embeddings of restricted content.
+
+06 Verifiable inference receipts
+Catalogue #21
+
+WHAT IT IS Each output comes with a signed receipt naming the model, the hash of its weights and the
+
+prompt, along with an attestation from secure hardware that the computation ran unmodified.
+WHY IT MATTERS Audits, legal work, journalism and regulated industries need evidence of what produced
+
+an output. This is also where cryptographic experience gives a real advantage.
+HOW TO BUILD IT Run inference in confidential-computing environments, use remote attestation, sign
+
+receipts with a key held in the enclave, and publish a small tool anyone can use to verify them.
+Zero-knowledge proofs for large models are still too costly to use in practice.
+MAIN RISK A receipt proves what ran, not that the answer is correct, and it relies on trust in the hardware
+
+vendor.
+
+Features for a Next-Generation AI System
+
+4
+
+07 Self-building regression suite
+Catalogue #10
+
+WHAT IT IS The system turns a user's real tasks into a test set. When a new model version appears, it replays
+
+those tasks and reports what improved and what broke.
+WHY IT MATTERS Silent changes in model behaviour break prompts and workflows in production, and
+
+almost nobody offers per-user protection against it.
+HOW TO BUILD IT Log tasks with consent and strip personal data, cluster them into task types, generate
+
+checks (rubrics, reference outputs, a judge model with human spot checks), and diff results across versions.
+MAIN RISK Privacy handling, non-deterministic outputs, and bias in the judge model.
+
+08 Anti-scam and manipulation guardian
+Catalogue #32
+
+WHAT IT IS A phone or email assistant that watches for phishing, cloned voices and pressure tactics, and
+
+explains in plain language why something looks dangerous. With consent it can alert a trusted family
+member.
+WHY IT MATTERS Scam losses are large and fall hardest on older people. The buyer is clear: the relative
+
+who worries.
+HOW TO BUILD IT On-device speech and text classifiers, link and sender reputation, voice-clone detection,
+
+and a short explanation written for a non-technical reader.
+MAIN RISK False alarms destroy trust quickly, and deepfake detection is a moving target. Keep processing
+
+on the device where possible.
+
+09 Voice agent in regional languages
+Catalogue #18
+
+WHAT IT IS A phone or WhatsApp voice assistant that handles forms, loan paperwork, crop advice and bill
+
+payments in the caller's own dialect, including mixed speech such as Hindi and English in one sentence.
+WHY IT MATTERS Billions of people cannot use text chatbots comfortably. The big labs underserve dialect
+
+speech, and the dialect data you collect becomes a lasting advantage.
+HOW TO BUILD IT Open-weight speech recognition fine-tuned on collected dialect audio, an LLM with tool
+
+calling, speech synthesis, telephony or WhatsApp integration, and a human fallback.
+MAIN RISK Data collection is slow and costly, and mistakes in official forms carry real consequences. Read
+
+key fields back to the caller before submitting.
+
+Features for a Next-Generation AI System
+
+5
+
+10 Failure-to-skill loop
+Catalogue #31
+
+WHAT IT IS When the agent fails, it writes a short postmortem, converts it into a regression test, and stores
+
+the fix as a reusable skill. Over time the system gets better at the specific work it is given.
+WHY IT MATTERS The verified library of past failures is hard for a competitor to copy, and it is the honest
+
+route to a system that improves with use.
+HOW TO BUILD IT Capture the trace, generate the postmortem, build the test, and promote a fix only if it
+
+passes and does not break other tests.
+MAIN RISK Overfitting to old failures, and a library that grows without pruning.
+
+Features for a Next-Generation AI System
+
+6
+
+Part Two: The full catalogue
+All thirty-six ideas, grouped by theme. Numbers match the order in which the ideas were first
+raised.
+
+Reliability and verification
+1 Proof-carrying answers. Claim-level grounding with a separate verifier score on each claim.
+2 Error-budget mode. The user sets a reliability target; the system spends compute until it is met or
+
+abstains.
+3 Assumption sensitivity maps. Alongside an answer, a list of the assumptions it depends on and what
+
+would change the conclusion.
+4 Self-disagreement surfacing. Several independent reasoning paths are generated and the points where
+
+they diverge are shown.
+9 Causal tracing. Re-run generation with each retrieved item or instruction removed, and measure how the
+
+output shifts, to show what really influenced an answer.
+16 Code with verification certificates. Code delivered with property-based tests, a coverage report and a
+
+log of what was executed.
+26 Information-gain questioning. On ambiguous requests, ask the one question that most reduces
+
+uncertainty instead of a generic list.
+28 Pre-answer red team. An adversarial model attacks a draft before the user sees it, and the answer is
+
+revised.
+36 Goal negotiation. Before a large task, restate the goal, the constraints and a measurable definition of
+
+done.
+
+Agent safety and control
+7 Transactional agents with rollback. Every action is previewed, approved and recorded with an undo.
+12 Permission-aware retrieval. Access rights are enforced at retrieval time.
+13 Capability-based agent security. Untrusted content cannot trigger tools; tasks run with least-privilege
+
+tokens.
+27 Shadow-world action preview. Plans run first in a cloned environment and the user approves the
+
+resulting diff.
+34 Capability discovery. When a task needs a missing tool, the system finds or writes one in a sandbox,
+
+tests it, and adds it to a reviewed library.
+
+Memory and personalization
+5 User-owned memory with provable deletion. Memory stored as an encrypted portable file with per-fact
+
+deletion that actually removes data.
+10 Self-building regression suite. Real tasks become a test set for evaluating new model versions.
+11 Decision journal with calibration. Predictions and outcomes are logged so the model learns where it is
+
+overconfident for this person.
+
+Features for a Next-Generation AI System
+
+7
+
+14 Contradiction detection across project memory. A graph of decisions and specs flags new documents
+
+that conflict with earlier ones.
+15 Time-aware facts. Each fact carries a source date and validity window, and stale information is flagged.
+29 Portable personal adapter. A small personalization layer trained privately and owned by the user,
+
+usable across providers.
+30 Branching conversations. Branch a conversation to try two approaches, compare, and merge the
+
+conclusions.
+31 Failure-to-skill loop. Failures become postmortems, tests and reusable fixes.
+
+Trust infrastructure
+6 Confidential inference with attestation. Inference inside trusted execution environments with proof that
+
+the provider cannot read prompts.
+21 Verifiable inference receipts. Signed records of the model, weights hash and prompt behind each
+
+output.
+22 Content provenance. Signed lineage showing what was machine-generated, what was human-edited,
+
+and from which sources.
+23 Agent-to-agent contracts with escrow. Agents transact under signed terms, with payment released
+
+when delivery is verified. Early and speculative.
+
+Access and education
+18 Voice agent in regional languages. Spoken, dialect-aware assistance for forms, loans and everyday
+
+services.
+19 Teach-it-once workflow agent. Demonstrate a task once and have it compiled into a reliable,
+
+parameterized workflow with approval steps.
+20 Mastery-tracking tutor. A knowledge graph of what each student has actually learned drives the next
+
+question, with questioning preferred over answers.
+32 Anti-scam guardian. On-device detection of fraud, cloned voices and manipulation, with plain
+
+explanations.
+
+Platform and economics
+8 Hot-swappable skill cartridges. Small domain adapters that third parties can build and sell.
+17 Cost-quality routing. Small models for easy queries and large ones for hard queries, with a verifier
+
+deciding when to escalate.
+24 Expert escalation marketplace. Low-confidence questions go to vetted human experts, who are paid
+
+per answer; their responses become training data.
+25 Business digital twin. A simulation of pricing, supply or hiring built from company data, shown with
+
+uncertainty ranges.
+33 Federated learning across organizations. Competitors or hospitals improve a shared model using
+
+secure aggregation, without exchanging raw data.
+35 Task-to-expert-model routing. A registry of specialist models with a router that picks one per subtask.
+
+Features for a Next-Generation AI System
+
+8
+
+Part Three: Where to start
+A narrow first product
+Items 1 to 6 of the shortlist are really one product: a trust layer for AI agents, sold to enterprises and
+regulated industries. Permissions, verification and signed records reinforce one another, they are slow for
+large labs to copy once embedded in a customer's systems, and they become more valuable as models grow
+more capable. The cryptographic parts are also the area where prior experience gives the clearest head start.
+The consumer ideas (the scam guardian and the regional-language voice agent) are separate bets with their
+own audiences. They are worth pursuing only after deciding which market comes first, because they need
+different data, distribution and support.
+
+A rough sequence for the trust layer
+Phase
+
+Focus
+
+What to have at the end
+
+Weeks 1 to 4
+
+One real workflow, open-weight base model,
+retrieval, a basic policy engine for tool calls
+
+A working agent whose tool access is
+limited by task-scoped tokens
+
+Weeks 5 to 8
+
+Claim-level verifier, sandbox with action diff,
+action ledger
+
+Answers with grounding scores and a
+preview-then-approve flow
+
+Weeks 9 to 12
+
+Evaluation set, calibration, first pilot users
+
+Measured accuracy figures and
+feedback from real users
+
+The timeline is indicative and depends on team size and budget. Whatever the pace, collect evaluation data
+from the first day: a good private evaluation set and real user feedback are the most durable advantages a
+young AI product can build.
+Nobody can promise outcomes in advance. The reliable path is to choose a costly, clearly felt problem, ship
+a small version quickly, put it in front of real users, and let their experience decide what comes next.
+
+Features for a Next-Generation AI System
+
+9
+
+

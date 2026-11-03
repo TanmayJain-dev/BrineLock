@@ -1,0 +1,151 @@
+11/2/26, 6:45 PM - Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them. *Learn more*
+11/2/26, 6:45 PM - Rishabh Jamdagni MAIT'29 CSE created group "Startup"
+11/2/26, 6:45 PM - Rishabh Jamdagni MAIT'29 CSE added you
+11/2/26, 6:46 PM - Rishabh Jamdagni MAIT'29 CSE: Features with real differentiation potential
+
+1. Proof-carrying answers
+Every claim in a response is linked to a source span or an executed computation, and carries a score from a separately trained verifier model. The user sees which sentences are grounded and which are the model’s guess. Citations exist today, but claim-level verification with calibrated confidence is rare and hard to do well.
+
+2. Error-budget mode (“pay for certainty”)
+The user sets a target such as “I need 99% reliability.” The system spends more test-time compute (sampling, debate, verification, tool checks) until the verifier clears that bar, or it abstains and says so. Pricing is tied to guaranteed quality, not tokens.
+
+3. Assumption sensitivity maps
+Alongside the answer, the model lists which assumptions the conclusion depends on and what would flip it. This is useful for high-stakes work like legal, medical, finance, and engineering.
+
+4. Self-disagreement surfacing
+The model generates several independent reasoning paths and shows where they diverge, instead of hiding that behind one confident answer.
+
+5. Local-first, user-owned memory with provable deletion
+Memory is stored as a portable, encrypted file the user controls, with per-fact deletion that actually removes it. Given your cryptography background, this and the next one are where you’d have an unfair advantage.
+
+6. Confidential inference with attestation
+Run inference inside trusted execution environments and give users a verifiable attestation that the provider can’t read their prompts. Enterprises and regulated industries will pay for this.
+
+7. Transactional agents with rollback
+Every agent action goes into a ledger with preview, approval, and undo, like database transactions for AI actions. Agent reliability and safety are the biggest blocker to enterprise adoption, and this directly addresses it.
+
+8. Hot-swappable skill cartridges
+Small domain adapters (LoRA-style) that users or third parties can plug in and sell, which gives you a marketplace dynamic.
+11/2/26, 6:48 PM - Rishabh Jamdagni MAIT'29 CSE: Trust and debugging
+
+9. Causal “why did you say that” tracing
+For any answer, the system shows which retrieved chunks, memory items, and instructions actually changed the output. It works by re-running the generation with each piece ablated and measuring the shift, not by asking the model to explain itself, since self-explanations are often fabricated. This is expensive, but it’s the feature compliance teams want most.
+
+10. Personal regression suite that auto-builds itself
+The system quietly turns your past conversations and workflows into a test set. When a new model version ships, it replays your real tasks and reports “this upgrade is better at X but breaks your Y workflow.” Model updates silently breaking production prompts is a huge pain, and almost nobody solves it per user.
+
+11. Decision journal with calibration
+The model logs predictions and recommendations it made, you record outcomes, and over time it learns where it’s overconfident for you specifically. It’s a slow-burn moat because the data can’t be copied.
+11/2/26, 6:48 PM - Rishabh Jamdagni MAIT'29 CSE: Knowledge and code
+
+15. Time-aware facts
+Every stored fact carries a validity window and a source date. The model flags stale knowledge (“this pricing is 14 months old”) instead of stating it confidently.
+
+16. Code with verification certificates
+The agent ships code along with property-based tests, its own coverage report, and a log of what it actually executed, so you review evidence instead of vibes.
+
+17. Cost-quality routing with a guarantee
+Small models handle easy queries, big models handle hard ones, and the verifier decides when to escalate. You sell “same quality, 60% cheaper,” which is a simple pitch for CFOs.
+11/2/26, 6:49 PM - Rishabh Jamdagni MAIT'29 CSE: Access: AI for people who are locked out today
+
+18. Voice-first, low-literacy agent in regional languages
+A phone-call or WhatsApp-voice agent that handles government forms, loan paperwork, crop advice, and bills in the user’s own language and dialect. Billions of people can’t use text-based chatbots well. The hard parts are dialect speech recognition, code-switching (Hindi-English mixing), and tool use over voice, which is why the big labs underserve it. The build path is open-weight ASR plus an LLM, fine-tuned on your own collected dialect data.
+
+19. Teach-it-once workflow agent
+The user does a task once (screen recording plus narration) and the system turns it into a parameterized, reliable workflow with guardrails and approval steps. This is what lets non-programmers automate their jobs. The key is compiling the demo into a deterministic script where possible and using the LLM only for the fuzzy steps, which is much more reliable than a free-roaming agent.
+
+20. Mastery-tracking tutor
+A tutor that maintains a knowledge graph of what each student has actually mastered (using knowledge tracing, not chat history), then picks the next question to maximize learning. It tutors with questions rather than answers, and it flags when a student is just copying. Education has a huge market, and the data on what actually works for each learner is the moat.
+11/2/26, 6:50 PM - Rishabh Jamdagni MAIT'29 CSE: Trust infrastructure (where your crypto background pays off)
+
+21. Verifiable inference receipts
+Every output ships with a signed receipt: which model, which weights hash, which prompt, and a TEE attestation proving it ran unmodified. Full zero-knowledge proofs of LLM inference are still too expensive for large models, so attested hardware is the practical path today. This matters for audits, courts, journalism, and AI-generated contracts.
+
+22. Content provenance for everything the model touches
+Signed lineage on documents, code, and images so you can prove what was AI-generated, what was human-edited, and from which sources. Regulation is pushing in this direction, so the demand is coming whether or not anyone wants it.
+
+23. Agent-to-agent contracts with escrow
+Agents that negotiate and transact on behalf of people or companies, with commitments enforced by signed terms and escrowed payment released only when a verifier confirms delivery. This is early and speculative, but it’s the infrastructure layer for an agent economy if that arrives.
+11/2/26, 6:50 PM - Rishabh Jamdagni MAIT'29 CSE: Hybrid human + AI
+
+24. Expert escalation marketplace
+When the verifier’s confidence is low, the system routes the question to a vetted human expert (lawyer, doctor, engineer), pays them per answer, and uses their response as training data. Users get certainty, experts get income, and you get a data flywheel that pure-AI competitors can’t match.
+
+25. Business digital twin
+A simulation of a company’s pricing, supply chain, or hiring built from its own data, where agents play customers and competitors so decision-makers can test “what if we raise prices 8%?” before acting. It’s valuable but hard to validate, and the main risk is false confidence, so it must show uncertainty ranges.
+11/2/26, 6:51 PM - Rishabh Jamdagni MAIT'29 CSE: Reasoning and reliability
+
+26. Information-gain questioning
+Instead of guessing on ambiguous requests or asking generic clarifying questions, the model computes which single question would most reduce its uncertainty (expected information gain over candidate interpretations) and asks only that. This gives fewer wrong answers and fewer annoying back-and-forths. It’s buildable today with sampled interpretations plus a scoring step.
+
+27. Shadow-world action preview
+Before an agent touches your real systems, it runs the plan in a cloned sandbox (a database snapshot, a staging environment, a dry-run API layer) and shows you a diff of what would change. You approve the outcome rather than the plan. It pairs well with the rollback ledger from #7.
+
+28. Pre-answer red team
+For high-stakes outputs, a separate adversarial model attacks the draft (finds the weakest claim, the missing edge case, the misread requirement) and the answer is revised before you ever see it. Everyone has a critic loop in research, but few ship it as a default, tunable mode with cost controls.
+11/2/26, 6:51 PM - Rishabh Jamdagni MAIT'29 CSE: Memory and personalization
+
+29. Portable personal adapter
+A small personalization layer (preferences, style, domain vocabulary) trained privately on your data, owned by you, and usable across providers. It flips the lock-in model: your context belongs to you, not the platform. The hard parts are standardizing the format and keeping it private (on-device training or differential privacy).
+
+30. Git for conversations
+Branch a conversation to explore two approaches, compare outcomes side by side, and merge the conclusions back into a shared project state. Long, serious work is non-linear, and chat UIs force it into one thread.
+
+31. Failure-to-skill loop
+When an agent fails a task, it writes a postmortem, converts it into a regression test, and stores a reusable fix. Over time the system gets measurably better at your specific work instead of repeating mistakes. The moat is the accumulated, verified failure library.
+11/2/26, 6:51 PM - Rishabh Jamdagni MAIT'29 CSE: Protecting people
+
+32. Personal anti-scam and manipulation guardian
+A model that sits on your phone or email, reads calls, messages, and links in real time, and flags fraud, phishing, deepfake voices, and pressure tactics, with a plain-language explanation. It targets elderly users and families, who are underserved and lose enormous sums every year. Speech and message classifiers running on-device make this realistic, and it has a clear paying customer: the family member who worries.
+
+Collective intelligence
+
+33. Federated learning across companies
+Competitors or hospitals jointly improve a model using secure aggregation and differential privacy, without sharing raw data. Everyone gets a better model than any could train alone. This is hard to get right in practice (heterogeneous data, trust, legal agreements), which is exactly why it’s valuable if you solve it for one industry.
+11/2/26, 6:53 PM - Rishabh Jamdagni MAIT'29 CSE: 1. A strong base model. This is where raw capability lives, and it’s the one thing you shouldn’t build from scratch. Fine-tune or wrap an open-weight model.
+
+2. Tool use as the universal adapter. A model can’t do “everything,” but a model that can call code execution, a browser, databases, APIs, and other models can reach almost anything software can reach. Most of what looks like new capability is a new tool.
+
+3. A planner/executor loop with verification. Decompose the goal, act, check the result against evidence, retry or escalate. This is what turns a chatbot into something that finishes tasks. It ties together several of the earlier ideas: the verifier (#1, #2), the sandboxed preview (#27), and the rollback ledger (#7).
+
+4. Learning from your own failures. The failure-to-skill loop (#31) is the real route to “gets better at anything”: every failed task becomes a test and a reusable fix.
+11/2/26, 6:53 PM - Rishabh Jamdagni MAIT'29 CSE: 34. Capability discovery. When the system hits a task it can’t do, it works out what tool or skill is missing, searches for or writes it (in a sandbox), tests it, and adds it to a library. Over time its reach grows with use. The risk is safety, so every new skill needs review and permissions.
+
+35. Task-to-expert-model routing. A registry of specialized small models (vision, speech, code, math, domain) with a router that picks the right one per subtask. This beats one giant model on cost and often on accuracy.
+
+36. Goal negotiation. Before starting a large task, the system restates the goal, the success criteria, and the constraints, and proposes a measurable definition of done. Most agent failures start from a vague goal, and this is cheap to build.
+11/2/26, 6:54 PM - Rishabh Jamdagni MAIT'29 CSE: The top 10
+
+1. Capability-based agent security (#13)
+Untrusted content such as emails, web pages, and PDFs can never trigger tool calls on its own, and every task runs with a least-privilege token. Prompt injection is the main reason enterprises won’t deploy agents, so this has the strongest demand.
+
+2. Proof-carrying answers (#1)
+Each claim is tied to a source span or an executed computation, with a score from a separate verifier. Users see which sentences are grounded and which are guesses. Citations exist today, but calibrated claim-level verification does not.
+
+3. Error-budget mode (#2)
+The user sets a reliability target, and the system spends more compute (sampling, verification, tool checks) until the verifier clears it, or it abstains. You sell guaranteed quality instead of tokens.
+
+4. Shadow-world action preview with rollback (#27 + #7)
+Agents run the plan in a cloned sandbox first and show you a diff of what would change. Approved actions go into an undoable ledger. This is what makes agents safe to point at real systems.
+
+5. Permission-aware retrieval (#12)
+RAG that enforces each user’s access rights at retrieval time, so the model never sees a document the asker couldn’t open. Many corporate RAG projects fail security review on exactly this.
+
+6. Verifiable inference receipts (#21)
+Every output ships with a signed receipt covering the model, weights hash, and prompt, plus a TEE attestation that it ran unmodified. Full zero-knowledge proofs of large-model inference are still too expensive, so attested hardware is the practical route today.
+
+7. Self-building personal regression suite (#10)
+Your real tasks become a test set, and when a model upgrade ships, you get a report of what it improved and what it broke in your workflows. Silent regressions are a common pain and almost no one solves them per user.
+
+8. Anti-scam and manipulation guardian (#32)
+On-device detection of phishing, deepfake voices, and pressure tactics, with plain-language explanations. It has a clear buyer (the worried family member) and a clear distribution path.
+
+9. Voice-first agent in regional languages (#18)
+A phone or WhatsApp voice agent for forms, loans, and bills in the user’s dialect, with Hindi-English code-switching handled well. It’s the largest underserved audience on the list, and the dialect data you collect becomes the moat.
+
+10. Failure-to-skill loop (#31)
+Each failure becomes a postmortem, a regression test, and a stored fix, so the system measurably improves at your work over time. The accumulated verified failure library is hard to copy.
+11/2/26, 6:58 PM - Rishabh Jamdagni MAIT'29 CSE: AI_Features_Field_Guide.pdf (file attached)
+AI_Features_Field_Guide.pdf
+11/2/26, 6:58 PM - Rishabh Jamdagni MAIT'29 CSE: bhai bta ab
+11/2/26, 6:58 PM - Rishabh Jamdagni MAIT'29 CSE: hai feasible scalable ya nhii
