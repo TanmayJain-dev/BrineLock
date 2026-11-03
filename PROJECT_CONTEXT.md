@@ -3,7 +3,8 @@
 > **Document Type:** Living Architecture, Vision, and Synchronization Context  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity (Implementation & Systems Engine), Claude (Deep-Thinking & Architectural Stress-Tester)  
 > **Status:** Active Architecture & Specification Phase  
-> **Repository:** `/home/tanmay/.gemini/antigravity-cli/scratch/agent-sentinel`  
+> **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel) (Private)  
+> **Local Path:** `/home/tanmay/.gemini/antigravity-cli/scratch/agent-sentinel`  
 
 ---
 

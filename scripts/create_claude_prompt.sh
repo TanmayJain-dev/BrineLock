@@ -11,9 +11,11 @@ DISPATCH_FILE="$DISPATCH_DIR/ready_for_claude_web.md"
 cat << 'EOF' > "$DISPATCH_FILE"
 You are acting as the Principal Distributed Systems, Cryptography & AI Security Architect for Agent-Sentinel, working in partnership with Tanmay (Lead Engineer) and Antigravity (Google DeepMind systems agent).
 
-CONTEXT:
-We are building Agent-Sentinel: A deterministic, capability-based security & virtual dry-run middleware for autonomous AI agents (LangGraph, AutoGen, CrewAI, Hermes, Claude Code).
-We are designing this on a modest hardware budget (2 cores, 4GB RAM), with 100% deterministic security enforcement OUTSIDE the LLM.
+CONTEXT & REPOSITORY:
+- Project: Agent-Sentinel (A deterministic, capability-based security & virtual dry-run middleware for autonomous AI agents)
+- Repository: https://github.com/TanmayJain-dev/agent-sentinel (Private stealth repo)
+- Target Integrations: LangGraph, AutoGen, CrewAI, Hermes Agent, Claude Code
+- Hardware Constraints: 2 CPU cores, ~4GB RAM (100% deterministic security enforcement OUTSIDE the LLM; no heavy background microVMs)
 
 Please review the following deliberation request and deliver a deep-thinking, rigorous architectural response addressing formal threat models, data structures, trade-offs, and failure modes:
 
