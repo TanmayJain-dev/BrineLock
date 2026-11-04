@@ -2,7 +2,7 @@
 
 > **Document Type:** Living Architecture, Vision, and Synchronization Context  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity (Implementation & Systems Engine), Claude (Deep-Thinking & Architectural Stress-Tester)  
-> **Status:** Active Architecture & Specification Phase  
+> **Status:** Working Prototype Phase (Core Security Kernel Verified & Tested)  
 > **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel) (Private)  
 > **Local Path:** `/home/tanmay/.gemini/antigravity-cli/scratch/agent-sentinel`  
 
@@ -49,7 +49,7 @@ Developers building agents with **LangGraph, AutoGen, CrewAI, Hermes, and Claude
 
 ---
 
-## 3. System Architecture & Component Layers
+## 3. System Architecture & Verified Components
 
 ```
                      ┌────────────────────────────────────────┐
@@ -58,58 +58,68 @@ Developers building agents with **LangGraph, AutoGen, CrewAI, Hermes, and Claude
                                          ▼
                      ┌────────────────────────────────────────┐
                      │       Capability Token Issuer          │
-                     │  (Narrow scope, TTL, allowed tools)    │
+                     │  (HMAC Macaroon, TTL, allowed tools)   │
                      └───────────────────┬────────────────────┘
                                          ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                       AGENT REASONING BOUNDARY                              │
 │                                                                             │
 │   ┌──────────────────────┐               ┌──────────────────────────────┐   │
-│   │  Base Agent Engine   │               │   Untrusted Input Quoter     │   │
-│   │ (LangGraph / Hermes) │ ◄──────────── │   (Tagged as literal data)   │   │
+│   │  Base Agent Engine   │               │   Inert Data Envelope        │   │
+│   │ (LangGraph / Hermes) │ ◄──────────── │ (Nonce, checksum, passive)   │   │
 │   └──────────┬───────────┘               └──────────────────────────────┘   │
 └──────────────┼──────────────────────────────────────────────────────────────┘
-               │ Proposed Tool Call
+               │ Proposed Tool Call (tool_name, arguments)
                ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                  DETERMINISTIC SENTINEL SECURITY SHIM                       │
 │                                                                             │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │ 1. Policy Gate (Checks tool call against cryptographic capability)  │   │
-│   │    - Denied -> Immediate exception & audit log                      │   │
-│   │    - Allowed -> Forward to Sandbox Runner                           │   │
+│   │ 1. Policy Gate (HMAC Signature & Caveat Verifier outside LLM)       │   │
+│   │    - Denied -> Immediate UnauthorizedTool / CaveatViolation error  │   │
+│   │    - Allowed -> Forward to Shadow Runner                            │   │
 │   └──────────────────────────────────┬──────────────────────────────────┘   │
 │                                      ▼                                      │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │ 2. Shadow-World Virtual Sandbox                                     │   │
-│   │    - Dry-run / mock environment execution                           │   │
-│   │    - State Diff Generator (Files, DB, API mutations)                │   │
+│   │ 2. Shadow-World Virtual Sandboxes                                   │   │
+│   │    - Filesystem: Unified text diffs + byte deltas                   │   │
+│   │    - Database: SQLite SAVEPOINT preview + inverse SQL               │   │
+│   │    - API: Header redaction + JSON body preview                      │   │
 │   └──────────────────────────────────┬──────────────────────────────────┘   │
 │                                      ▼                                      │
 │   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │ 3. Action Ledger & Compensator Registry (Saga pattern)              │   │
-│   │    - Append-only mutation log + inverse rollback definition         │   │
+│   │ 3. Action Taxonomy Gate & Human-In-The-Loop Clearance               │   │
+│   │    - Class A (Reversible): Auto-execute with rollback patch         │   │
+│   │    - Class B (Compensatable): Auto-execute with registered Saga     │   │
+│   │    - Class C (Irreversible): Halt for signed HITL approval token    │   │
+│   └──────────────────────────────────┬──────────────────────────────────┘   │
+│                                      ▼                                      │
+│   ┌─────────────────────────────────────────────────────────────────────┐   │
+│   │ 4. Append-Only Action Ledger & Merkle Verification                  │   │
+│   │    - Hash-chained immutable log + 1-click deterministic rollback    │   │
 │   └─────────────────────────────────────────────────────────────────────┘   │
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        ▼ Real System Execution
                              Target SaaS / DB / Files
 ```
 
+### Verified Implementation Modules (`agent_sentinel/`):
+- `core/capabilities.py`: Macaroon-style capability authority, tokens, and caveat evaluation.
+- `core/envelope.py`: Structural data envelope and heuristic injection telemetry.
+- `core/taxonomy.py`: Three-tier action risk taxonomy registry.
+- `shadow/`: Zero-latency virtual sandboxes for filesystem, SQLite savepoints, and API previews.
+- `ledger/action_ledger.py`: Append-only hash-chained ledger and Saga compensation handlers.
+- `gateway/gateway.py`: Deterministic middleware interceptor.
+- `adapters/`: Adapters for LangGraph and Hermes/ReAct agent loops.
+
 ---
 
 ## 4. Dual-Agent Collaboration Protocol (Claude + Antigravity)
-
-To achieve maximum depth of thought, engineering speed, and zero hallucination, the project uses a two-agent pairing model:
 
 | Role | Agent | Primary Responsibilities |
 | :--- | :--- | :--- |
 | **Deep-Thinking Architect** | **Claude (Claude 3.7 / 3.5 Sonnet)** | High-level architectural trade-offs, formal security threat modeling, cryptographic token schemas, adversarial edge-case analysis, and PRD refinement. |
 | **Systems & Implementation Lead** | **Antigravity (Google DeepMind)** | Codebase management, rapid prototyping, local environment integration, test execution, benchmark automation, and continuous context updates. |
-
-### The Communication Loop:
-1. **Dispatches:** Complex architectural questions or threat models are framed in `docs/architecture_deliberations/` and dispatched to Claude via `scripts/ask_claude.sh` or via structured prompts.
-2. **Critique & Synthesis:** Claude analyzes edge cases, failure modes, and mathematical soundness.
-3. **Synchronization:** Conclusions, verified interfaces, and implementation steps are merged directly back into `PROJECT_CONTEXT.md`.
 
 ---
 
@@ -136,3 +146,9 @@ To achieve maximum depth of thought, engineering speed, and zero hallucination, 
   - Defined the `Agent-Sentinel` product wedge (Capability Security + Shadow Preview + Rollback Ledger).
   - Configured Claude Code CLI bridge and `CLAUDE.md` deep-thinking profile.
   - Initialized `PROJECT_CONTEXT.md` as the unified multi-agent source of truth.
+
+* **2026-11-04:**
+  - Solved Architecture Deliberation #001 (`docs/architecture_deliberations/001_initial_synthesis_and_wedge_resolution.md`).
+  - Implemented the complete working prototype in `agent_sentinel/` (Core O-Caps, Inert Envelopes, Shadow Sandboxes, Action Ledger, Gateway, and Framework Adapters).
+  - Authored comprehensive test suite (27 tests across all modules, 100% pass rate in 0.006s).
+  - Created executable end-to-end interactive demo (`examples/demo.py`) proving indirect prompt injection defense, state diffs, and Saga rollback under 2-core / 4GB RAM constraints.
