@@ -25,3 +25,10 @@ dependencies = [
 
 [project.scripts]
 sentinel = "agent_sentinel.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["agent_sentinel*", "sentinel_bench*"]
+
+[tool.setuptools.package-data]
+"agent_sentinel.web" = ["templates/*.html"]
+
