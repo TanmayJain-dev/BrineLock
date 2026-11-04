@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-sentinel"
+version = "1.2.0"
+description = "Deterministic Capability Security, State Diffs & Instant Rollback for Autonomous AI Agents"
+readme = "README.md"
+authors = [{ name = "Tanmay", email = "tanmay@agent-sentinel.dev" }]
+license = { text = "Apache-2.0" }
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography>=41.0.0",
+    "rich>=13.0.0",
+    "fastapi>=0.95.0",
+    "uvicorn>=0.20.0",
+]
+
+[project.scripts]
+sentinel = "agent_sentinel.cli.main:main"

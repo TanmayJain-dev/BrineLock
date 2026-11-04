@@ -13,6 +13,7 @@ import os
 
 from agent_sentinel.core.capabilities import CapabilityAuthority, Caveat
 from agent_sentinel.core.asymmetric_tokens import AsymmetricCapabilityAuthority
+from agent_sentinel.vibe import get_default_session, undo as vibe_undo
 from agent_sentinel.ui.tui import render_banner, render_token_scorecard, console
 from sentinel_bench.run_benchmarks import SentinelBenchmarkSuite
 
@@ -68,6 +69,32 @@ def cmd_mcp(args):
             sys.stdout.flush()
 
 
+def cmd_dashboard(args):
+    try:
+        import uvicorn
+        from agent_sentinel.web.app import create_app
+        app = create_app()
+        console.print(f"[bold green]✔ Launching Agent-Sentinel Live Console on http://{args.host}:{args.port}[/bold green]")
+        uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    except ImportError as e:
+        console.print(f"[bold red]❌ Dashboard requires fastapi and uvicorn: {e}[/bold red]")
+        console.print("[dim]Install via: pip install fastapi uvicorn[/dim]")
+
+
+def cmd_undo(args):
+    rolled = vibe_undo(steps=args.steps)
+    if rolled:
+        console.print(f"[bold green]✔ Rolled back {len(rolled)} action(s): {rolled}[/bold green]")
+    else:
+        console.print("[yellow]No committed actions to roll back.[/yellow]")
+
+
+def cmd_status(args):
+    session = get_default_session()
+    stat = session.status()
+    console.print(json.dumps(stat, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="sentinel",
@@ -90,6 +117,18 @@ def main():
     # mcp
     subparsers.add_parser("mcp", help="Run Model Context Protocol (MCP) JSON-RPC stdio server")
 
+    # dashboard
+    dash_p = subparsers.add_parser("dashboard", help="Start the live real-time web dashboard console")
+    dash_p.add_argument("--host", default="127.0.0.1", help="Host interface")
+    dash_p.add_argument("--port", type=int, default=8000, help="Port to listen on")
+
+    # undo
+    undo_p = subparsers.add_parser("undo", help="Undo/Rollback the last committed agent action")
+    undo_p.add_argument("--steps", type=int, default=1, help="Number of actions to rollback")
+
+    # status
+    subparsers.add_parser("status", help="Show active security session status")
+
     args = parser.parse_args()
 
     if args.command == "token-mint":
@@ -98,6 +137,12 @@ def main():
         cmd_bench(args)
     elif args.command == "mcp":
         cmd_mcp(args)
+    elif args.command == "dashboard":
+        cmd_dashboard(args)
+    elif args.command == "undo":
+        cmd_undo(args)
+    elif args.command == "status":
+        cmd_status(args)
     else:
         render_banner()
         parser.print_help()

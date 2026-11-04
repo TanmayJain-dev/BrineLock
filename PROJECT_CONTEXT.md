@@ -117,7 +117,10 @@ Developers building agents with **LangGraph, AutoGen, CrewAI, Hermes, and Claude
 - `adapters/`: Adapters for LangGraph (`LangGraphSentinelNode`), CrewAI (`CrewAISentinelGuard`), and Hermes/ReAct agent loops.
 - `mcp/server.py`: Model Context Protocol server exposing Sentinel policy tools.
 - `ui/tui.py` & `ui/approval_console.py`: Interactive approval console and Rich TUI for colorized state diffs, scorecards, and human-in-the-loop clearances.
-- `cli/main.py`: Command-line interface (`sentinel token-mint`, `sentinel bench`, `sentinel mcp`).
+- `cli/main.py`: Command-line interface (`sentinel token-mint`, `sentinel bench`, `sentinel mcp`, `sentinel dashboard`, `sentinel undo`, `sentinel status`).
+- `core/secret_shield.py`: Automatic credential, private key, and `.env` file protection and live secret masking.
+- `vibe.py`: Zero-config Vibe Coder API (`guard`, `protect`, `undo`, `VibeSession`).
+- `web/`: FastAPI-powered live web console (`app.py`, `templates/index.html`) for real-time monitoring and 1-click rollbacks.
 - `sentinel_bench/`: 10-scenario adversarial attack benchmark suite (EXPLOIT-01 to EXPLOIT-10).
 
 ---
@@ -161,10 +164,17 @@ Developers building agents with **LangGraph, AutoGen, CrewAI, Hermes, and Claude
   - Authored comprehensive test suite (27 tests across all modules, 100% pass rate in 0.006s).
   - Created executable end-to-end interactive demo (`examples/demo.py`) proving indirect prompt injection defense, state diffs, and Saga rollback under 2-core / 4GB RAM constraints.
 
-* **2026-11-05:**
+* **2026-11-05 (v1.1 Enterprise Adapters & WORM Compliance):**
   - Released Agent-Sentinel v1.1 with end-to-end multi-agent enterprise framework adapters and WORM compliance.
   - Added Network Egress Guard (`shadow/network_guard.py`) with domain allowlists, schema checks, and VCR replay.
   - Added WORM Compliance Exporter (`ledger/worm_exporter.py`) with Ed25519-signed Merkle checkpoints.
   - Added full Framework Adapters for LangGraph (`LangGraphSentinelNode`) and CrewAI (`CrewAISentinelGuard`).
   - Added interactive Human-In-The-Loop Approval Console (`ui/approval_console.py`) and unified CLI (`cli/main.py`).
   - Expanded test suite to **59 tests (100% passing in 7.05s)**.
+
+* **2026-11-05 (v1.2 Vibe Coder Ergonomics & Web Console):**
+  - Implemented SecretShield (`core/secret_shield.py`) preventing agents from reading or exfiltrating `.env`, SSH private keys, AWS credentials, and live API tokens.
+  - Implemented zero-configuration Vibe Coder API (`vibe.py`) featuring `with guard()` context manager, `@protect` decorator, and 1-click `undo()` rollback.
+  - Engineered real-time Web Dashboard (`web/app.py` & `web/templates/index.html`) offering visual diff previews, token telemetry, and browser-based 1-click approvals.
+  - Authored standard PyPI packaging manifest (`pyproject.toml`) declaring `agent-sentinel` 1.2.0.
+  - Expanded test suite to **66 unit tests** with complete isolation and resilience against missing optional packages.
