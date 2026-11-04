@@ -11,7 +11,7 @@
 ## 1. Genesis & The Problem Statement
 
 ### 1.1 Origin
-The project originated from a 36-feature ideation catalogue and top-10 shortlist compiled by Rishabh Jamdagni (MAIT '29 CSE) proposing a "Next-Generation AI System / Enterprise Trust Layer" (`docs/original_proposal/AI_Features_Field_Guide.txt`). 
+The project originated from an initial 36-feature ideation catalogue and top-10 shortlist proposing a "Next-Generation AI System / Enterprise Trust Layer" (`docs/original_proposal/AI_Features_Field_Guide.txt`). 
 
 ### 1.2 The Critical Audit (Separating Gold from Hallucinations)
 A thorough market and technical feasibility audit (`docs/evaluations/startup_evaluation_report.md`) revealed:
