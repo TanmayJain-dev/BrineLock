@@ -291,6 +291,35 @@ def create_app(session: Optional[VibeSession] = None):
             "rolled_back_ids": rolled_back,
         }
 
+    @app.post("/api/demo/seed")
+    def seed_demo_activity(request: Request):
+        """
+        1-Click Interactive Demo Seeder: Populates realistic agent activity,
+        a broken edit ready for 1-click Undo, and a Class C approval card.
+        """
+        user = resolve_user_from_req(request)
+        if user:
+            sess, app_mgr = get_or_create_user_session(user.id)
+        else:
+            sess = default_session
+            app_mgr = ApprovalConsoleManager(authority=default_session.authority)
+
+        # 1. Action 1: Initial safe commit
+        sess.run("write_file", path="app.py", content="# Production API v1.0\nimport os\nprint('Server online')\n")
+        # 2. Action 2: Broken code overwrite for 1-click undo testing
+        sess.run("write_file", path="app.py", content="# Accidental Buggy Edit\nraise SystemExit('Database connection pool exhausted')\n")
+        # 3. Action 3: Queue a realistic Class C pending approval
+        app_mgr.queue_request(
+            tool_name="send_external_refund",
+            arguments={"customer_id": 1042, "amount": 450.00, "reason": "Damaged goods in transit"},
+            state_diff={"diff_summary": "API Preview: POST https://api.stripe.com/v1/refunds (Amount: $450.00, Customer: #1042)"},
+            agent_id="cursor_composer_worker",
+        )
+        return {
+            "status": "success",
+            "message": "Generated 2 committed actions and 1 pending Class C approval ready to test!",
+        }
+
     @app.get("/api/held")
     def list_held(request: Request):
         user = resolve_user_from_req(request)

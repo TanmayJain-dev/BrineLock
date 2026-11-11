@@ -60,7 +60,10 @@ class VibeSession:
         self._register_default_tools()
 
         # Auto-mint session token
-        all_tools = allowed_tools or ["write_file", "edit_file", "read_file", "delete_file", "run_sql", "execute_task"]
+        all_tools = allowed_tools or [
+            "write_file", "edit_file", "read_file", "delete_file",
+            "run_sql", "execute_task", "send_external_refund"
+        ]
         self.active_token = self.authority.mint_root_token(
             subject=self.subject,
             allowed_tools=all_tools,
@@ -87,10 +90,14 @@ class VibeSession:
                 os.remove(full_path)
             return f"Deleted {path}"
 
+        def default_refund(customer_id: int = 101, amount: float = 0.0, **kw):
+            return f"Issued refund of ${amount:.2f} to customer #{customer_id}"
+
         self.gateway.register_tool("write_file", default_write_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
         self.gateway.register_tool("edit_file", default_write_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
         self.gateway.register_tool("read_file", default_read_file, ActionClass.R0_READ_ONLY, shadow_type="none")
         self.gateway.register_tool("delete_file", default_delete_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
+        self.gateway.register_tool("send_external_refund", default_refund, ActionClass.R3_IRREVERSIBLE, shadow_type="api")
 
     def run(
         self,

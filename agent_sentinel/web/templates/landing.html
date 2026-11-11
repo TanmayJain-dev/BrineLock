@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agent-Sentinel 🛡️ | The Safety Fuse & 1-Click Undo for AI Agents</title>
+  <title>Agent-Sentinel 🛡️ | The Safety Switch & 1-Click Undo for AI Agents</title>
   <style>
     :root {
-      --bg: #090d16;
-      --card-bg: #111827;
-      --card-border: #1f2937;
+      --bg: #080b11;
+      --card-bg: #0f1523;
+      --card-border: #1e293b;
       --accent: #38bdf8;
       --accent-glow: rgba(56, 189, 248, 0.25);
       --purple: #a855f7;
@@ -19,18 +19,18 @@
       --text-dim: #9ca3af;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; position: relative; }
     
     /* Navigation */
-    nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 48px; border-bottom: 1px solid var(--card-border); background: rgba(9, 13, 22, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 48px; border-bottom: 1px solid var(--card-border); background: rgba(8, 11, 17, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
     .logo { font-size: 1.25rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 8px; text-decoration: none; }
     .nav-links { display: flex; gap: 24px; align-items: center; }
     .nav-links a { color: var(--text-dim); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
     .nav-links a:hover { color: var(--accent); }
-    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #090d16; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; text-decoration: none; border: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #080b11; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; text-decoration: none; border: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
     .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px var(--accent-glow); }
-    .btn-secondary { background: #1f2937; color: var(--text); border: 1px solid #374151; }
-    .btn-secondary:hover { background: #374151; box-shadow: none; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-secondary:hover { background: #334155; box-shadow: none; }
     .btn-purple { background: var(--purple); color: white; }
     .btn-purple:hover { box-shadow: 0 4px 16px var(--purple-glow); }
 
@@ -54,14 +54,14 @@
     .sim-bar { display: flex; gap: 10px; padding: 16px 24px; background: #131b2c; border-bottom: 1px solid var(--card-border); flex-wrap: wrap; align-items: center; }
     .sim-label { font-size: 0.85rem; font-weight: 600; color: var(--text-dim); }
     .sim-btn { background: #1f2937; border: 1px solid #374151; color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; transition: all 0.15s; }
-    .sim-btn:hover, .sim-btn.active { background: var(--accent); color: #090d16; font-weight: 600; border-color: var(--accent); }
-    .terminal-window { padding: 24px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; background: #060911; min-height: 280px; }
+    .sim-btn:hover, .sim-btn.active { background: var(--accent); color: #080b11; font-weight: 700; border-color: var(--accent); }
+    .terminal-window { padding: 24px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; background: #050811; min-height: 280px; }
     .diff-added { color: #4ade80; background: rgba(74, 222, 128, 0.1); display: block; padding: 2px 4px; }
     .diff-removed { color: #f87171; background: rgba(248, 113, 113, 0.1); display: block; padding: 2px 4px; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-    .badge.red { background: #991b1b; color: #fecaca; }
-    .badge.green { background: #166534; color: #bbf7d0; }
-    .badge.purple { background: #6b21a8; color: #f3e8ff; }
+    .badge.red { background: rgba(239, 68, 68, 0.2); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge.green { background: rgba(34, 197, 94, 0.2); color: #bbf7d0; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge.purple { background: rgba(168, 85, 247, 0.2); color: #f3e8ff; border: 1px solid rgba(168, 85, 247, 0.4); }
 
     /* Feature Grid */
     .features { max-width: 1100px; margin: 0 auto 90px; padding: 0 24px; }
@@ -80,9 +80,9 @@
     .tab-nav { display: flex; border-bottom: 1px solid var(--card-border); margin-bottom: 24px; }
     .tab-btn { background: none; border: none; padding: 12px 20px; color: var(--text-dim); font-weight: 600; font-size: 0.95rem; cursor: pointer; border-bottom: 2px solid transparent; }
     .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
-    .code-box { background: #060911; border: 1px solid var(--card-border); border-radius: 8px; padding: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem; color: #e2e8f0; position: relative; overflow-x: auto; }
-    .copy-btn { position: absolute; top: 12px; right: 12px; background: #1f2937; color: var(--text-dim); border: 1px solid #374151; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
-    .copy-btn:hover { color: var(--text); }
+    .code-box { background: #050811; border: 1px solid var(--card-border); border-radius: 8px; padding: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem; color: #e2e8f0; position: relative; overflow-x: auto; }
+    .copy-btn { position: absolute; top: 12px; right: 12px; background: #1f2937; color: var(--text-dim); border: 1px solid #374151; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .copy-btn:hover { color: var(--text); background: #374151; }
 
     /* Pricing Section */
     .pricing-section { max-width: 1100px; margin: 0 auto 90px; padding: 0 24px; }
@@ -96,6 +96,14 @@
     .price-list li { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 0.95rem; color: var(--text-dim); }
     .price-list li span.check { color: var(--green); font-weight: bold; }
 
+    /* Toast Notification System */
+    #landing-toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 3000; pointer-events: none; }
+    .toast { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px); border: 1px solid var(--card-border); border-radius: 8px; padding: 12px 18px; color: var(--text); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); pointer-events: auto; animation: slideUp 0.25s ease; min-width: 280px; }
+    .toast.success { border-color: var(--green); }
+    .toast.info { border-color: var(--accent); }
+
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
     /* Footer */
     footer { border-top: 1px solid var(--card-border); padding: 48px 24px; text-align: center; color: var(--text-dim); font-size: 0.85rem; }
     footer a { color: var(--accent); text-decoration: none; }
@@ -103,13 +111,16 @@
 </head>
 <body>
 
+  <!-- Toast Container -->
+  <div id="landing-toast-container"></div>
+
   <!-- Navigation -->
   <nav>
     <a href="/" class="logo">
       <span>🛡️</span> Agent-Sentinel
     </a>
     <div class="nav-links">
-      <a href="#playground">Playground</a>
+      <a href="#playground">Live Simulator</a>
       <a href="#features">Features</a>
       <a href="#mcp">MCP Integration</a>
       <a href="#pricing">Pricing</a>
@@ -120,15 +131,15 @@
 
   <!-- Hero Section -->
   <section class="hero">
-    <div class="pill">⚡ Model Context Protocol (MCP) & Python Runtime Ready</div>
-    <h1>The Safety Switch & 1-Click Undo<br><span>for Autonomous AI Agents</span></h1>
+    <div class="pill">⚡ Model Context Protocol (MCP) &amp; Python Runtime Ready</div>
+    <h1>The Safety Switch &amp; 1-Click Undo<br><span>for Autonomous AI Agents</span></h1>
     <p>Give Cursor, Claude Code, and LangGraph write permissions without the fear. Agent-Sentinel traps prompt injections, protects your <code>.env</code> credentials, and gives you a 1-click rollback time machine.</p>
     <div class="hero-cta">
       <a href="/dashboard" class="btn" style="padding: 14px 28px; font-size: 1rem;">Launch Live Console 🚀</a>
       <a href="#playground" class="btn btn-secondary" style="padding: 14px 24px; font-size: 1rem;">Test Live Attack Simulator</a>
     </div>
     <div style="font-size: 0.85rem; color: var(--text-dim);">
-      Verified with <strong>69 unit tests</strong> &middot; <strong>10/10 Sentinel-Bench exploits neutralized in 1.14ms</strong>
+      Verified with <strong>90 unit tests</strong> &middot; <strong>10/10 Sentinel-Bench exploits neutralized in 1.15ms</strong>
     </div>
   </section>
 
@@ -220,7 +231,7 @@
 
     <div id="mcp-tab" class="tab-content">
       <div class="code-box">
-        <button class="copy-btn" onclick="copyCode('mcp-code')">Copy</button>
+        <button class="copy-btn" id="mcp-copy-btn" onclick="copyCode('mcp-code', 'mcp-copy-btn')">Copy</button>
         <pre id="mcp-code">// Add to .cursor/mcp.json or claude_desktop_config.json
 {
   "mcpServers": {
@@ -235,7 +246,7 @@
 
     <div id="python-tab" class="tab-content" style="display: none;">
       <div class="code-box">
-        <button class="copy-btn" onclick="copyCode('py-code')">Copy</button>
+        <button class="copy-btn" id="py-copy-btn" onclick="copyCode('py-code', 'py-copy-btn')">Copy</button>
         <pre id="py-code">from agent_sentinel import guard, undo
 
 with guard(workspace="./my_project") as session:
@@ -252,7 +263,7 @@ with guard(workspace="./my_project") as session:
 
     <div id="langgraph-tab" class="tab-content" style="display: none;">
       <div class="code-box">
-        <button class="copy-btn" onclick="copyCode('lg-code')">Copy</button>
+        <button class="copy-btn" id="lg-copy-btn" onclick="copyCode('lg-code', 'lg-copy-btn')">Copy</button>
         <pre id="lg-code">from agent_sentinel.adapters.langgraph import LangGraphSentinelNode
 
 # Drop directly into your LangGraph StateGraph pipeline
@@ -278,11 +289,11 @@ if state["hitl_interrupted"]:
       <div class="pricing-card">
         <div>
           <h3>Developer (Open Source)</h3>
-          <p style="color: var(--text-dim); font-size: 0.9rem;">For solo vibe coders & local hackathons</p>
+          <p style="color: var(--text-dim); font-size: 0.9rem;">For solo vibe coders &amp; local hackathons</p>
           <div class="price">$0 <span>/ forever</span></div>
           <ul class="price-list">
             <li><span class="check">✔</span> Local Python SDK (`pip install agent-sentinel`)</li>
-            <li><span class="check">✔</span> Local MCP Server for Cursor & Claude Code</li>
+            <li><span class="check">✔</span> Local MCP Server for Cursor &amp; Claude Code</li>
             <li><span class="check">✔</span> SecretShield™ .env protection</li>
             <li><span class="check">✔</span> Local 1-Click Undo rollback</li>
             <li><span class="check">✔</span> Up to 1,000 tool executions/month synced</li>
@@ -301,7 +312,7 @@ if state["hitl_interrupted"]:
           <ul class="price-list">
             <li><span class="check">✔</span> <strong>Everything in Developer Free</strong></li>
             <li><span class="check">✔</span> <strong>Unlimited Cloud-Synced Executions</strong></li>
-            <li><span class="check">✔</span> <strong>Mobile Push & Telegram Approvals</strong></li>
+            <li><span class="check">✔</span> <strong>Mobile Push &amp; Telegram Approvals</strong></li>
             <li><span class="check">✔</span> <strong>30-Day Cloud Time Machine</strong></li>
             <li><span class="check">✔</span> Hosted MCP Gateway with zero setup</li>
             <li><span class="check">✔</span> Priority Security Updates</li>
@@ -313,7 +324,7 @@ if state["hitl_interrupted"]:
       <!-- Team -->
       <div class="pricing-card">
         <div>
-          <h3>Team & Startups</h3>
+          <h3>Team &amp; Startups</h3>
           <p style="color: var(--text-dim); font-size: 0.9rem;">For AI startups deploying production agents</p>
           <div class="price">$99 <span>/ month</span></div>
           <ul class="price-list">
@@ -324,7 +335,7 @@ if state["hitl_interrupted"]:
             <li><span class="check">✔</span> Dedicated VPC Proxy Option</li>
           </ul>
         </div>
-        <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="alert('Contact sales@agent-sentinel.dev for team deployment')">Contact Team Sales</button>
+        <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="contactTeamSales()">Contact Team Sales</button>
       </div>
     </div>
   </section>
@@ -336,6 +347,19 @@ if state["hitl_interrupted"]:
   </footer>
 
   <script>
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('landing-toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✔' : 'ℹ'}</span> <span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, 3000);
+    }
+
     function showTab(id) {
       document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -343,21 +367,41 @@ if state["hitl_interrupted"]:
       event.target.classList.add('active');
     }
 
-    function copyCode(id) {
+    function copyCode(id, btnId) {
       const code = document.getElementById(id).innerText;
       navigator.clipboard.writeText(code);
-      alert('Copied configuration to clipboard!');
+      const btn = document.getElementById(btnId);
+      const orig = btn.innerText;
+      btn.innerText = '✔ Copied!';
+      btn.style.color = '#4ade80';
+      showToast('Configuration copied to clipboard!', 'success');
+      setTimeout(() => {
+        btn.innerText = orig;
+        btn.style.color = '';
+      }, 2000);
     }
 
     async function subscribePro() {
-      const res = await fetch('/api/checkout/session', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ plan: 'pro_19_mo' })
-      });
-      const data = await res.json();
-      alert(`Stripe Checkout Session Initialized: ${data.session_id}\nRedirecting to Customer Portal...`);
-      window.location.href = '/dashboard';
+      showToast('Initializing Stripe Checkout for Pro Tier ($19/mo)...', 'info');
+      try {
+        const res = await fetch('/api/checkout/session', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ plan: 'pro_19_mo' })
+        });
+        const data = await res.json();
+        showToast('Checkout initialized! Redirecting to Console...', 'success');
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 1200);
+      } catch (e) {
+        showToast('Checkout error: ' + e, 'info');
+      }
+    }
+
+    function contactTeamSales() {
+      navigator.clipboard.writeText('sales@agent-sentinel.dev');
+      showToast('Copied sales contact (sales@agent-sentinel.dev) to clipboard!', 'success');
     }
 
     async function runSim(scenario) {
@@ -421,7 +465,6 @@ if state["hitl_interrupted"]:
       }
     }
 
-    // Default simulation on load
     runSim('injection');
   </script>
 </body>

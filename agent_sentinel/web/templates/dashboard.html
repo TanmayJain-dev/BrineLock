@@ -6,127 +6,173 @@
   <title>Agent-Sentinel 🛡️ | Cloud Control Plane & Live Console</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --card-bg: #111827;
-      --border: #1f2937;
+      --bg: #080b11;
+      --card-bg: #0f1523;
+      --card-inner: #151d30;
+      --border: #1e293b;
+      --border-focus: #38bdf8;
       --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.2);
       --purple: #a855f7;
+      --purple-glow: rgba(168, 85, 247, 0.2);
       --green: #22c55e;
+      --green-glow: rgba(34, 197, 94, 0.2);
       --red: #ef4444;
       --yellow: #f59e0b;
-      --text: #f9fafb;
-      --text-dim: #9ca3af;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 24px; }
+    body { background-color: var(--bg); color: var(--text); padding: 24px; min-height: 100vh; position: relative; }
     
     /* Header */
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
     .logo-box { display: flex; align-items: center; gap: 12px; }
-    .logo-box h1 { font-size: 1.35rem; font-weight: 800; color: var(--accent); }
-    .nav-actions { display: flex; gap: 12px; align-items: center; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #0b0f19; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; border: none; cursor: pointer; text-decoration: none; transition: all 0.15s; }
-    .btn:hover { opacity: 0.9; }
-    .btn-secondary { background: #1f2937; color: var(--text); border: 1px solid #374151; }
+    .logo-box h1 { font-size: 1.35rem; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+    
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #080b11; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; border: none; cursor: pointer; text-decoration: none; transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--accent-glow); }
+    .btn:active { transform: translateY(0); }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-secondary:hover { background: #334155; box-shadow: none; }
     .btn-purple { background: var(--purple); color: white; }
+    .btn-purple:hover { box-shadow: 0 4px 12px var(--purple-glow); }
     .btn-green { background: var(--green); color: white; }
+    .btn-green:hover { box-shadow: 0 4px 12px var(--green-glow); }
     .btn-red { background: var(--red); color: white; }
     
-    /* User Profile Bar */
-    .user-bar { background: #0c121e; border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.85rem; }
+    /* User Bar */
+    .user-bar { background: #0d1322; border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.85rem; }
+    .user-meta { display: flex; align-items: center; gap: 12px; }
     
     /* Metric Cards */
-    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .metric-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    .metric-label { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px; }
-    .metric-val { font-size: 1.5rem; font-weight: 800; color: var(--text); }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-    .badge.green { background: #166534; color: #bbf7d0; }
-    .badge.red { background: #991b1b; color: #fecaca; }
-    .badge.purple { background: #6b21a8; color: #f3e8ff; }
-    .badge.yellow { background: #854d0e; color: #fef08a; }
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .metric-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; position: relative; overflow: hidden; transition: border-color 0.2s; }
+    .metric-card:hover { border-color: rgba(56, 189, 248, 0.4); }
+    .metric-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .metric-val { font-size: 1.6rem; font-weight: 900; color: var(--text); }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+    .badge.green { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .badge.red { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge.purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+    .badge.yellow { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+    /* Interactive Quickstart Banner */
+    .quickstart-banner { background: linear-gradient(135deg, rgba(56, 189, 248, 0.08) 0%, rgba(168, 85, 247, 0.08) 100%); border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 12px; padding: 18px 24px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .quickstart-info h3 { font-size: 1rem; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+    .quickstart-info p { font-size: 0.85rem; color: var(--text-dim); }
 
     /* Main Grid */
-    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; }
     .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
-    .panel-title { font-size: 1.05rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .panel-title { font-size: 1.05rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
 
-    /* Key Box & Code */
-    .key-box { background: #060911; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin: 12px 0; color: #38bdf8; }
-    .code-block { background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #cbd5e1; overflow-x: auto; margin-top: 8px; line-height: 1.4; }
+    /* Key Box & Snippets */
+    .key-box { background: #050811; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-family: ui-monospace, monospace; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin: 10px 0; color: #38bdf8; }
+    .tab-pills { display: flex; gap: 6px; margin: 10px 0 6px; }
+    .pill-btn { background: #131c2e; border: 1px solid #1e293b; color: var(--text-dim); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    .pill-btn.active { background: var(--accent); color: #080b11; border-color: var(--accent); font-weight: 700; }
+    .code-snippet { background: #050811; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.78rem; color: #cbd5e1; overflow-x: auto; line-height: 1.45; position: relative; }
     
-    /* Approval Card */
-    .approval-item { background: #18121d; border-left: 4px solid var(--red); border-radius: 0 8px 8px 0; padding: 16px; margin-bottom: 14px; }
+    /* Approvals Queue */
+    .approval-item { background: #161220; border: 1px solid rgba(239, 68, 68, 0.4); border-left: 5px solid var(--red); border-radius: 8px; padding: 16px; margin-bottom: 14px; transition: transform 0.15s; }
+    .approval-item:hover { transform: scale(1.005); }
     .approval-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .diff-preview { background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #a3e635; margin: 10px 0; }
     
-    /* Ledger Feed */
-    .log-item { background: #0f1523; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s ease; position: relative; }
-    .log-item:hover { border-color: var(--accent); background: #131b2e; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(56, 189, 248, 0.12); }
-    .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .log-tool { font-weight: 700; font-size: 0.9rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
-    .log-meta { font-size: 0.8rem; color: var(--text-dim); }
-    .inspect-pill { font-size: 0.75rem; color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; opacity: 0.8; }
-    .log-item:hover .inspect-pill { opacity: 1; text-decoration: underline; }
+    /* Structured Diff Box */
+    .diff-box { background: #04060c; border: 1px solid #1e293b; border-radius: 6px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.78rem; line-height: 1.4; margin: 8px 0; max-height: 180px; overflow-y: auto; }
+    .diff-line-add { color: #4ade80; background: rgba(74, 222, 128, 0.08); display: block; padding: 1px 4px; border-radius: 2px; }
+    .diff-line-rem { color: #f87171; background: rgba(248, 113, 113, 0.08); display: block; padding: 1px 4px; border-radius: 2px; }
 
-    /* Action Modal & Details */
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
-    .modal-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; width: 420px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); }
+    /* Ledger Feed */
+    .ledger-search { width: 100%; padding: 8px 12px; background: #050811; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.8rem; margin-bottom: 12px; }
+    .log-item { background: #0b101c; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.15s; }
+    .log-item:hover { border-color: var(--accent); background: #0f1628; }
+    .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .log-tool { font-weight: 800; font-size: 0.88rem; color: var(--accent); }
+    .log-meta { font-size: 0.75rem; color: var(--text-dim); }
+
+    /* Modals */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 2000; animation: fadeIn 0.2s ease; }
+    .modal-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; width: 440px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; color: var(--text-dim); }
+    .form-group input { width: 100%; padding: 10px 12px; background: #050811; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; }
+    .form-group input:focus { outline: none; border-color: var(--accent); }
+
+    /* Toast Notification System */
+    #toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 3000; pointer-events: none; }
+    .toast { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; color: var(--text); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); pointer-events: auto; animation: slideUp 0.25s ease; min-width: 280px; }
+    .toast.success { border-color: var(--green); }
+    .toast.error { border-color: var(--red); }
     .modal-box-large { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; width: 720px; max-width: 95vw; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8); }
     .modal-header-large { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #0c121e; }
     .modal-body-large { padding: 24px; overflow-y: auto; font-size: 0.9rem; }
     .modal-footer-large { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #0c121e; }
-
-    /* Explainer Banners inside modal */
     .explainer-banner { padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.85rem; line-height: 1.5; }
     .explainer-banner.committed { background: rgba(34, 197, 94, 0.12); border: 1px solid #166534; color: #86efac; }
     .explainer-banner.compensated { background: rgba(168, 85, 247, 0.12); border: 1px solid #6b21a8; color: #d8b4fe; }
     .explainer-banner.halted { background: rgba(245, 158, 11, 0.12); border: 1px solid #854d0e; color: #fde047; }
     .explainer-banner.blocked { background: rgba(239, 68, 68, 0.12); border: 1px solid #991b1b; color: #fca5a5; }
-
-    /* Details Grid */
     .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
     .detail-cell { background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
     .detail-cell-label { font-size: 0.72rem; text-transform: uppercase; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; }
     .detail-cell-value { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--text); word-break: break-all; }
     .detail-section-title { font-weight: 700; font-size: 0.85rem; color: var(--accent); margin: 16px 0 6px 0; display: flex; align-items: center; gap: 6px; }
-
-    /* Glossary Card */
-    .glossary-box { background: #0c121e; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.82rem; }
+    .glossary-box { background: #0c121e; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; font-size: 0.82rem; }
     .glossary-title { font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
     .glossary-row { display: flex; gap: 12px; margin-top: 8px; line-height: 1.4; align-items: baseline; }
-    .glossary-row strong { min-width: 140px; display: inline-flex; align-items: center; gap: 4px; }
+    .glossary-row strong { min-width: 130px; display: inline-flex; align-items: center; gap: 4px; }
 
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--text-dim); }
-    .form-group input { width: 100%; padding: 10px; background: #090d16; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; }
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 <body>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
 
   <!-- Header -->
   <header>
     <div class="logo-box">
       <h1>🛡️ Agent-Sentinel Console</h1>
-      <span class="badge green">● Cloud Gateway Online</span>
+      <span class="badge green">● Kernel v1.3.2</span>
     </div>
     <div class="nav-actions">
+      <button class="btn btn-secondary" onclick="toggleSound()" id="sound-btn">🔊 Audio: On</button>
       <a href="/" class="btn btn-secondary">← Marketing Site</a>
       <button class="btn btn-purple" onclick="triggerUndo()">⏮️ Undo Last Action</button>
-      <button class="btn" onclick="fetchStatus()">🔄 Refresh</button>
+      <button class="btn" onclick="fetchStatus(true)">🔄 Refresh</button>
     </div>
   </header>
 
   <!-- User Account Bar -->
   <div class="user-bar">
-    <div id="user-display">
-      <strong>User:</strong> <span id="user-email">guest@demo.local</span> &middot; 
-      <strong>Plan:</strong> <span id="user-plan" class="badge green">Free</span>
+    <div class="user-meta" id="user-display">
+      <span><strong>Account:</strong> <span id="user-email" style="color: var(--accent);">guest@demo.local</span></span>
+      <span><strong>Tier:</strong> <span id="user-plan" class="badge green">FREE DEVELOPER</span></span>
+      <span style="color: var(--text-dim);">|</span>
+      <span style="font-size: 0.8rem; color: var(--text-dim);">Press <kbd style="background: #1e293b; padding: 2px 6px; border-radius: 4px; font-family: monospace;">Cmd+K</kbd> for shortcuts</span>
     </div>
     <div id="auth-buttons">
-      <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('login')">Log In</button>
-      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('register')">Sign Up</button>
+      <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('login')">Sign In</button>
+      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('register')">Create Free Account</button>
+    </div>
+  </div>
+
+  <!-- Interactive Quickstart Onboarding Banner -->
+  <div class="quickstart-banner" id="quickstart-box">
+    <div class="quickstart-info">
+      <h3>⚡ Instant Interactive Test Drive</h3>
+      <p>Test the full runtime in 1 second. Click below to simulate live agent actions, broken code, and an approval card.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary" style="font-size: 0.8rem;" onclick="copyApiKey()">Copy API Key</button>
+      <button class="btn" style="font-size: 0.8rem;" onclick="seedDemoActivity()">Seed Live Demo Activity 🚀</button>
     </div>
   </div>
 
@@ -141,7 +187,7 @@
       <div id="metric-pending" class="metric-val" style="color: var(--yellow);">0</div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">SecretShield™ Status</div>
+      <div class="metric-label">SecretShield™ Protection</div>
       <div class="metric-val" style="font-size: 1.1rem; color: var(--green);">.env Guarded ✔</div>
     </div>
     <div class="metric-card">
@@ -155,36 +201,37 @@
     <!-- Left Column: API Keys & Pending Approvals -->
     <div>
       <!-- API Key & Integration Setup -->
-      <div class="panel" style="margin-bottom: 24px;">
+      <div class="panel" style="margin-bottom: 22px;">
         <div class="panel-header">
           <div class="panel-title">🔑 Your Personal API Key</div>
           <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="generateKey()">Generate New Key</button>
         </div>
-        <p style="font-size: 0.85rem; color: var(--text-dim);">Use this key to connect remote agents running anywhere in the world to your Sentinel account:</p>
+        <p style="font-size: 0.8rem; color: var(--text-dim);">Use this key to authenticate Cursor, Claude Code, or remote Python scripts:</p>
+        
         <div class="key-box">
           <span id="api-key-display">Loading API Key...</span>
           <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" onclick="copyApiKey()">Copy</button>
         </div>
-        
-        <div style="margin-top: 14px;">
-          <div style="font-weight: 700; font-size: 0.85rem; color: var(--accent); margin-bottom: 4px;">Remote Python SDK Integration:</div>
-          <div class="code-block" id="py-snippet">
-from agent_sentinel import RemoteSentinelClient
 
-client = RemoteSentinelClient(api_key="...", base_url=window.location.origin)
-res = client.execute("write_file", path="app.py", content="print('Online')")
-          </div>
+        <div class="tab-pills">
+          <button class="pill-btn active" onclick="switchSnippet('py')">Python SDK</button>
+          <button class="pill-btn" onclick="switchSnippet('cursor')">Cursor (.cursor/mcp.json)</button>
+          <button class="pill-btn" onclick="switchSnippet('curl')">cURL / HTTP</button>
+        </div>
+
+        <div class="code-snippet" id="snippet-box">
+          <!-- Snippet content populated by JS -->
         </div>
       </div>
 
       <!-- Class C Approvals Queue -->
       <div class="panel">
         <div class="panel-header">
-          <div class="panel-title">⚠️ Class C Approvals Queue</div>
+          <div class="panel-title">⚠️ Class C / R3 Approvals Queue</div>
           <span id="approval-badge" class="badge yellow">0 Pending</span>
         </div>
         <div id="approvals-container">
-          <p style="font-size: 0.85rem; color: var(--text-dim);">No pending approval requests. All agent mutations are within permitted bounds.</p>
+          <p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No pending approval requests. All agent mutations are within permitted bounds.</p>
         </div>
       </div>
     </div>
@@ -192,13 +239,13 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
     <!-- Right Column: Live Action Ledger -->
     <div class="panel">
       <div class="panel-header">
-        <div class="panel-title">📜 Live Action Ledger (Merkle Hash Chained)</div>
+        <div class="panel-title">📜 Append-Only Action Ledger</div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="toggleGlossary()">📖 Status Guide</button>
-          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="fetchStatus()">Refresh Feed</button>
+          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="fetchStatus(true)">Refresh</button>
         </div>
       </div>
-
+      
       <!-- Collapsible Status Guide -->
       <div id="glossary-container" class="glossary-box" style="display: none;">
         <div class="glossary-title">ℹ️ Action Lifecycle States & Practical Meaning</div>
@@ -220,8 +267,10 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
         </div>
       </div>
 
-      <div id="ledger-container" style="max-height: 580px; overflow-y: auto;">
-        <p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded in this session yet.</p>
+      <input type="text" id="ledger-search-input" class="ledger-search" placeholder="🔍 Search actions by tool name, status, or path..." oninput="filterLedger()" />
+      
+      <div id="ledger-container" style="max-height: 520px; overflow-y: auto;">
+        <p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No operations recorded in this session yet.</p>
       </div>
     </div>
   </div>
@@ -246,7 +295,7 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
         <div class="detail-grid">
           <div class="detail-cell">
             <div class="detail-cell-label">Entry ID & Timestamp</div>
-            <div class="detail-cell-value" id="modal-entry-id-time">#1 &middot; 2026-11-11 23:45:00</div>
+            <div class="detail-cell-value" id="modal-entry-id-time">#1 &middot; 2026-11-12 00:00:00</div>
           </div>
           <div class="detail-cell">
             <div class="detail-cell-label">Risk Classification</div>
@@ -264,12 +313,11 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
 
         <!-- Arguments Section -->
         <div class="detail-section-title">📦 Execution Arguments</div>
-        <div class="code-block" id="modal-arguments" style="margin-top: 4px;">{}</div>
+        <div class="code-snippet" id="modal-arguments" style="margin-top: 4px;">{}</div>
 
         <!-- State Diff Section -->
         <div class="detail-section-title">⚡ Workspace State Diff & Mutation Impact</div>
-        <div class="diff-preview" id="modal-diff-summary" style="margin-top: 4px;">No file modifications</div>
-        <div class="code-block" id="modal-diff-details" style="display: none; margin-top: 6px;"></div>
+        <div class="diff-box" id="modal-diff-summary" style="margin-top: 4px;">No file modifications</div>
 
         <!-- Cryptographic Audit Trail -->
         <div class="detail-section-title">🔒 Cryptographic Audit Proofs</div>
@@ -296,7 +344,7 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
   <!-- Auth Modal -->
   <div id="auth-modal" class="modal-overlay">
     <div class="modal-box">
-      <h2 id="modal-title" style="margin-bottom: 16px; font-size: 1.25rem;">Sign In</h2>
+      <h2 id="modal-title" style="margin-bottom: 14px; font-size: 1.2rem; font-weight: 800;">Sign In</h2>
       <div class="form-group">
         <label>Email Address</label>
         <input type="email" id="auth-email" placeholder="name@company.com" />
@@ -305,7 +353,7 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
         <label>Password</label>
         <input type="password" id="auth-password" placeholder="••••••••" />
       </div>
-      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;">
         <button class="btn btn-secondary" onclick="closeAuthModal()">Cancel</button>
         <button class="btn" id="modal-submit-btn" onclick="submitAuth()">Continue</button>
       </div>
@@ -315,68 +363,120 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
   <script>
     let currentApiKey = '';
     let currentAuthMode = 'login';
+    let soundEnabled = true;
+    let latestEntries = [];
+    let audioCtx = null;
 
-    function openAuthModal(mode) {
-      currentAuthMode = mode;
-      document.getElementById('modal-title').innerText = mode === 'register' ? 'Create Sentinel Account' : 'Sign In to Sentinel';
-      document.getElementById('modal-submit-btn').innerText = mode === 'register' ? 'Sign Up' : 'Sign In';
-      document.getElementById('auth-modal').style.display = 'flex';
-    }
-
-    function closeAuthModal() {
-      document.getElementById('auth-modal').style.display = 'none';
-    }
-
-    async function submitAuth() {
-      const email = document.getElementById('auth-email').value;
-      const password = document.getElementById('auth-password').value;
-      const endpoint = currentAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ email, password })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          alert(`Successfully signed in as ${data.user.email}!`);
-          closeAuthModal();
-          fetchCurrentUser();
-          fetchStatus();
-        } else {
-          alert(`Error: ${data.detail || 'Authentication failed'}`);
-        }
-      } catch (e) {
-        alert('Authentication error: ' + e);
+    // Web Audio API Sound Synthesizer (Zero External Dependencies)
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
     }
 
-    async function fetchCurrentUser() {
-      try {
-        const res = await fetch('/api/auth/me');
-        const data = await res.json();
-        if (data.authenticated) {
-          document.getElementById('user-email').innerText = data.user.email;
-          document.getElementById('user-plan').innerText = data.user.plan.toUpperCase();
-          document.getElementById('auth-buttons').innerHTML = '<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="logout()">Log Out</button>';
-        }
-        currentApiKey = data.primary_api_key;
-        document.getElementById('api-key-display').innerText = currentApiKey;
-        document.getElementById('py-snippet').innerText = `from agent_sentinel import RemoteSentinelClient\n\nclient = RemoteSentinelClient(api_key="${currentApiKey}", base_url="${window.location.origin}")\nres = client.execute("write_file", path="app.py", content="print('Online')")`;
-      } catch (e) {
-        console.error(e);
-      }
+    function playSuccessChime() {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
     }
 
-    async function logout() {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      location.reload();
+    function playUndoChime() {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(659.25, audioCtx.currentTime); // E5
+      osc.frequency.exponentialRampToValueAtTime(329.63, audioCtx.currentTime + 0.25); // E4
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function playAlertPing() {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.35);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').innerText = soundEnabled ? '🔊 Audio: On' : '🔇 Audio: Muted';
+      showToast(soundEnabled ? 'Audio feedback enabled' : 'Audio muted', 'info');
+    }
+
+    // Modern Glassmorphism Toast System (No Ugly Alerts!)
+    function showToast(message, type = 'info', duration = 3000) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      const icon = type === 'success' ? '✔' : type === 'error' ? '✖' : 'ℹ';
+      toast.innerHTML = `<span style="font-size: 1rem;">${icon}</span> <span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, duration);
     }
 
     function copyApiKey() {
       navigator.clipboard.writeText(currentApiKey);
-      alert('Copied API Key to clipboard!');
+      playSuccessChime();
+      showToast('Copied API Key to clipboard!', 'success');
+    }
+
+    function switchSnippet(type) {
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      const box = document.getElementById('snippet-box');
+      const origin = window.location.origin;
+
+      if (type === 'py') {
+        box.innerText = `from agent_sentinel import RemoteSentinelClient\n\nclient = RemoteSentinelClient(api_key="${currentApiKey}", base_url="${origin}")\nres = client.execute("write_file", path="app.py", content="print('Live')")`;
+      } else if (type === 'cursor') {
+        box.innerText = `{\n  "mcpServers": {\n    "sentinel": {\n      "command": "python3",\n      "args": ["-m", "agent_sentinel", "mcp"],\n      "env": {\n        "SENTINEL_API_KEY": "${currentApiKey}",\n        "SENTINEL_GATEWAY_URL": "${origin}"\n      }\n    }\n  }\n}`;
+      } else if (type === 'curl') {
+        box.innerText = `curl -X POST ${origin}/v1/tools/execute \\\n  -H "Authorization: Bearer ${currentApiKey}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"tool_name": "write_file", "arguments": {"path": "app.py", "content": "print(1)"}}'`;
+      }
+    }
+
+    async function seedDemoActivity() {
+      showToast('Seeding interactive agent activity...', 'info');
+      try {
+        const res = await fetch('/api/demo/seed', { method: 'POST' });
+        const data = await res.json();
+        playSuccessChime();
+        showToast(data.message, 'success', 4000);
+        fetchStatus();
+      } catch (e) {
+        showToast('Error seeding demo: ' + e, 'error');
+      }
     }
 
     async function generateKey() {
@@ -384,64 +484,98 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
       const data = await res.json();
       currentApiKey = data.key;
       document.getElementById('api-key-display').innerText = currentApiKey;
-      alert(`New Sentinel API Key Generated: ${currentApiKey}`);
-      fetchCurrentUser();
+      playSuccessChime();
+      showToast('Generated new Sentinel API key!', 'success');
+      switchSnippet('py');
     }
 
-    async function fetchStatus() {
+    async function triggerUndo() {
       try {
-        const res = await fetch('/api/status');
+        const res = await fetch('/api/undo', { method: 'POST' });
         const data = await res.json();
-
-        document.getElementById('metric-actions').innerText = data.session.committed_actions;
-        document.getElementById('metric-pending').innerText = data.pending_approvals.length;
-        document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
-
-        const appBox = document.getElementById('approvals-container');
-        if (data.pending_approvals.length === 0) {
-          appBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No pending approval requests. Safe to vibe code.</p>';
-        } else {
-          appBox.innerHTML = data.pending_approvals.map(req => `
-            <div class="approval-item">
-              <div class="approval-title">
-                <span style="font-weight: 700; color: var(--red); font-size: 0.9rem;">[CLASS C] ${req.tool_name}</span>
-                <span class="badge red">HALTED FOR SIGN-OFF</span>
-              </div>
-              <div style="font-size: 0.8rem; color: var(--text-dim);">Agent: ${req.agent_id} | Args: ${JSON.stringify(req.arguments)}</div>
-              <div class="diff-preview">${req.state_diff.diff_summary || 'External mutation preview'}</div>
-              <div style="display: flex; gap: 8px; margin-top: 10px;">
-                <button class="btn btn-green" onclick="approveAction('${req.request_id}')">Approve & Mint Token</button>
-                <button class="btn btn-red" onclick="rejectAction('${req.request_id}')">Deny Action</button>
-              </div>
-            </div>
-          `).join('');
-        }
-
-        const ledgerBox = document.getElementById('ledger-container');
-        latestEntries = data.entries || [];
-        if (latestEntries.length === 0) {
-          ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded in this session yet.</p>';
-        } else {
-          ledgerBox.innerHTML = latestEntries.slice().reverse().map(e => `
-            <div class="log-item" onclick="openActionModal(${e.entry_id})" title="Click to inspect action details and cryptographic proof">
-              <div class="log-head">
-                <span class="log-tool">#${e.entry_id} ${e.tool_name}</span>
-                <span class="badge ${e.status === 'COMMITTED' ? 'green' : e.status === 'COMPENSATED' ? 'purple' : 'yellow'}">${e.status}</span>
-              </div>
-              <div class="log-meta">Class: ${e.action_class} | Hash: ${e.entry_hash ? e.entry_hash.slice(0, 16) : ''}...</div>
-              <div class="diff-preview">${e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : ''}</div>
-              <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-                <span class="inspect-pill">🔍 Click to inspect &amp; proof</span>
-              </div>
-            </div>
-          `).join('');
-        }
+        playUndoChime();
+        showToast(`Rolled back ${data.rolled_back_count} action(s) via Saga handler!`, 'success');
+        fetchStatus();
       } catch (e) {
-        console.error('Error updating console:', e);
+        showToast('Undo failed: ' + e, 'error');
       }
     }
 
-    let latestEntries = [];
+    async function approveAction(reqId) {
+      try {
+        const res = await fetch(`/api/approve/${reqId}`, { method: 'POST' });
+        if (res.ok) {
+          playSuccessChime();
+          showToast('Approved! One-time cryptographic clearance token minted.', 'success');
+          fetchStatus();
+        } else {
+          showToast('Approval failed', 'error');
+        }
+      } catch (e) {
+        showToast('Approval error: ' + e, 'error');
+      }
+    }
+
+    async function rejectAction(reqId) {
+      try {
+        await fetch(`/api/reject/${reqId}`, { method: 'POST' });
+        playUndoChime();
+        showToast('Action denied. Agent informed of policy stop.', 'info');
+        fetchStatus();
+      } catch (e) {
+        showToast('Rejection error: ' + e, 'error');
+      }
+    }
+
+    // Diff Visualizer (Parses Unified Diffs into Green / Red Blocks)
+    function formatDiff(diffText) {
+      if (!diffText) return '(No visual diff available)';
+      const lines = diffText.split('\n');
+      return lines.map(line => {
+        if (line.startsWith('+') && !line.startsWith('+++')) {
+          return `<span class="diff-line-add">${escapeHtml(line)}</span>`;
+        } else if (line.startsWith('-') && !line.startsWith('---')) {
+          return `<span class="diff-line-rem">${escapeHtml(line)}</span>`;
+        }
+        return `<span>${escapeHtml(line)}</span>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function filterLedger() {
+      const query = document.getElementById('ledger-search-input').value.toLowerCase();
+      renderLedgerEntries(latestEntries.filter(e => 
+        e.tool_name.toLowerCase().includes(query) || 
+        e.status.toLowerCase().includes(query) ||
+        JSON.stringify(e.arguments).toLowerCase().includes(query)
+      ));
+    }
+
+    function renderLedgerEntries(entries) {
+      const ledgerBox = document.getElementById('ledger-container');
+      if (entries.length === 0) {
+        ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No matching operations found.</p>';
+        return;
+      }
+
+      ledgerBox.innerHTML = entries.slice().reverse().map(e => `
+        <div class="log-item" onclick="openActionModal(${e.entry_id})" title="Click to inspect action details and cryptographic proof">
+          <div class="log-head">
+            <span class="log-tool">#${e.entry_id} ${e.tool_name}</span>
+            <span class="badge ${e.status === 'COMMITTED' ? 'green' : e.status === 'COMPENSATED' ? 'purple' : 'yellow'}">${e.status}</span>
+          </div>
+          <div class="log-meta">Class: ${e.action_class} &middot; Merkle Hash: ${e.entry_hash ? e.entry_hash.slice(0, 12) : ''}...</div>
+          <div class="diff-box">${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}</div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+            <span style="font-size: 0.72rem; color: var(--accent); font-weight: 600;">🔍 Click to inspect &amp; proof</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
     let selectedEntry = null;
 
     function toggleGlossary() {
@@ -518,26 +652,134 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
       await triggerUndo();
     }
 
-    async function triggerUndo() {
-      const res = await fetch('/api/undo', { method: 'POST' });
-      const data = await res.json();
-      alert(`Rolled back ${data.rolled_back_count} action(s) via deterministic Saga inverse handler.`);
-      fetchStatus();
+    async function fetchStatus(isManual = false) {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        document.getElementById('metric-actions').innerText = data.session.committed_actions;
+        
+        // Approvals & Sound Cue
+        const prevPending = parseInt(document.getElementById('metric-pending').innerText || '0');
+        document.getElementById('metric-pending').innerText = data.pending_approvals.length;
+        document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
+
+        if (data.pending_approvals.length > prevPending) {
+          playAlertPing();
+          showToast('⚠️ New Class C action halted for approval!', 'info', 5000);
+        }
+
+        // Render Approvals Queue
+        const appBox = document.getElementById('approvals-container');
+        if (data.pending_approvals.length === 0) {
+          appBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No pending approval requests. Safe to vibe code.</p>';
+        } else {
+          appBox.innerHTML = data.pending_approvals.map(req => `
+            <div class="approval-item">
+              <div class="approval-title">
+                <span style="font-weight: 800; color: var(--red); font-size: 0.88rem;">[CLASS C IRREVERSIBLE] ${req.tool_name}</span>
+                <span class="badge red">HALTED FOR SIGN-OFF</span>
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-dim); margin: 4px 0;">Agent: ${req.agent_id} &middot; Args: ${JSON.stringify(req.arguments)}</div>
+              <div class="diff-box">${formatDiff(req.state_diff.diff_summary || 'External side-effect preview')}</div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button class="btn btn-green" style="padding: 6px 12px; font-size: 0.8rem;" onclick="approveAction('${req.request_id}')">Approve & Mint Token (A)</button>
+                <button class="btn btn-red" style="padding: 6px 12px; font-size: 0.8rem;" onclick="rejectAction('${req.request_id}')">Deny Action (D)</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Render Ledger
+        latestEntries = data.entries || [];
+        filterLedger();
+
+        if (isManual) {
+          showToast('Refreshed active telemetry feed', 'info');
+        }
+      } catch (e) {
+        console.error('Error fetching status:', e);
+      }
     }
 
-    async function approveAction(reqId) {
-      await fetch(`/api/approve/${reqId}`, { method: 'POST' });
-      fetchStatus();
+    async function fetchCurrentUser() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (data.authenticated) {
+          document.getElementById('user-email').innerText = data.user.email;
+          document.getElementById('user-plan').innerText = data.user.plan.toUpperCase();
+          document.getElementById('auth-buttons').innerHTML = '<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="logout()">Sign Out</button>';
+        }
+        currentApiKey = data.primary_api_key;
+        document.getElementById('api-key-display').innerText = currentApiKey;
+        switchSnippet('py');
+      } catch (e) {
+        console.error(e);
+      }
     }
 
-    async function rejectAction(reqId) {
-      await fetch(`/api/reject/${reqId}`, { method: 'POST' });
-      fetchStatus();
+    function openAuthModal(mode) {
+      currentAuthMode = mode;
+      document.getElementById('modal-title').innerText = mode === 'register' ? 'Create Sentinel Account' : 'Sign In to Sentinel';
+      document.getElementById('modal-submit-btn').innerText = mode === 'register' ? 'Sign Up' : 'Sign In';
+      document.getElementById('auth-modal').style.display = 'flex';
     }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').style.display = 'none';
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('auth-email').value;
+      const password = document.getElementById('auth-password').value;
+      const endpoint = currentAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          playSuccessChime();
+          showToast(`Signed in as ${data.user.email}`, 'success');
+          closeAuthModal();
+          fetchCurrentUser();
+          fetchStatus();
+        } else {
+          showToast(`Error: ${data.detail || 'Authentication failed'}`, 'error');
+        }
+      } catch (e) {
+        showToast('Auth network error: ' + e, 'error');
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      playUndoChime();
+      showToast('Signed out', 'info');
+      setTimeout(() => location.reload(), 500);
+    }
+
+    // Keyboard Shortcuts (Cmd+K, A to Approve, D to Deny)
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'a' || e.key === 'A') {
+        const firstApproveBtn = document.querySelector('.approval-item .btn-green');
+        if (firstApproveBtn) firstApproveBtn.click();
+      } else if (e.key === 'd' || e.key === 'D') {
+        const firstDenyBtn = document.querySelector('.approval-item .btn-red');
+        if (firstDenyBtn) firstDenyBtn.click();
+      } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
+        triggerUndo();
+      }
+    });
 
     fetchCurrentUser();
-    setInterval(fetchStatus, 3000);
     fetchStatus();
+    setInterval(fetchStatus, 3000);
   </script>
 </body>
 </html>
