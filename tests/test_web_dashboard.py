@@ -1,5 +1,5 @@
 """
-Unit Tests for Sentinel Web Dashboard API Endpoints
+Unit Tests for Sentinel Commercial Web Platform Endpoints
 """
 
 import unittest
@@ -20,7 +20,7 @@ from agent_sentinel.vibe import VibeSession
 
 
 @unittest.skipUnless(HAS_FASTAPI, "FastAPI/httpx not installed in test environment")
-class TestWebDashboard(unittest.TestCase):
+class TestWebPlatform(unittest.TestCase):
 
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
@@ -31,16 +31,20 @@ class TestWebDashboard(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
-    def test_get_dashboard_index(self):
+    def test_get_marketing_landing_page(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Agent-Sentinel", response.text)
-        self.assertIn("Vibe Console", response.text)
+        self.assertIn("Safety Switch", response.text)
+
+    def test_get_dashboard_page(self):
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Agent-Sentinel Console", response.text)
+        self.assertIn("Class C Approvals", response.text)
 
     def test_get_status_api(self):
-        # Commit an action in session
         self.session.run("write_file", path="demo.txt", content="sample")
-
         response = self.client.get("/api/status")
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -55,6 +59,33 @@ class TestWebDashboard(unittest.TestCase):
         data = res.json()
         self.assertEqual(data["status"], "rolled_back")
         self.assertEqual(data["rolled_back_count"], 1)
+
+    def test_generate_api_keys(self):
+        res = self.client.post("/api/keys/generate")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertTrue(data["key"].startswith("sentinel_live_"))
+
+    def test_checkout_session(self):
+        res = self.client.post("/api/checkout/session", json={"plan": "pro_19_mo"})
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data["status"], "checkout_initialized")
+        self.assertIn("cs_test_", data["session_id"])
+
+    def test_simulate_attack_scenario(self):
+        res = self.client.post("/api/simulate/injection")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data["scenario"], "injection")
+        self.assertEqual(data["intercepted_by"], "SentinelGateway")
+
+    def test_mcp_config_endpoint(self):
+        res = self.client.get("/api/mcp/config")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertIn("mcpServers", data)
+        self.assertIn("sentinel", data["mcpServers"])
 
 
 if __name__ == "__main__":

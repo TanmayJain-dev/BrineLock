@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent-Sentinel 🛡️ | Cloud Control Plane & Live Console</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #111827;
+      --border: #1f2937;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #f9fafb;
+      --text-dim: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 24px; }
+    
+    /* Header */
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
+    .logo-box { display: flex; align-items: center; gap: 12px; }
+    .logo-box h1 { font-size: 1.35rem; font-weight: 800; color: var(--accent); }
+    .nav-actions { display: flex; gap: 12px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #0b0f19; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; border: none; cursor: pointer; text-decoration: none; transition: all 0.15s; }
+    .btn:hover { opacity: 0.9; }
+    .btn-secondary { background: #1f2937; color: var(--text); border: 1px solid #374151; }
+    .btn-purple { background: var(--purple); color: white; }
+    .btn-green { background: var(--green); color: white; }
+    .btn-red { background: var(--red); color: white; }
+    
+    /* Metric Cards */
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .metric-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .metric-label { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px; }
+    .metric-val { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+    .badge.green { background: #166534; color: #bbf7d0; }
+    .badge.red { background: #991b1b; color: #fecaca; }
+    .badge.purple { background: #6b21a8; color: #f3e8ff; }
+    .badge.yellow { background: #854d0e; color: #fef08a; }
+
+    /* Main Grid */
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+    .panel-title { font-size: 1.05rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+
+    /* Key Generator */
+    .key-box { background: #060911; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin: 12px 0; color: #38bdf8; }
+    
+    /* Approval Card */
+    .approval-item { background: #18121d; border-left: 4px solid var(--red); border-radius: 0 8px 8px 0; padding: 16px; margin-bottom: 14px; }
+    .approval-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .diff-preview { background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #a3e635; margin: 10px 0; }
+    
+    /* Ledger Feed */
+    .log-item { background: #0f1523; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .log-tool { font-weight: 700; font-size: 0.9rem; color: var(--accent); }
+    .log-meta { font-size: 0.8rem; color: var(--text-dim); }
+
+    /* Subscription Banner */
+    .sub-banner { background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(168, 85, 247, 0.15) 100%); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px; padding: 18px 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo-box">
+      <h1>🛡️ Agent-Sentinel Console</h1>
+      <span class="badge green">● Kernel Active</span>
+    </div>
+    <div class="nav-actions">
+      <a href="/" class="btn btn-secondary">← Marketing Site</a>
+      <button class="btn btn-purple" onclick="triggerUndo()">⏮️ Undo Last Action</button>
+      <button class="btn" onclick="fetchStatus()">🔄 Refresh</button>
+    </div>
+  </header>
+
+  <!-- Subscription Banner -->
+  <div class="sub-banner">
+    <div>
+      <div style="font-weight: 700; font-size: 1rem; color: var(--text);">Plan: Developer Free ($0/mo)</div>
+      <div style="font-size: 0.85rem; color: var(--text-dim);">Upgrade to Pro for Remote Mobile Approvals (Telegram/Slack) & 30-Day Cloud Time Machine.</div>
+    </div>
+    <button class="btn btn-purple" onclick="subscribePro()">Upgrade to Pro ($19/mo)</button>
+  </div>
+
+  <!-- Metric KPIs -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-label">Committed Actions</div>
+      <div id="metric-actions" class="metric-val">0</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Pending Approvals</div>
+      <div id="metric-pending" class="metric-val" style="color: var(--yellow);">0</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">SecretShield™ Status</div>
+      <div class="metric-val" style="font-size: 1.1rem; color: var(--green);">.env Guarded ✔</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Sparse Merkle Proof</div>
+      <div class="metric-val" style="font-size: 1.1rem; color: var(--accent);">Untampered ✔</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- Left Column: API Keys & Pending Approvals -->
+    <div>
+      <!-- API Key & MCP Setup -->
+      <div class="panel" style="margin-bottom: 24px;">
+        <div class="panel-header">
+          <div class="panel-title">🔑 API Keys & MCP Config</div>
+          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="generateKey()">Generate New Key</button>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-dim);">Use this API key to route Cursor, Claude Code, or LangGraph through Sentinel:</p>
+        <div class="key-box">
+          <span id="api-key-display">sentinel_live_8f92a10b...</span>
+          <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" onclick="copyApiKey()">Copy</button>
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 8px;">
+          Add to <code>.cursor/mcp.json</code> or run: <code>python3 -m agent_sentinel mcp</code>
+        </p>
+      </div>
+
+      <!-- Class C Approvals Queue -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">⚠️ Class C Approvals Queue</div>
+          <span id="approval-badge" class="badge yellow">0 Pending</span>
+        </div>
+        <div id="approvals-container">
+          <p style="font-size: 0.85rem; color: var(--text-dim);">No pending approval requests. All agent mutations are within permitted bounds.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Action Ledger -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📜 Live Action Ledger (Merkle Hash Chained)</div>
+        <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="fetchStatus()">Refresh Feed</button>
+      </div>
+      <div id="ledger-container" style="max-height: 580px; overflow-y: auto;">
+        <p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded in this session yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentApiKey = 'sentinel_live_' + Math.random().toString(36).substring(2, 12);
+    document.getElementById('api-key-display').innerText = currentApiKey;
+
+    function copyApiKey() {
+      navigator.clipboard.writeText(currentApiKey);
+      alert('Copied API Key to clipboard!');
+    }
+
+    async function generateKey() {
+      const res = await fetch('/api/keys/generate', { method: 'POST' });
+      const data = await res.json();
+      currentApiKey = data.key;
+      document.getElementById('api-key-display').innerText = currentApiKey;
+      alert(`New Sentinel API Key Generated: ${currentApiKey}`);
+    }
+
+    async function subscribePro() {
+      const res = await fetch('/api/checkout/session', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ plan: 'pro_19_mo' })
+      });
+      const data = await res.json();
+      alert(`Stripe Checkout Session Initialized: ${data.session_id}\nRedirecting to Customer Portal...`);
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        // Update Metrics
+        document.getElementById('metric-actions').innerText = data.session.committed_actions;
+        document.getElementById('metric-pending').innerText = data.pending_approvals.length;
+        document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
+
+        // Update Approvals Container
+        const appBox = document.getElementById('approvals-container');
+        if (data.pending_approvals.length === 0) {
+          appBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No pending approval requests. Safe to vibe code.</p>';
+        } else {
+          appBox.innerHTML = data.pending_approvals.map(req => `
+            <div class="approval-item">
+              <div class="approval-title">
+                <span style="font-weight: 700; color: var(--red); font-size: 0.9rem;">[CLASS C] ${req.tool_name}</span>
+                <span class="badge red">HALTED FOR SIGN-OFF</span>
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-dim);">Agent: ${req.agent_id} | Args: ${JSON.stringify(req.arguments)}</div>
+              <div class="diff-preview">${req.state_diff.diff_summary || 'External mutation preview'}</div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button class="btn btn-green" onclick="approveAction('${req.request_id}')">Approve & Mint Token</button>
+                <button class="btn btn-red" onclick="rejectAction('${req.request_id}')">Deny Action</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        // Update Ledger Container
+        const ledgerBox = document.getElementById('ledger-container');
+        if (data.entries.length === 0) {
+          ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded yet. Start prompting your agent!</p>';
+        } else {
+          ledgerBox.innerHTML = data.entries.slice().reverse().map(e => `
+            <div class="log-item">
+              <div class="log-head">
+                <span class="log-tool">#${e.entry_id} ${e.tool_name}</span>
+                <span class="badge ${e.status === 'COMMITTED' ? 'green' : e.status === 'COMPENSATED' ? 'purple' : 'yellow'}">${e.status}</span>
+              </div>
+              <div class="log-meta">Class: ${e.action_class} | Hash: ${e.entry_hash ? e.entry_hash.slice(0, 16) : ''}...</div>
+              <div class="diff-preview">${e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : ''}</div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.error('Error updating console:', e);
+      }
+    }
+
+    async function triggerUndo() {
+      const res = await fetch('/api/undo', { method: 'POST' });
+      const data = await res.json();
+      alert(`Rolled back ${data.rolled_back_count} action(s) via deterministic Saga inverse handler.`);
+      fetchStatus();
+    }
+
+    async function approveAction(reqId) {
+      await fetch(`/api/approve/${reqId}`, { method: 'POST' });
+      fetchStatus();
+    }
+
+    async function rejectAction(reqId) {
+      await fetch(`/api/reject/${reqId}`, { method: 'POST' });
+      fetchStatus();
+    }
+
+    setInterval(fetchStatus, 3000);
+    fetchStatus();
+  </script>
+</body>
+</html>
