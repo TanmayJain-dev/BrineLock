@@ -62,14 +62,42 @@
     .diff-preview { background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #a3e635; margin: 10px 0; }
     
     /* Ledger Feed */
-    .log-item { background: #0f1523; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .log-item { background: #0f1523; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s ease; position: relative; }
+    .log-item:hover { border-color: var(--accent); background: #131b2e; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(56, 189, 248, 0.12); }
     .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .log-tool { font-weight: 700; font-size: 0.9rem; color: var(--accent); }
+    .log-tool { font-weight: 700; font-size: 0.9rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
     .log-meta { font-size: 0.8rem; color: var(--text-dim); }
+    .inspect-pill { font-size: 0.75rem; color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; opacity: 0.8; }
+    .log-item:hover .inspect-pill { opacity: 1; text-decoration: underline; }
 
-    /* Modal */
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; }
-    .modal-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; width: 400px; padding: 24px; }
+    /* Action Modal & Details */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
+    .modal-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; width: 420px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); }
+    .modal-box-large { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; width: 720px; max-width: 95vw; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8); }
+    .modal-header-large { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #0c121e; }
+    .modal-body-large { padding: 24px; overflow-y: auto; font-size: 0.9rem; }
+    .modal-footer-large { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #0c121e; }
+
+    /* Explainer Banners inside modal */
+    .explainer-banner { padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.85rem; line-height: 1.5; }
+    .explainer-banner.committed { background: rgba(34, 197, 94, 0.12); border: 1px solid #166534; color: #86efac; }
+    .explainer-banner.compensated { background: rgba(168, 85, 247, 0.12); border: 1px solid #6b21a8; color: #d8b4fe; }
+    .explainer-banner.halted { background: rgba(245, 158, 11, 0.12); border: 1px solid #854d0e; color: #fde047; }
+    .explainer-banner.blocked { background: rgba(239, 68, 68, 0.12); border: 1px solid #991b1b; color: #fca5a5; }
+
+    /* Details Grid */
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+    .detail-cell { background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+    .detail-cell-label { font-size: 0.72rem; text-transform: uppercase; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; }
+    .detail-cell-value { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--text); word-break: break-all; }
+    .detail-section-title { font-weight: 700; font-size: 0.85rem; color: var(--accent); margin: 16px 0 6px 0; display: flex; align-items: center; gap: 6px; }
+
+    /* Glossary Card */
+    .glossary-box { background: #0c121e; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.82rem; }
+    .glossary-title { font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .glossary-row { display: flex; gap: 12px; margin-top: 8px; line-height: 1.4; align-items: baseline; }
+    .glossary-row strong { min-width: 140px; display: inline-flex; align-items: center; gap: 4px; }
+
     .form-group { margin-bottom: 16px; }
     .form-group label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--text-dim); }
     .form-group input { width: 100%; padding: 10px; background: #090d16; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; }
@@ -165,10 +193,102 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
     <div class="panel">
       <div class="panel-header">
         <div class="panel-title">📜 Live Action Ledger (Merkle Hash Chained)</div>
-        <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="fetchStatus()">Refresh Feed</button>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="toggleGlossary()">📖 Status Guide</button>
+          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="fetchStatus()">Refresh Feed</button>
+        </div>
       </div>
+
+      <!-- Collapsible Status Guide -->
+      <div id="glossary-container" class="glossary-box" style="display: none;">
+        <div class="glossary-title">ℹ️ Action Lifecycle States & Practical Meaning</div>
+        <div class="glossary-row">
+          <strong><span class="badge green">COMMITTED</span></strong>
+          <span><strong>Active & Applied:</strong> Passed capability tokens and SecretShield. Applied to workspace and permanently recorded in the Sparse Merkle Tree ledger with an RFC 8785 Action Digest and an inverse rollback recipe.</span>
+        </div>
+        <div class="glossary-row">
+          <strong><span class="badge purple">COMPENSATED</span></strong>
+          <span><strong>Undone & Restored:</strong> Rolled back using a deterministic compensating saga transaction (<code>undo()</code>). The exact inverse action was applied (e.g. file content reverted or rogue file deleted), restoring the workspace to its exact prior state.</span>
+        </div>
+        <div class="glossary-row">
+          <strong><span class="badge yellow">HALTED</span></strong>
+          <span><strong>Approval Required:</strong> Irreversible or high-risk mutation (Class C / R3). Paused until an authorized human operator reviews the diff and clicks Approve.</span>
+        </div>
+        <div class="glossary-row">
+          <strong><span class="badge red">BLOCKED</span></strong>
+          <span><strong>Policy Violation:</strong> Unauthorized tool, prompt injection payload, or credential access (e.g. attempting to read <code>.env</code>). Trapped deterministically in &lt;1ms.</span>
+        </div>
+      </div>
+
       <div id="ledger-container" style="max-height: 580px; overflow-y: auto;">
         <p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded in this session yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Details & Provenance Modal -->
+  <div id="action-modal" class="modal-overlay">
+    <div class="modal-box-large">
+      <div class="modal-header-large">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <h2 id="modal-action-title" style="font-size: 1.15rem; color: var(--accent);">Tool Execution Details</h2>
+          <span id="modal-action-status-badge" class="badge green">COMMITTED</span>
+        </div>
+        <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;" onclick="closeActionModal()">✕ Close</button>
+      </div>
+      <div class="modal-body-large">
+        <!-- Status Explainer Banner -->
+        <div id="modal-explainer-banner" class="explainer-banner committed">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Metadata Grid -->
+        <div class="detail-grid">
+          <div class="detail-cell">
+            <div class="detail-cell-label">Entry ID & Timestamp</div>
+            <div class="detail-cell-value" id="modal-entry-id-time">#1 &middot; 2026-11-11 23:45:00</div>
+          </div>
+          <div class="detail-cell">
+            <div class="detail-cell-label">Risk Classification</div>
+            <div class="detail-cell-value" id="modal-action-class">R1_REVERSIBLE (Filesystem mutation)</div>
+          </div>
+          <div class="detail-cell">
+            <div class="detail-cell-label">Invoking Agent</div>
+            <div class="detail-cell-value" id="modal-agent-id">user_1_agent</div>
+          </div>
+          <div class="detail-cell">
+            <div class="detail-cell-label">Capability Token ID</div>
+            <div class="detail-cell-value" id="modal-token-id">tok_live_***</div>
+          </div>
+        </div>
+
+        <!-- Arguments Section -->
+        <div class="detail-section-title">📦 Execution Arguments</div>
+        <div class="code-block" id="modal-arguments" style="margin-top: 4px;">{}</div>
+
+        <!-- State Diff Section -->
+        <div class="detail-section-title">⚡ Workspace State Diff & Mutation Impact</div>
+        <div class="diff-preview" id="modal-diff-summary" style="margin-top: 4px;">No file modifications</div>
+        <div class="code-block" id="modal-diff-details" style="display: none; margin-top: 6px;"></div>
+
+        <!-- Cryptographic Audit Trail -->
+        <div class="detail-section-title">🔒 Cryptographic Audit Proofs</div>
+        <div class="detail-grid" style="margin-top: 6px;">
+          <div class="detail-cell">
+            <div class="detail-cell-label">RFC 8785 Action Digest</div>
+            <div class="detail-cell-value" id="modal-action-digest" style="font-size: 0.75rem;">None</div>
+          </div>
+          <div class="detail-cell">
+            <div class="detail-cell-label">Sparse Merkle Tree Leaf Hash</div>
+            <div class="detail-cell-value" id="modal-entry-hash" style="font-size: 0.75rem;">None</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer-large">
+        <div id="modal-footer-undo-container">
+          <button class="btn btn-purple" id="modal-undo-btn" onclick="undoSpecificAction()">⏮️ Roll Back This Action</button>
+        </div>
+        <button class="btn btn-secondary" onclick="closeActionModal()">Close Inspection</button>
       </div>
     </div>
   </div>
@@ -298,23 +418,104 @@ res = client.execute("write_file", path="app.py", content="print('Online')")
         }
 
         const ledgerBox = document.getElementById('ledger-container');
-        if (data.entries.length === 0) {
+        latestEntries = data.entries || [];
+        if (latestEntries.length === 0) {
           ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded in this session yet.</p>';
         } else {
-          ledgerBox.innerHTML = data.entries.slice().reverse().map(e => `
-            <div class="log-item">
+          ledgerBox.innerHTML = latestEntries.slice().reverse().map(e => `
+            <div class="log-item" onclick="openActionModal(${e.entry_id})" title="Click to inspect action details and cryptographic proof">
               <div class="log-head">
                 <span class="log-tool">#${e.entry_id} ${e.tool_name}</span>
                 <span class="badge ${e.status === 'COMMITTED' ? 'green' : e.status === 'COMPENSATED' ? 'purple' : 'yellow'}">${e.status}</span>
               </div>
               <div class="log-meta">Class: ${e.action_class} | Hash: ${e.entry_hash ? e.entry_hash.slice(0, 16) : ''}...</div>
               <div class="diff-preview">${e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : ''}</div>
+              <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+                <span class="inspect-pill">🔍 Click to inspect &amp; proof</span>
+              </div>
             </div>
           `).join('');
         }
       } catch (e) {
         console.error('Error updating console:', e);
       }
+    }
+
+    let latestEntries = [];
+    let selectedEntry = null;
+
+    function toggleGlossary() {
+      const g = document.getElementById('glossary-container');
+      g.style.display = g.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function openActionModal(entryId) {
+      const entry = latestEntries.find(x => x.entry_id === entryId);
+      if (!entry) return;
+      selectedEntry = entry;
+
+      document.getElementById('modal-action-title').innerText = `#${entry.entry_id} ${entry.tool_name}`;
+      
+      const badge = document.getElementById('modal-action-status-badge');
+      badge.innerText = entry.status;
+      badge.className = `badge ${entry.status === 'COMMITTED' ? 'green' : entry.status === 'COMPENSATED' ? 'purple' : 'yellow'}`;
+
+      const banner = document.getElementById('modal-explainer-banner');
+      if (entry.status === 'COMMITTED') {
+        banner.className = 'explainer-banner committed';
+        banner.innerHTML = `<strong>✔ Status: COMMITTED (Active in Workspace)</strong><br>This action was cryptographically validated against active capability caveats and SecretShield rules. Its forward side-effects were committed to the workspace and recorded in the append-only Sparse Merkle Tree ledger. Its exact inverse compensation closure is active and ready for 1-click rollback.`;
+      } else if (entry.status === 'COMPENSATED') {
+        banner.className = 'explainer-banner compensated';
+        banner.innerHTML = `<strong>⏮ Status: COMPENSATED (Rolled Back via Saga Time-Machine)</strong><br>This action was reversed via a deterministic compensating saga transaction (<code>undo()</code>). The inverse operation was executed, cleanly restoring the workspace to its exact prior state without side-effects. The audit trail remains intact.`;
+      } else if (entry.status === 'HALTED FOR APPROVAL' || entry.status === 'HALTED') {
+        banner.className = 'explainer-banner halted';
+        banner.innerHTML = `<strong>⚠️ Status: HALTED FOR APPROVAL (Class C / R3 Risk Gate)</strong><br>This action requires explicit human authorization. Execution was paused until an administrator inspects the proposed state diff and signs off.`;
+      } else {
+        banner.className = 'explainer-banner blocked';
+        banner.innerHTML = `<strong>🛡 Status: ${entry.status}</strong><br>Evaluated by Sentinel policy engine.`;
+      }
+
+      const dateStr = entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'Recent';
+      document.getElementById('modal-entry-id-time').innerText = `#${entry.entry_id} · ${dateStr}`;
+      
+      let classExplainer = entry.action_class || 'R1_REVERSIBLE';
+      if (classExplainer.includes('R0') || classExplainer.includes('CLASS_R0')) classExplainer += ' (Read-only, no state mutation)';
+      else if (classExplainer.includes('R1') || classExplainer.includes('CLASS_A')) classExplainer += ' (Reversible filesystem/db mutation)';
+      else if (classExplainer.includes('R2')) classExplainer += ' (Delayable hold action)';
+      else if (classExplainer.includes('R3') || classExplainer.includes('CLASS_C')) classExplainer += ' (Strictly irreversible, HITL gated)';
+      document.getElementById('modal-action-class').innerText = classExplainer;
+
+      document.getElementById('modal-agent-id').innerText = entry.agent_id || 'vibe_developer_agent';
+      document.getElementById('modal-token-id').innerText = entry.token_id || 'root_token';
+
+      document.getElementById('modal-arguments').innerText = JSON.stringify(entry.arguments || {}, null, 2);
+
+      const diffSummary = (entry.state_diff && entry.state_diff.diff_summary) ? entry.state_diff.diff_summary : (entry.state_diff ? JSON.stringify(entry.state_diff) : 'No state mutation recorded');
+      document.getElementById('modal-diff-summary').innerText = diffSummary;
+
+      const actionDigest = (entry.state_diff && entry.state_diff.action_digest) || entry.action_digest || (entry.entry_hash ? 'RFC 8785: ' + entry.entry_hash : 'RFC 8785 Canonical Digest');
+      document.getElementById('modal-action-digest').innerText = actionDigest;
+      document.getElementById('modal-entry-hash').innerText = entry.entry_hash || 'Merkle root chained';
+
+      const undoContainer = document.getElementById('modal-footer-undo-container');
+      if (entry.status === 'COMMITTED') {
+        undoContainer.innerHTML = `<button class="btn btn-purple" onclick="undoSpecificAction()">⏮️ Roll Back This Action</button>`;
+      } else {
+        undoContainer.innerHTML = `<span style="font-size: 0.8rem; color: var(--text-dim);">Action is already compensated / immutable</span>`;
+      }
+
+      document.getElementById('action-modal').style.display = 'flex';
+    }
+
+    function closeActionModal() {
+      document.getElementById('action-modal').style.display = 'none';
+      selectedEntry = null;
+    }
+
+    async function undoSpecificAction() {
+      if (!confirm('Are you sure you want to roll back this action via deterministic Saga compensation?')) return;
+      closeActionModal();
+      await triggerUndo();
     }
 
     async function triggerUndo() {

@@ -62,7 +62,11 @@ from agent_sentinel.mcp.server import SentinelMcpServer
 from agent_sentinel.ui.approval_console import ApprovalConsoleManager
 from agent_sentinel.vibe import guard, protect, undo, cancel_held, VibeSession
 from agent_sentinel.client import RemoteSentinelClient, remote_guard
-from agent_sentinel.web.auth import AuthStore, UserAccount
+try:
+    from agent_sentinel.web.auth import AuthStore, UserAccount
+except ImportError:
+    AuthStore = None  # type: ignore
+    UserAccount = None  # type: ignore
 
 __version__ = "1.3.0"
 

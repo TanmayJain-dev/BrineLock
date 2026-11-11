@@ -43,29 +43,41 @@ from agent_sentinel.core.secret_shield import SecretShieldViolationError
 from agent_sentinel.web.auth import AuthStore, UserAccount
 
 
-class RegisterPayload(BaseModel):
-    email: str
-    password: str
+if HAS_FASTAPI:
+    class RegisterPayload(BaseModel):
+        email: str
+        password: str
 
+    class LoginPayload(BaseModel):
+        email: str
+        password: str
 
-class LoginPayload(BaseModel):
-    email: str
-    password: str
+    class CheckoutPayload(BaseModel):
+        plan: str
 
+    class RemoteExecutePayload(BaseModel):
+        tool_name: str
+        arguments: dict[str, Any] = {}
+        session_id: str = "default_session"
+        hitl_approval_token: Optional[str] = None
 
-class CheckoutPayload(BaseModel):
-    plan: str
+    class RemoteUndoPayload(BaseModel):
+        steps: int = 1
+else:
+    class RegisterPayload:  # type: ignore
+        pass
 
+    class LoginPayload:  # type: ignore
+        pass
 
-class RemoteExecutePayload(BaseModel):
-    tool_name: str
-    arguments: dict[str, Any] = {}
-    session_id: str = "default_session"
-    hitl_approval_token: Optional[str] = None
+    class CheckoutPayload:  # type: ignore
+        pass
 
+    class RemoteExecutePayload:  # type: ignore
+        pass
 
-class RemoteUndoPayload(BaseModel):
-    steps: int = 1
+    class RemoteUndoPayload:  # type: ignore
+        pass
 
 
 def create_app(session: Optional[VibeSession] = None):
