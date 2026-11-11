@@ -1,14 +1,15 @@
 """
-Agent-Sentinel: Gateway Middleware & Policy Enforcement Shim (v1.3 Standard)
+Agent-Sentinel: Gateway Middleware & Policy Enforcement Shim (v1.4 Standard)
 
 The deterministic core gateway intercepting every autonomous AI agent tool call.
 Enforces:
-1. Cryptographic O-Cap verification & caveat attenuation
-2. Shadow-world virtual dry-run state diff generation
-3. Action classification (R0-R3) & mandatory Human-In-The-Loop gate for R3
-4. R2 Hold Queue with undo window for delayable actions
-5. Preview-to-execution digest binding (RFC 8785) preventing TOCTOU races
-6. Append-only action ledgering with Saga compensation hooks
+1. Dynamic Policy Studio & Guardrails evaluation (Delhi Police & Vibe Coder profiles)
+2. Cryptographic O-Cap verification & caveat attenuation
+3. Shadow-world virtual dry-run state diff generation
+4. Action classification (R0-R3) & mandatory Human-In-The-Loop gate for R3 / Restricted Tools
+5. R2 Hold Queue with undo window for delayable actions
+6. Preview-to-execution digest binding (RFC 8785) preventing TOCTOU races
+7. Append-only action ledgering with Saga compensation hooks
 """
 
 from __future__ import annotations
@@ -28,8 +29,11 @@ from agent_sentinel.core.taxonomy import (
 )
 from agent_sentinel.core.exceptions import (
     HumanApprovalRequiredException,
+    UnauthorizedToolError,
+    CapabilityCaveatViolationError,
     SentinelError,
 )
+from agent_sentinel.core.policy_studio import PolicyStudio, EnforcementMode, ToolPolicyRule
 from agent_sentinel.shadow.runner import ShadowRunner, StateDiff
 from agent_sentinel.ledger.action_ledger import ActionLedger, LedgerEntry
 from agent_sentinel.ledger.hold_queue import HoldQueue, HoldItem
@@ -43,6 +47,7 @@ class GatewayExecutionResult:
     ledger_entry: Optional[LedgerEntry] = None
     hold_item: Optional[HoldItem] = None
     action_digest: Optional[str] = None
+    policy_rule: Optional[dict[str, Any]] = None
     audit_notes: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -53,6 +58,7 @@ class GatewayExecutionResult:
             "ledger_entry": self.ledger_entry.to_dict() if self.ledger_entry else None,
             "hold_item": self.hold_item.to_dict() if self.hold_item else None,
             "action_digest": self.action_digest,
+            "policy_rule": self.policy_rule,
             "audit_notes": self.audit_notes,
         }
 
@@ -84,12 +90,14 @@ class SentinelGateway:
         shadow_runner: Optional[ShadowRunner] = None,
         ledger: Optional[ActionLedger] = None,
         hold_queue: Optional[HoldQueue] = None,
+        policy_studio: Optional[PolicyStudio] = None,
     ):
         self.authority = authority or CapabilityAuthority()
         self.taxonomy = taxonomy or ActionTaxonomyRegistry()
         self.shadow_runner = shadow_runner or ShadowRunner()
         self.ledger = ledger or ActionLedger()
         self.hold_queue = hold_queue or HoldQueue()
+        self.policy_studio = policy_studio or PolicyStudio()
         self._tool_executors: dict[str, Callable[..., Any]] = {}
         self._tool_invocation_counts: dict[str, int] = {}
 
@@ -144,10 +152,19 @@ class SentinelGateway:
         hold_r2: bool = False,
     ) -> GatewayExecutionResult:
         tool_meta = self.taxonomy.classify_or_default(tool_name)
+        policy_rule = self.policy_studio.evaluate_tool(tool_name)
+
+        # Check Policy Studio enforcement mode
+        if policy_rule.mode == EnforcementMode.STRICTLY_BLOCKED:
+            raise UnauthorizedToolError(
+                tool_name,
+                [f"Strictly Blocked by Policy '{self.policy_studio.active_profile.name}': {policy_rule.reasons}"]
+            )
+
         self._tool_invocation_counts[tool_name] = self._tool_invocation_counts.get(tool_name, 0) + 1
         inv_count = self._tool_invocation_counts[tool_name]
 
-        # Step 1: Deterministic Capability & Caveat Verification outside the LLM
+        # Step 1: Capability Verification outside the LLM
         self.authority.verify_token(
             token=token,
             tool_name=tool_name,
@@ -169,30 +186,40 @@ class SentinelGateway:
             token_id=token.token_id,
         )
 
-        # Step 4: Action Classification Gate (R3 / Class C HITL enforcement)
-        is_irreversible = tool_meta.action_class in (ActionClass.R3_IRREVERSIBLE, ActionClass.CLASS_C_IRREVERSIBLE)
-        if is_irreversible:
+        # Step 4: Action Classification & Policy Clearance Gate (R3 / Class C / REQUIRE_APPROVAL)
+        requires_human_approval = (
+            policy_rule.mode == EnforcementMode.REQUIRE_APPROVAL or
+            tool_meta.action_class in (ActionClass.R3_IRREVERSIBLE, ActionClass.CLASS_C_IRREVERSIBLE)
+        )
+
+        if requires_human_approval:
             if not hitl_approval_token or not self.authority.verify_hitl_approval(hitl_approval_token, tool_name, arguments):
                 raise HumanApprovalRequiredException(
                     tool_name=tool_name,
-                    action_class="CLASS_C_IRREVERSIBLE",
+                    action_class="CLASS_C_IRREVERSIBLE / R3",
                     state_diff=state_diff.to_dict(),
                     prompt=(
-                        f"CRITICAL: Tool '{tool_name}' is classified as R3_IRREVERSIBLE (CLASS_C_IRREVERSIBLE). "
+                        f"CRITICAL: Tool '{tool_name}' requires Human Clearance under policy '{self.policy_studio.active_profile.name}'. "
+                        f"Rule reason: {policy_rule.reasons}. "
                         f"Diff: {state_diff.diff_summary}. "
                         f"Action Digest: {action_digest[:16]}... "
-                        f"Execution is halted until an authorized human clearance token is supplied."
+                        f"Execution is halted until an authorized clearance token is signed."
                     ),
                 )
 
-        # Step 5: Handle R2 Delayable Hold Queue if requested
-        if tool_meta.action_class == ActionClass.R2_DELAYABLE_HOLD and hold_r2:
+        # Step 5: Handle R2 / HOLD_QUEUE Delayable Action
+        is_hold = (
+            policy_rule.mode == EnforcementMode.HOLD_QUEUE or
+            (tool_meta.action_class == ActionClass.R2_DELAYABLE_HOLD and hold_r2)
+        )
+        if is_hold and hold_r2:
+            hold_window = policy_rule.undo_window_seconds or tool_meta.undo_window_seconds
             hold_item = self.hold_queue.hold(
                 tool_name=tool_name,
                 arguments=arguments,
                 token_id=token.token_id,
                 agent_id=token.subject,
-                undo_window_seconds=tool_meta.undo_window_seconds,
+                undo_window_seconds=hold_window,
             )
             return GatewayExecutionResult(
                 success=True,
@@ -200,6 +227,7 @@ class SentinelGateway:
                 state_diff=state_diff,
                 hold_item=hold_item,
                 action_digest=action_digest,
+                policy_rule=policy_rule.to_dict(),
             )
 
         # Step 6: Real System Execution
@@ -247,4 +275,5 @@ class SentinelGateway:
             state_diff=state_diff,
             ledger_entry=ledger_entry,
             action_digest=action_digest,
+            policy_rule=policy_rule.to_dict(),
         )
