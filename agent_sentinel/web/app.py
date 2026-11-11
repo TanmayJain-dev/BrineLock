@@ -188,18 +188,24 @@ def create_app(session: Optional[VibeSession] = None):
                 "api_keys": keys,
                 "primary_api_key": keys[0]["key"] if keys else auth_store.create_api_key(user.id),
             }
-        # Guest / Demo state
+        # Guest / Demo state - return default seeded account keys so the live key is immediately ready and copyable
+        default_user = auth_store.get_user_by_api_key(AuthStore.KNOWN_SEED_KEY)
+        default_keys = auth_store.list_api_keys(default_user.id) if default_user else []
         return {
             "authenticated": False,
-            "user": {"id": 0, "email": "guest@demo.local", "plan": "free", "created_at": time.time()},
-            "api_keys": [{"key": "sentinel_live_demo_guest_key", "label": "Demo Key"}],
-            "primary_api_key": "sentinel_live_demo_guest_key",
+            "user": default_user.to_dict() if default_user else {"id": 1, "email": "tanmay@agent-sentinel.dev", "plan": "pro", "created_at": time.time()},
+            "api_keys": default_keys or [{"key": AuthStore.KNOWN_SEED_KEY, "label": "Tanmay Live Primary Key"}],
+            "primary_api_key": AuthStore.KNOWN_SEED_KEY,
         }
 
     @app.post("/api/keys/generate")
     def generate_api_key(request: Request):
         user = resolve_user_from_req(request)
-        user_id = user.id if user else 1  # default to user 1 or guest
+        if not user:
+            default_user = auth_store.get_user_by_api_key(AuthStore.KNOWN_SEED_KEY)
+            user_id = default_user.id if default_user else 1
+        else:
+            user_id = user.id
         new_key = auth_store.create_api_key(user_id, label=f"Key {time.strftime('%Y-%m-%d %H:%M')}")
         return {
             "key": new_key,
