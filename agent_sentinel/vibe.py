@@ -1,9 +1,9 @@
 """
-Agent-Sentinel: Vibe Coder Zero-Config API
+Agent-Sentinel: Vibe Coder Zero-Config API (v1.3 Standard)
 
 Ultra-simple, developer-friendly interface designed for rapid prototyping with LLMs.
 Gives developers 1-line decorators, context managers, and instant 1-click rollback:
-    from agent_sentinel.vibe import guard, protect, undo
+    from agent_sentinel.vibe import guard, protect, undo, cancel_held
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from agent_sentinel.shadow.cow_fs import CowFilesystem
 from agent_sentinel.shadow.fs_shadow import FilesystemShadow
 from agent_sentinel.shadow.runner import ShadowRunner
 from agent_sentinel.ledger.action_ledger import ActionLedger
+from agent_sentinel.ledger.hold_queue import HoldQueue, HoldItem
 
 
 class VibeSession:
@@ -33,6 +34,7 @@ class VibeSession:
         allowed_tools: Optional[list[str]] = None,
         auto_shadow: bool = True,
         shield_secrets: bool = True,
+        default_undo_window: float = 10.0,
     ):
         self.workspace = os.path.abspath(workspace)
         self.subject = subject
@@ -41,6 +43,7 @@ class VibeSession:
 
         self.authority = CapabilityAuthority()
         self.ledger = ActionLedger()
+        self.hold_queue = HoldQueue(default_undo_window=default_undo_window)
 
         # Virtual sandboxes
         self.cow_fs = CowFilesystem(lower_dir=self.workspace)
@@ -51,9 +54,9 @@ class VibeSession:
             authority=self.authority,
             shadow_runner=self.shadow_runner,
             ledger=self.ledger,
+            hold_queue=self.hold_queue,
         )
 
-        # Standard tools registered out-of-the-box
         self._register_default_tools()
 
         # Auto-mint session token
@@ -84,15 +87,16 @@ class VibeSession:
                 os.remove(full_path)
             return f"Deleted {path}"
 
-        self.gateway.register_tool("write_file", default_write_file, ActionClass.CLASS_A_REVERSIBLE, shadow_type="filesystem")
-        self.gateway.register_tool("edit_file", default_write_file, ActionClass.CLASS_A_REVERSIBLE, shadow_type="filesystem")
-        self.gateway.register_tool("read_file", default_read_file, ActionClass.CLASS_A_REVERSIBLE, shadow_type="none")
-        self.gateway.register_tool("delete_file", default_delete_file, ActionClass.CLASS_A_REVERSIBLE, shadow_type="filesystem")
+        self.gateway.register_tool("write_file", default_write_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
+        self.gateway.register_tool("edit_file", default_write_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
+        self.gateway.register_tool("read_file", default_read_file, ActionClass.R0_READ_ONLY, shadow_type="none")
+        self.gateway.register_tool("delete_file", default_delete_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
 
     def run(
         self,
         tool_name: str,
         hitl_approval_token: Optional[str] = None,
+        hold_r2: bool = False,
         **arguments: Any,
     ) -> GatewayExecutionResult:
         """
@@ -112,6 +116,7 @@ class VibeSession:
             tool_name=tool_name,
             arguments=norm_args,
             hitl_approval_token=hitl_approval_token,
+            hold_r2=hold_r2,
         )
 
     def undo(self, steps: int = 1) -> list[int]:
@@ -129,6 +134,15 @@ class VibeSession:
                 rolled_back_ids.append(e.entry_id)
         return rolled_back_ids
 
+    def cancel_held(self, hold_id: str) -> bool:
+        """
+        Cancels an R2 delayed action during its undo window.
+        """
+        return self.hold_queue.cancel(hold_id)
+
+    def list_held(self) -> list[HoldItem]:
+        return self.hold_queue.list_held()
+
     def status(self) -> dict[str, Any]:
         entries = self.ledger.get_entries()
         return {
@@ -138,10 +152,10 @@ class VibeSession:
             "allowed_tools": self.active_token.allowed_tools,
             "committed_actions": len(entries),
             "merkle_integrity": self.ledger.verify_integrity(),
+            "held_actions": len(self.hold_queue.list_held()),
         }
 
 
-# Global default session
 _global_session: Optional[VibeSession] = None
 
 
@@ -176,7 +190,7 @@ def guard(
 
 def protect(
     tool_name: Optional[str] = None,
-    action_class: ActionClass = ActionClass.CLASS_A_REVERSIBLE,
+    action_class: ActionClass = ActionClass.R1_REVERSIBLE,
     shadow_type: str = "filesystem",
 ):
     """
@@ -207,3 +221,8 @@ def undo(steps: int = 1) -> list[int]:
     """
     session = get_default_session()
     return session.undo(steps=steps)
+
+
+def cancel_held(hold_id: str) -> bool:
+    session = get_default_session()
+    return session.cancel_held(hold_id)

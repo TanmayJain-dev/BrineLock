@@ -26,6 +26,7 @@ from agent_sentinel.core.taint_tracker import (
 from agent_sentinel.core.secret_shield import (
     SecretShield,
     SecretShieldViolationError,
+    RegisteredSecret,
 )
 from agent_sentinel.core.taxonomy import (
     ActionClass,
@@ -55,20 +56,23 @@ from agent_sentinel.ledger.action_ledger import ActionLedger, LedgerEntry
 from agent_sentinel.ledger.sparse_merkle_tree import SparseMerkleTree, MerkleProof
 from agent_sentinel.ledger.wal_ledger import WalActionLedger, WalEntry, SagaStatus
 from agent_sentinel.ledger.worm_exporter import WormComplianceExporter, ComplianceCheckpoint
-from agent_sentinel.gateway.gateway import SentinelGateway, GatewayExecutionResult
+from agent_sentinel.ledger.hold_queue import HoldQueue, HoldItem
+from agent_sentinel.gateway.gateway import SentinelGateway, GatewayExecutionResult, compute_action_digest
 from agent_sentinel.mcp.server import SentinelMcpServer
 from agent_sentinel.ui.approval_console import ApprovalConsoleManager
-from agent_sentinel.vibe import guard, protect, undo, VibeSession
+from agent_sentinel.vibe import guard, protect, undo, cancel_held, VibeSession
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 __all__ = [
     "guard",
     "protect",
     "undo",
+    "cancel_held",
     "VibeSession",
     "SecretShield",
     "SecretShieldViolationError",
+    "RegisteredSecret",
     "NetworkGuard",
     "EgressDomainBlockedError",
     "Caveat",
@@ -117,6 +121,9 @@ __all__ = [
     "SagaStatus",
     "WormComplianceExporter",
     "ComplianceCheckpoint",
+    "HoldQueue",
+    "HoldItem",
+    "compute_action_digest",
     "SentinelGateway",
     "GatewayExecutionResult",
     "SentinelMcpServer",

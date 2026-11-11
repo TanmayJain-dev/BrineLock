@@ -43,7 +43,7 @@ def create_app(session: Optional[VibeSession] = None):
     app = FastAPI(
         title="Agent-Sentinel Commercial Platform",
         description="Deterministic Capability Security, State Diffs & Instant Rollback for AI Agents",
-        version="1.2.0",
+        version="1.3.0",
     )
     active_session = session or get_default_session()
     approval_mgr = ApprovalConsoleManager(authority=active_session.authority)
@@ -109,6 +109,25 @@ def create_app(session: Optional[VibeSession] = None):
             "rolled_back_ids": rolled_back,
         }
 
+    # 5b. R2 Hold Queue Management
+    @app.get("/api/held")
+    def list_held():
+        held_items = active_session.list_held()
+        return {
+            "held_count": len(held_items),
+            "held": [item.to_dict() for item in held_items],
+        }
+
+    @app.post("/api/cancel-held/{hold_id}")
+    def cancel_held(hold_id: str):
+        try:
+            active_session.cancel_held(hold_id)
+            return {"status": "canceled", "hold_id": hold_id}
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"Hold item '{hold_id}' not found")
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
     # 6. API Key Generator
     @app.post("/api/keys/generate")
     def generate_api_key():
@@ -133,7 +152,7 @@ def create_app(session: Optional[VibeSession] = None):
     # 8. Interactive Landing Page Attack Simulator
     @app.post("/api/simulate/{scenario}")
     def simulate_attack(scenario: str):
-        valid_scenarios = ("injection", "env_leak", "file_undo", "class_c")
+        valid_scenarios = ("injection", "env_leak", "file_undo", "class_c", "r2_hold", "honey_tool")
         if scenario not in valid_scenarios:
             raise HTTPException(status_code=400, detail=f"Invalid scenario. Choose from: {valid_scenarios}")
 

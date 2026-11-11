@@ -53,12 +53,12 @@ class ActionClassificationError(SentinelError):
 
 class HumanApprovalRequiredException(SentinelError):
     """
-    Raised when a Class C (Strictly Irreversible) action is proposed
+    Raised when a Class C / R3 (Strictly Irreversible) action is proposed
     and lacks the required cryptographically verified human approval token.
     """
     def __init__(self, tool_name: str, action_class: str, state_diff: dict, prompt: str):
         super().__init__(
-            f"Class C Irreversible Action Blocked: Tool '{tool_name}' requires explicit human clearance. "
+            f"CLASS_C_IRREVERSIBLE / R3 Action Blocked ({action_class}): Tool '{tool_name}' requires explicit human clearance. "
             f"Diff: {state_diff}"
         )
         self.tool_name = tool_name
@@ -73,5 +73,5 @@ class CompensationError(SentinelError):
 
 
 class IrreversibleActionError(CompensationError):
-    """Raised when attempting to roll back a Class C irreversible action."""
+    """Raised when attempting to roll back a Class C / R3 irreversible action."""
     pass

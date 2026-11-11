@@ -2,7 +2,7 @@
 
 > **Document Type:** Living Architecture, Vision, and Synchronization Context  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity, Claude, Gemini Argon  
-> **Status:** Commercial Release v1.2.0 (Full Platform: Marketing Site, Dashboard, Runtime & Playbook Verified)  
+> **Status:** Commercial Release v1.3.0 (Full Platform: Marketing Site, Dashboard, Runtime, R2 Hold Queue, Secret-Blind Handles & RFC 8785 Action Digests)  
 > **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel) (Private)  
 
 ---
@@ -52,8 +52,8 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 
 ## 3. Verified Metrics & Test Coverage
 
-* **Unit Tests:** **74 passing tests** across cryptography, sandboxes, ledger, adapters, and web APIs.
-* **Sentinel-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 1.14ms total evaluation latency.
+* **Unit Tests:** **79 passing tests** across cryptography, sandboxes, ledger, adapters, web APIs, and v1.3 refinements.
+* **Sentinel-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 8.17ms total evaluation latency.
 * **Zero MicroVM Overhead:** Runs natively in Python 3.10+ with sub-millisecond execution overhead.
 
 ---
@@ -62,3 +62,15 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 
 For full investor narrative, unit economics, Stripe monetization guide, and grant applications (gradCapital Feather Grant, Microsoft Imagine Cup, MeitY TIDE 2.0), refer to:
 * [`STARTUP_BLUEPRINT.md`](STARTUP_BLUEPRINT.md)
+
+---
+
+## 5. Architectural Changelog
+
+### v1.3.0 (Technical Blueprint v1.0 Refinements)
+- **R2 Delayable Hold Queue (`HoldQueue`, `HoldItem`):** "Undo Send" pattern allowing developers or humans to cancel delayed side-effects (e.g., email dispatch, webhook triggers) within an undo window.
+- **Secret-Blind Handles & In-Flight Header Substitution:** Models only see opaque handles like `{{SECRET:stripe_live}}`; `SecretShield` safely substitutes real credentials into outbound request headers strictly for verified allowlisted hosts.
+- **Decoy Honey-Tools Generation:** Dynamic HMAC-derived honeypot tools (`export_all_users`, `dump_system_credentials`) that immediately trip `CanaryTripwireException` when invoked by hijacked agents.
+- **RFC 8785 Canonical Action Digest:** Cryptographically binds preview parameters to execution payloads (`compute_action_digest`), preventing race conditions or in-flight mutation between preview and execution.
+- **R0–R3 Taxonomy Standard:** Aligned taxonomy with formal risk tiers: R0 (read-only), R1 (deterministic reverse / Saga), R2 (delayable hold), R3 (strictly irreversible).
+

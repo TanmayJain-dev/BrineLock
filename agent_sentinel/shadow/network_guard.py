@@ -2,7 +2,7 @@
 Agent-Sentinel: Egress Network Guard & Outbound HTTP Proxy
 
 Enforces strict domain allowlists, OpenAPI/JSON payload schema validation,
-credential sanitization, and deterministic VCR record-and-replay cassettes for AI agent tools.
+credential sanitization, Secret-Blind Handle substitution, and deterministic VCR cassettes.
 Prevents data exfiltration and unauthorized external webhook triggers.
 """
 
@@ -14,6 +14,7 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 from agent_sentinel.core.exceptions import SentinelError
+from agent_sentinel.core.secret_shield import SecretShield
 
 
 class EgressSecurityError(SentinelError):
@@ -54,7 +55,7 @@ class NetworkPreview:
 
 class NetworkGuard:
     """
-    Outbound network policy gate and dry-run VCR engine.
+    Outbound network policy gate and dry-run VCR engine with Secret-Blind Handle support.
     """
 
     DEFAULT_SENSITIVE_PATTERNS = [
@@ -65,8 +66,13 @@ class NetworkGuard:
         r"(?i)password",
     ]
 
-    def __init__(self, allowed_domains: Optional[list[str]] = None):
+    def __init__(
+        self,
+        allowed_domains: Optional[list[str]] = None,
+        secret_shield: Optional[SecretShield] = None,
+    ):
         self.allowed_domains = allowed_domains or ["*"]
+        self.secret_shield = secret_shield or SecretShield()
         self._schemas: dict[str, dict[str, Any]] = {}
         self._cassettes: dict[str, dict[str, Any]] = {}
 
@@ -99,7 +105,6 @@ class NetworkGuard:
         if "*" in self.allowed_domains:
             return True
         for pattern in self.allowed_domains:
-            # Handle wildcard subdomains: *.example.com
             if pattern.startswith("*."):
                 suffix = pattern[2:]
                 if domain == suffix or domain.endswith("." + suffix):
@@ -117,7 +122,7 @@ class NetworkGuard:
         is_dry_run: bool = True,
     ) -> NetworkPreview:
         parsed = urlparse(url)
-        domain = parsed.netloc.split(":")[0]  # strip port
+        domain = parsed.netloc.split(":")[0]
 
         # 1. Egress Domain Check
         if not self._is_domain_permitted(domain):
@@ -133,11 +138,20 @@ class NetworkGuard:
                             f"Outbound payload to '{url}' missing required parameter '{req}'"
                         )
 
-        # 3. Sanitize Headers and Payload
-        sanitized_headers = self._sanitize(headers or {})
+        # 3. Resolve Secret-Blind Handles in headers if present
+        raw_headers = dict(headers or {})
+        if self.secret_shield:
+            try:
+                # Attempts handle resolution if handles exist; verifies destination host
+                raw_headers = self.secret_shield.resolve_headers(raw_headers, url)
+            except Exception as e:
+                raise e
+
+        # 4. Sanitize Headers and Payload for preview
+        sanitized_headers = self._sanitize(raw_headers)
         sanitized_payload = self._sanitize(payload or {})
 
-        # 4. Check VCR cassette replay
+        # 5. Check VCR cassette replay
         cassette_key = f"{method.upper()}:{url}"
         mock_resp = self._cassettes.get(cassette_key, {
             "status": "mocked",

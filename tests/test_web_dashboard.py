@@ -87,6 +87,36 @@ class TestWebPlatform(unittest.TestCase):
         self.assertIn("mcpServers", data)
         self.assertIn("sentinel", data["mcpServers"])
 
+    def test_held_actions_endpoints(self):
+        # Register an R2 tool
+        from agent_sentinel.core.taxonomy import ActionClass
+        self.session.active_token = self.session.authority.mint_root_token(
+            subject=self.session.subject,
+            allowed_tools=self.session.active_token.allowed_tools + ["send_notification"],
+        )
+        self.session.gateway.register_tool(
+            "send_notification",
+            lambda **kw: "Sent",
+            action_class=ActionClass.R2_DELAYABLE_HOLD,
+            undo_window_seconds=30.0,
+        )
+        # Execute with hold_r2=True
+        exec_res = self.session.run("send_notification", hold_r2=True, message="Test notice")
+        self.assertIsNotNone(exec_res.hold_item)
+        hold_id = exec_res.hold_item.hold_id
+
+        # Verify /api/held
+        res = self.client.get("/api/held")
+        self.assertEqual(res.status_code, 200)
+        held_data = res.json()
+        self.assertEqual(held_data["held_count"], 1)
+        self.assertEqual(held_data["held"][0]["hold_id"], hold_id)
+
+        # Verify /api/cancel-held/{hold_id}
+        cancel_res = self.client.post(f"/api/cancel-held/{hold_id}")
+        self.assertEqual(cancel_res.status_code, 200)
+        self.assertEqual(cancel_res.json()["status"], "canceled")
+
 
 if __name__ == "__main__":
     unittest.main()
