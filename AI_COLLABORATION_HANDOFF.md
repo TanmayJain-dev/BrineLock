@@ -2,7 +2,7 @@
 
 > **Target Audience:** Gemini Argon / Autonomous AI Engineers & Collaborators  
 > **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel)  
-> **Status:** v1.2 Production Prototype (69/69 Unit Tests Passing, 10/10 Adversarial Benchmarks Intercepted)  
+> **Status:** v1.3.1 Commercial Production Release (90/90 Unit Tests Passing, 10/10 Adversarial Benchmarks, 7/7 Comprehensive Prompt Injection Exploits Intercepted)  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity, Claude, Gemini Argon  
 
 ---
@@ -99,7 +99,7 @@ agent-sentinel/
 ├── examples/                       # Executable demos
 │   ├── demo.py                     # Full enterprise ticket defense demo
 │   └── vibe_coder_demo.py          # Zero-config vibe coding workflow demo
-├── tests/                          # 69 unit tests covering all modules
+├── tests/                          # 90 unit tests covering all modules & prompt injection matrix
 ├── docs/                           # Strategic documentation, feasibility reports & Claude design logs
 ├── pyproject.toml                  # Standard PyPI packaging configuration
 └── PROJECT_CONTEXT.md              # Living master source of truth & multi-agent changelog
@@ -113,9 +113,15 @@ agent-sentinel/
 ```bash
 python3 -m unittest discover tests
 ```
-*Expected: 69 tests passing (or skipping web tests gracefully if FastAPI/httpx is absent).*
+*Expected: 90 tests passing (100% pass rate).*
 
-### 4.2 Running the Adversarial Attack Benchmark
+### 4.2 Running the Comprehensive Prompt Injection Matrix
+```bash
+python3 -m unittest tests/test_prompt_injection_comprehensive.py
+```
+*Expected: 7/7 injection scenarios intercepted in <20ms.*
+
+### 4.3 Running the Adversarial Attack Benchmark
 ```bash
 python3 -m agent_sentinel bench
 ```
