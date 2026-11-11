@@ -52,3 +52,6 @@ Thumbs.db
 scratch/
 tmp/
 .vercel
+*.db
+*.sqlite*
+remote_app.py

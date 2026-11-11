@@ -61,6 +61,8 @@ from agent_sentinel.gateway.gateway import SentinelGateway, GatewayExecutionResu
 from agent_sentinel.mcp.server import SentinelMcpServer
 from agent_sentinel.ui.approval_console import ApprovalConsoleManager
 from agent_sentinel.vibe import guard, protect, undo, cancel_held, VibeSession
+from agent_sentinel.client import RemoteSentinelClient, remote_guard
+from agent_sentinel.web.auth import AuthStore, UserAccount
 
 __version__ = "1.3.0"
 
@@ -69,7 +71,11 @@ __all__ = [
     "protect",
     "undo",
     "cancel_held",
+    "remote_guard",
+    "RemoteSentinelClient",
     "VibeSession",
+    "AuthStore",
+    "UserAccount",
     "SecretShield",
     "SecretShieldViolationError",
     "RegisteredSecret",

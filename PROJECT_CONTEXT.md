@@ -52,8 +52,8 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 
 ## 3. Verified Metrics & Test Coverage
 
-* **Unit Tests:** **79 passing tests** across cryptography, sandboxes, ledger, adapters, web APIs, and v1.3 refinements.
-* **Sentinel-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 8.17ms total evaluation latency.
+* **Unit Tests:** **83 passing tests** across cryptography, sandboxes, ledger, adapters, web APIs, remote gateway, and authentication.
+* **Sentinel-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 5.75ms total evaluation latency.
 * **Zero MicroVM Overhead:** Runs natively in Python 3.10+ with sub-millisecond execution overhead.
 
 ---
@@ -67,10 +67,15 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 
 ## 5. Architectural Changelog
 
-### v1.3.0 (Technical Blueprint v1.0 Refinements)
+### v1.3.0 & v1.3.1 (Commercial Cloud Gateway, Remote SDK & Blueprint Refinements)
+- **Remote Client SDK (`RemoteSentinelClient`, `remote_guard`):** Standard-library HTTP client allowing remote autonomous agents in Cursor, Claude Code, or LangGraph to route tool execution through any deployed Sentinel Cloud Gateway.
+- **Multi-Tenant User Authentication & API Key Store (`AuthStore`, `UserAccount`):** SQLite-backed PBKDF2 password hashing, secure session management, and persistent `sentinel_live_...` API key issuance with multi-tenant session isolation.
+- **Remote Gateway API (`/v1/tools/execute`, `/v1/actions/undo`, `/v1/health`):** Authenticated endpoints supporting remote execution, HITL approval queuing, and instant remote undo.
+- **Cloud Deployment Configurations:** Added production `Dockerfile`, `Procfile`, `railway.json`, and comprehensive multi-cloud [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) (Cloudflare Tunnel, Render, Railway, Docker, Vercel).
 - **R2 Delayable Hold Queue (`HoldQueue`, `HoldItem`):** "Undo Send" pattern allowing developers or humans to cancel delayed side-effects (e.g., email dispatch, webhook triggers) within an undo window.
 - **Secret-Blind Handles & In-Flight Header Substitution:** Models only see opaque handles like `{{SECRET:stripe_live}}`; `SecretShield` safely substitutes real credentials into outbound request headers strictly for verified allowlisted hosts.
 - **Decoy Honey-Tools Generation:** Dynamic HMAC-derived honeypot tools (`export_all_users`, `dump_system_credentials`) that immediately trip `CanaryTripwireException` when invoked by hijacked agents.
 - **RFC 8785 Canonical Action Digest:** Cryptographically binds preview parameters to execution payloads (`compute_action_digest`), preventing race conditions or in-flight mutation between preview and execution.
 - **R0–R3 Taxonomy Standard:** Aligned taxonomy with formal risk tiers: R0 (read-only), R1 (deterministic reverse / Saga), R2 (delayable hold), R3 (strictly irreversible).
+
 

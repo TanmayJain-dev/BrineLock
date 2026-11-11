@@ -2,7 +2,7 @@
 Agent-Sentinel: Command-Line Interface (CLI)
 
 Provides command-line utilities for token management, ledger audits,
-benchmarks, and MCP server execution.
+benchmarks, real-time web dashboard, and MCP server execution.
 """
 
 from __future__ import annotations
@@ -61,7 +61,6 @@ def cmd_mcp(args):
     from agent_sentinel.mcp.server import SentinelMcpServer
     gateway = SentinelGateway()
     server = SentinelMcpServer(gateway=gateway)
-    # stdio loop
     for line in sys.stdin:
         if line.strip():
             resp = server.handle_request(line)
@@ -74,8 +73,11 @@ def cmd_dashboard(args):
         import uvicorn
         from agent_sentinel.web.app import create_app
         app = create_app()
-        console.print(f"[bold green]✔ Launching Agent-Sentinel Live Console on http://{args.host}:{args.port}[/bold green]")
-        uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+        # Automatically read cloud dynamic PORT environment variable (Render, Railway, Fly.io, Heroku)
+        port = int(os.environ.get("PORT", args.port))
+        host = os.environ.get("HOST", args.host)
+        console.print(f"[bold green]✔ Launching Agent-Sentinel Live Console on http://{host}:{port}[/bold green]")
+        uvicorn.run(app, host=host, port=port, log_level="warning")
     except ImportError as e:
         console.print(f"[bold red]❌ Dashboard requires fastapi and uvicorn: {e}[/bold red]")
         console.print("[dim]Install via: pip install fastapi uvicorn[/dim]")
@@ -102,7 +104,7 @@ def main():
     )
     subparsers = parser.add_subparsers(dest="command")
 
-    # token mint
+    # token-mint
     mint_p = subparsers.add_parser("token-mint", help="Mint a new capability token")
     mint_p.add_argument("--subject", default="agent-worker-1", help="Agent or task subject")
     mint_p.add_argument("--tools", default="read_file,write_file", help="Comma-separated allowed tools")
@@ -119,7 +121,7 @@ def main():
 
     # dashboard
     dash_p = subparsers.add_parser("dashboard", help="Start the live real-time web dashboard console")
-    dash_p.add_argument("--host", default="127.0.0.1", help="Host interface")
+    dash_p.add_argument("--host", default="0.0.0.0", help="Host interface (defaults to 0.0.0.0 for cloud)")
     dash_p.add_argument("--port", type=int, default=8000, help="Port to listen on")
 
     # undo

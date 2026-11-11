@@ -32,6 +32,9 @@
     .btn-green { background: var(--green); color: white; }
     .btn-red { background: var(--red); color: white; }
     
+    /* User Profile Bar */
+    .user-bar { background: #0c121e; border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.85rem; }
+    
     /* Metric Cards */
     .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .metric-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
@@ -49,8 +52,9 @@
     .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
     .panel-title { font-size: 1.05rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
 
-    /* Key Generator */
+    /* Key Box & Code */
     .key-box { background: #060911; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin: 12px 0; color: #38bdf8; }
+    .code-block { background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #cbd5e1; overflow-x: auto; margin-top: 8px; line-height: 1.4; }
     
     /* Approval Card */
     .approval-item { background: #18121d; border-left: 4px solid var(--red); border-radius: 0 8px 8px 0; padding: 16px; margin-bottom: 14px; }
@@ -63,8 +67,12 @@
     .log-tool { font-weight: 700; font-size: 0.9rem; color: var(--accent); }
     .log-meta { font-size: 0.8rem; color: var(--text-dim); }
 
-    /* Subscription Banner */
-    .sub-banner { background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(168, 85, 247, 0.15) 100%); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px; padding: 18px 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    /* Modal */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 1000; }
+    .modal-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; width: 400px; padding: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: var(--text-dim); }
+    .form-group input { width: 100%; padding: 10px; background: #090d16; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; }
   </style>
 </head>
 <body>
@@ -73,7 +81,7 @@
   <header>
     <div class="logo-box">
       <h1>🛡️ Agent-Sentinel Console</h1>
-      <span class="badge green">● Kernel Active</span>
+      <span class="badge green">● Cloud Gateway Online</span>
     </div>
     <div class="nav-actions">
       <a href="/" class="btn btn-secondary">← Marketing Site</a>
@@ -82,13 +90,16 @@
     </div>
   </header>
 
-  <!-- Subscription Banner -->
-  <div class="sub-banner">
-    <div>
-      <div style="font-weight: 700; font-size: 1rem; color: var(--text);">Plan: Developer Free ($0/mo)</div>
-      <div style="font-size: 0.85rem; color: var(--text-dim);">Upgrade to Pro for Remote Mobile Approvals (Telegram/Slack) & 30-Day Cloud Time Machine.</div>
+  <!-- User Account Bar -->
+  <div class="user-bar">
+    <div id="user-display">
+      <strong>User:</strong> <span id="user-email">guest@demo.local</span> &middot; 
+      <strong>Plan:</strong> <span id="user-plan" class="badge green">Free</span>
     </div>
-    <button class="btn btn-purple" onclick="subscribePro()">Upgrade to Pro ($19/mo)</button>
+    <div id="auth-buttons">
+      <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('login')">Log In</button>
+      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('register')">Sign Up</button>
+    </div>
   </div>
 
   <!-- Metric KPIs -->
@@ -115,20 +126,27 @@
   <div class="main-grid">
     <!-- Left Column: API Keys & Pending Approvals -->
     <div>
-      <!-- API Key & MCP Setup -->
+      <!-- API Key & Integration Setup -->
       <div class="panel" style="margin-bottom: 24px;">
         <div class="panel-header">
-          <div class="panel-title">🔑 API Keys & MCP Config</div>
+          <div class="panel-title">🔑 Your Personal API Key</div>
           <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="generateKey()">Generate New Key</button>
         </div>
-        <p style="font-size: 0.85rem; color: var(--text-dim);">Use this API key to route Cursor, Claude Code, or LangGraph through Sentinel:</p>
+        <p style="font-size: 0.85rem; color: var(--text-dim);">Use this key to connect remote agents running anywhere in the world to your Sentinel account:</p>
         <div class="key-box">
-          <span id="api-key-display">sentinel_live_8f92a10b...</span>
+          <span id="api-key-display">Loading API Key...</span>
           <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" onclick="copyApiKey()">Copy</button>
         </div>
-        <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 8px;">
-          Add to <code>.cursor/mcp.json</code> or run: <code>python3 -m agent_sentinel mcp</code>
-        </p>
+        
+        <div style="margin-top: 14px;">
+          <div style="font-weight: 700; font-size: 0.85rem; color: var(--accent); margin-bottom: 4px;">Remote Python SDK Integration:</div>
+          <div class="code-block" id="py-snippet">
+from agent_sentinel import RemoteSentinelClient
+
+client = RemoteSentinelClient(api_key="...", base_url=window.location.origin)
+res = client.execute("write_file", path="app.py", content="print('Online')")
+          </div>
+        </div>
       </div>
 
       <!-- Class C Approvals Queue -->
@@ -155,9 +173,86 @@
     </div>
   </div>
 
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 id="modal-title" style="margin-bottom: 16px; font-size: 1.25rem;">Sign In</h2>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="auth-email" placeholder="name@company.com" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="auth-password" placeholder="••••••••" />
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+        <button class="btn btn-secondary" onclick="closeAuthModal()">Cancel</button>
+        <button class="btn" id="modal-submit-btn" onclick="submitAuth()">Continue</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    let currentApiKey = 'sentinel_live_' + Math.random().toString(36).substring(2, 12);
-    document.getElementById('api-key-display').innerText = currentApiKey;
+    let currentApiKey = '';
+    let currentAuthMode = 'login';
+
+    function openAuthModal(mode) {
+      currentAuthMode = mode;
+      document.getElementById('modal-title').innerText = mode === 'register' ? 'Create Sentinel Account' : 'Sign In to Sentinel';
+      document.getElementById('modal-submit-btn').innerText = mode === 'register' ? 'Sign Up' : 'Sign In';
+      document.getElementById('auth-modal').style.display = 'flex';
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').style.display = 'none';
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('auth-email').value;
+      const password = document.getElementById('auth-password').value;
+      const endpoint = currentAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert(`Successfully signed in as ${data.user.email}!`);
+          closeAuthModal();
+          fetchCurrentUser();
+          fetchStatus();
+        } else {
+          alert(`Error: ${data.detail || 'Authentication failed'}`);
+        }
+      } catch (e) {
+        alert('Authentication error: ' + e);
+      }
+    }
+
+    async function fetchCurrentUser() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (data.authenticated) {
+          document.getElementById('user-email').innerText = data.user.email;
+          document.getElementById('user-plan').innerText = data.user.plan.toUpperCase();
+          document.getElementById('auth-buttons').innerHTML = '<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="logout()">Log Out</button>';
+        }
+        currentApiKey = data.primary_api_key;
+        document.getElementById('api-key-display').innerText = currentApiKey;
+        document.getElementById('py-snippet').innerText = `from agent_sentinel import RemoteSentinelClient\n\nclient = RemoteSentinelClient(api_key="${currentApiKey}", base_url="${window.location.origin}")\nres = client.execute("write_file", path="app.py", content="print('Online')")`;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.reload();
+    }
 
     function copyApiKey() {
       navigator.clipboard.writeText(currentApiKey);
@@ -170,16 +265,7 @@
       currentApiKey = data.key;
       document.getElementById('api-key-display').innerText = currentApiKey;
       alert(`New Sentinel API Key Generated: ${currentApiKey}`);
-    }
-
-    async function subscribePro() {
-      const res = await fetch('/api/checkout/session', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ plan: 'pro_19_mo' })
-      });
-      const data = await res.json();
-      alert(`Stripe Checkout Session Initialized: ${data.session_id}\nRedirecting to Customer Portal...`);
+      fetchCurrentUser();
     }
 
     async function fetchStatus() {
@@ -187,12 +273,10 @@
         const res = await fetch('/api/status');
         const data = await res.json();
 
-        // Update Metrics
         document.getElementById('metric-actions').innerText = data.session.committed_actions;
         document.getElementById('metric-pending').innerText = data.pending_approvals.length;
         document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
 
-        // Update Approvals Container
         const appBox = document.getElementById('approvals-container');
         if (data.pending_approvals.length === 0) {
           appBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No pending approval requests. Safe to vibe code.</p>';
@@ -213,10 +297,9 @@
           `).join('');
         }
 
-        // Update Ledger Container
         const ledgerBox = document.getElementById('ledger-container');
         if (data.entries.length === 0) {
-          ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded yet. Start prompting your agent!</p>';
+          ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim);">No operations recorded in this session yet.</p>';
         } else {
           ledgerBox.innerHTML = data.entries.slice().reverse().map(e => `
             <div class="log-item">
@@ -251,6 +334,7 @@
       fetchStatus();
     }
 
+    fetchCurrentUser();
     setInterval(fetchStatus, 3000);
     fetchStatus();
   </script>
