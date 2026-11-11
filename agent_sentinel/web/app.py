@@ -79,7 +79,9 @@ def create_app(session: Optional[VibeSession] = None):
     )
 
     auth_store = AuthStore()
-    default_session = session or get_default_session()
+    is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+    default_ws = "/tmp/sentinel_workspace_default" if is_serverless else "."
+    default_session = session or (VibeSession(workspace=default_ws, subject="vibe_developer_agent") if is_serverless else get_default_session())
     user_sessions: dict[int, VibeSession] = {}
     user_approval_mgrs: dict[int, ApprovalConsoleManager] = {}
 
@@ -89,7 +91,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     def get_or_create_user_session(user_id: int) -> tuple[VibeSession, ApprovalConsoleManager]:
         if user_id not in user_sessions:
-            user_sess = VibeSession(subject=f"user_{user_id}_agent")
+            ws = f"/tmp/sentinel_workspace_{user_id}" if is_serverless else os.path.abspath(f"./workspace_user_{user_id}")
+            user_sess = VibeSession(workspace=ws, subject=f"user_{user_id}_agent")
             user_sessions[user_id] = user_sess
             user_approval_mgrs[user_id] = ApprovalConsoleManager(authority=user_sess.authority)
         return user_sessions[user_id], user_approval_mgrs[user_id]
