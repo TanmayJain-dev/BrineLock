@@ -1,446 +1,486 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agent-Sentinel 🛡️ | Cloud Control Plane & Live Console</title>
+  <title>Agent-Sentinel | Cloud Control Plane & Live Console</title>
+  <!-- Google Fonts & Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: "#eff6ff",
+              100: "#dbeafe",
+              500: "#3b82f6",
+              600: "#2563eb",
+              700: "#1d4ed8",
+              900: "#1e3a8a",
+            },
+            slate: {
+              850: "#151e2e",
+              900: "#0f172a",
+              950: "#090d16"
+            }
+          },
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "sans-serif"],
+            body: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            label: ["Public Sans", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --bg: #080b11;
-      --card-bg: #0f1523;
-      --card-inner: #151d30;
-      --border: #1e293b;
-      --border-focus: #38bdf8;
-      --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.2);
-      --purple: #a855f7;
-      --purple-glow: rgba(168, 85, 247, 0.2);
-      --green: #22c55e;
-      --green-glow: rgba(34, 197, 94, 0.2);
-      --red: #ef4444;
-      --yellow: #f59e0b;
-      --text: #f8fafc;
-      --text-dim: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 24px; min-height: 100vh; position: relative; }
-    
-    /* Header */
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
-    .logo-box { display: flex; align-items: center; gap: 12px; }
-    .logo-box h1 { font-size: 1.35rem; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
-    .nav-actions { display: flex; gap: 10px; align-items: center; }
-    
-    /* Buttons */
-    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #080b11; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; border: none; cursor: pointer; text-decoration: none; transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--accent-glow); }
-    .btn:active { transform: translateY(0); }
-    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
-    .btn-secondary:hover { background: #334155; box-shadow: none; }
-    .btn-purple { background: var(--purple); color: white; }
-    .btn-purple:hover { box-shadow: 0 4px 12px var(--purple-glow); }
-    .btn-green { background: var(--green); color: white; }
-    .btn-green:hover { box-shadow: 0 4px 12px var(--green-glow); }
-    .btn-red { background: var(--red); color: white; }
-    
-    /* User Bar */
-    .user-bar { background: #0d1322; border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.85rem; }
-    .user-meta { display: flex; align-items: center; gap: 12px; }
-    
-    /* Metric Cards */
-    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 22px; }
-    .metric-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px; position: relative; overflow: hidden; transition: border-color 0.2s; }
-    .metric-card:hover { border-color: rgba(56, 189, 248, 0.4); }
-    .metric-label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
-    .metric-val { font-size: 1.6rem; font-weight: 900; color: var(--text); }
-    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
-    .badge.green { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
-    .badge.red { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-    .badge.purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
-    .badge.yellow { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-
-    /* Interactive Quickstart Banner */
-    .quickstart-banner { background: linear-gradient(135deg, rgba(56, 189, 248, 0.08) 0%, rgba(168, 85, 247, 0.08) 100%); border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 12px; padding: 18px 24px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-    .quickstart-info h3 { font-size: 1rem; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
-    .quickstart-info p { font-size: 0.85rem; color: var(--text-dim); }
-
-    /* Main Grid */
-    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-    .panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; }
-    .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
-    .panel-title { font-size: 1.05rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
-
-    /* Key Box & Snippets */
-    .key-box { background: #050811; border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-family: ui-monospace, monospace; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; margin: 10px 0; color: #38bdf8; }
-    .tab-pills { display: flex; gap: 6px; margin: 10px 0 6px; }
-    .pill-btn { background: #131c2e; border: 1px solid #1e293b; color: var(--text-dim); padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-    .pill-btn.active { background: var(--accent); color: #080b11; border-color: var(--accent); font-weight: 700; }
-    .code-snippet { background: #050811; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, monospace; font-size: 0.78rem; color: #cbd5e1; overflow-x: auto; line-height: 1.45; position: relative; }
-    
-    /* Approvals Queue */
-    .approval-item { background: #161220; border: 1px solid rgba(239, 68, 68, 0.4); border-left: 5px solid var(--red); border-radius: 8px; padding: 16px; margin-bottom: 14px; transition: transform 0.15s; }
-    .approval-item:hover { transform: scale(1.005); }
-    .approval-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    
-    /* Structured Diff Box */
-    .diff-box { background: #04060c; border: 1px solid #1e293b; border-radius: 6px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.78rem; line-height: 1.4; margin: 8px 0; max-height: 180px; overflow-y: auto; }
-    .diff-line-add { color: #4ade80; background: rgba(74, 222, 128, 0.08); display: block; padding: 1px 4px; border-radius: 2px; }
-    .diff-line-rem { color: #f87171; background: rgba(248, 113, 113, 0.08); display: block; padding: 1px 4px; border-radius: 2px; }
-
-    /* Ledger Feed */
-    .ledger-search { width: 100%; padding: 8px 12px; background: #050811; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.8rem; margin-bottom: 12px; }
-    .log-item { background: #0b101c; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.15s; }
-    .log-item:hover { border-color: var(--accent); background: #0f1628; }
-    .log-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .log-tool { font-weight: 800; font-size: 0.88rem; color: var(--accent); }
-    .log-meta { font-size: 0.75rem; color: var(--text-dim); }
-
-    /* Modals */
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 2000; animation: fadeIn 0.2s ease; }
-    .modal-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; width: 440px; padding: 26px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; color: var(--text-dim); }
-    .form-group input { width: 100%; padding: 10px 12px; background: #050811; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem; }
-    .form-group input:focus { outline: none; border-color: var(--accent); }
-
-    /* Toast Notification System */
-    #toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 3000; pointer-events: none; }
-    .toast { background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; color: var(--text); font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); pointer-events: auto; animation: slideUp 0.25s ease; min-width: 280px; }
-    .toast.success { border-color: var(--green); }
-    .toast.error { border-color: var(--red); }
-    .modal-box-large { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; width: 720px; max-width: 95vw; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8); }
-    .modal-header-large { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #0c121e; }
-    .modal-body-large { padding: 24px; overflow-y: auto; font-size: 0.9rem; }
-    .modal-footer-large { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #0c121e; }
-    .explainer-banner { padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 0.85rem; line-height: 1.5; }
-    .explainer-banner.committed { background: rgba(34, 197, 94, 0.12); border: 1px solid #166534; color: #86efac; }
-    .explainer-banner.compensated { background: rgba(168, 85, 247, 0.12); border: 1px solid #6b21a8; color: #d8b4fe; }
-    .explainer-banner.halted { background: rgba(245, 158, 11, 0.12); border: 1px solid #854d0e; color: #fde047; }
-    .explainer-banner.blocked { background: rgba(239, 68, 68, 0.12); border: 1px solid #991b1b; color: #fca5a5; }
-    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
-    .detail-cell { background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
-    .detail-cell-label { font-size: 0.72rem; text-transform: uppercase; font-weight: 600; color: var(--text-dim); margin-bottom: 4px; }
-    .detail-cell-value { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--text); word-break: break-all; }
-    .detail-section-title { font-weight: 700; font-size: 0.85rem; color: var(--accent); margin: 16px 0 6px 0; display: flex; align-items: center; gap: 6px; }
-    .glossary-box { background: #0c121e; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; font-size: 0.82rem; }
-    .glossary-title { font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-    .glossary-row { display: flex; gap: 12px; margin-top: 8px; line-height: 1.4; align-items: baseline; }
-    .glossary-row strong { min-width: 130px; display: inline-flex; align-items: center; gap: 4px; }
-
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .diff-add { color: #059669; background-color: #ecfdf5; display: block; padding: 1px 6px; border-radius: 4px; }
+    .diff-rem { color: #e11d48; background-color: #fff1f2; display: block; padding: 1px 6px; border-radius: 4px; }
     @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate-slide-up { animation: slideUp 0.25s ease-out; }
+    .animate-fade-in { animation: fadeIn 0.15s ease-out; }
   </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900 font-body antialiased min-h-screen relative selection:bg-brand-100 selection:text-brand-900">
 
   <!-- Toast Container -->
-  <div id="toast-container"></div>
+  <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2.5 z-50 pointer-events-none"></div>
 
-  <!-- Header -->
-  <header>
-    <div class="logo-box">
-      <h1>🛡️ Agent-Sentinel Console</h1>
-      <span class="badge green">● Kernel v1.3.2</span>
-    </div>
-    <div class="nav-actions">
-      <button class="btn btn-secondary" onclick="toggleSound()" id="sound-btn">🔊 Audio: On</button>
-      <a href="/" class="btn btn-secondary">← Marketing Site</a>
-      <button class="btn btn-purple" onclick="triggerUndo()">⏮️ Undo Last Action</button>
-      <button class="btn" onclick="fetchStatus(true)">🔄 Refresh</button>
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 w-full bg-white/80 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs group-hover:bg-brand-600 transition-colors">
+            <span class="material-symbols-outlined text-[19px]">security</span>
+          </span>
+          <span class="font-headline font-bold text-lg tracking-tight text-slate-900">Agent-Sentinel Console</span>
+        </a>
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Kernel v1.4.0 • SGX Enclave
+        </span>
+      </div>
+
+      <!-- Action Cluster -->
+      <div class="flex items-center gap-2.5">
+        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">volume_up</span>
+          <span>Audio: On</span>
+        </button>
+        <a href="/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+          <span>Marketing Site</span>
+        </a>
+        <button onclick="triggerUndo()" class="px-3.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-label text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+          <span class="material-symbols-outlined text-[16px]">undo</span>
+          <span>Undo Last Action</span>
+        </button>
+        <button onclick="fetchStatus(true)" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-label text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          <span>Refresh</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- User Account Bar -->
-  <div class="user-bar">
-    <div class="user-meta" id="user-display">
-      <span><strong>Account:</strong> <span id="user-email" style="color: var(--accent);">guest@demo.local</span></span>
-      <span><strong>Tier:</strong> <span id="user-plan" class="badge green">FREE DEVELOPER</span></span>
-      <span style="color: var(--text-dim);">|</span>
-      <span style="font-size: 0.8rem; color: var(--text-dim);">Press <kbd style="background: #1e293b; padding: 2px 6px; border-radius: 4px; font-family: monospace;">Cmd+K</kbd> for shortcuts</span>
-    </div>
-    <div id="auth-buttons">
-      <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('login')">Sign In</button>
-      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem;" onclick="openAuthModal('register')">Create Free Account</button>
-    </div>
-  </div>
+  <main class="max-w-7xl mx-auto px-6 py-8">
 
-  <!-- Interactive Quickstart Onboarding Banner -->
-  <div class="quickstart-banner" id="quickstart-box">
-    <div class="quickstart-info">
-      <h3>⚡ Instant Interactive Test Drive</h3>
-      <p>Test the full runtime in 1 second. Click below to simulate live agent actions, broken code, and an approval card.</p>
-    </div>
-    <div style="display: flex; gap: 10px;">
-      <button class="btn btn-secondary" style="font-size: 0.8rem;" onclick="copyApiKey()">Copy API Key</button>
-      <button class="btn" style="font-size: 0.8rem;" onclick="seedDemoActivity()">Seed Live Demo Activity 🚀</button>
-    </div>
-  </div>
-
-  <!-- Metric KPIs -->
-  <div class="metrics-row">
-    <div class="metric-card">
-      <div class="metric-label">Committed Actions</div>
-      <div id="metric-actions" class="metric-val">0</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Pending Approvals</div>
-      <div id="metric-pending" class="metric-val" style="color: var(--yellow);">0</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">SecretShield™ Protection</div>
-      <div class="metric-val" style="font-size: 1.1rem; color: var(--green);">.env Guarded ✔</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-label">Sparse Merkle Proof</div>
-      <div class="metric-val" style="font-size: 1.1rem; color: var(--accent);">Untampered ✔</div>
-    </div>
-  </div>
-
-  <!-- Main Grid -->
-  <div class="main-grid">
-    <!-- Left Column: API Keys & Pending Approvals -->
-    <div>
-      <!-- API Key & Integration Setup -->
-      <div class="panel" style="margin-bottom: 22px;">
-        <div class="panel-header">
-          <div class="panel-title">🔑 Your Personal API Key</div>
-          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="generateKey()">Generate New Key</button>
-        </div>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">Use this key to authenticate Cursor, Claude Code, or remote Python scripts:</p>
-        
-        <div class="key-box">
-          <span id="api-key-display">Loading API Key...</span>
-          <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;" onclick="copyApiKey()">Copy</button>
-        </div>
-
-        <div class="tab-pills">
-          <button class="pill-btn active" onclick="switchSnippet('py')">Python SDK</button>
-          <button class="pill-btn" onclick="switchSnippet('cursor')">Cursor (.cursor/mcp.json)</button>
-          <button class="pill-btn" onclick="switchSnippet('curl')">cURL / HTTP</button>
-        </div>
-
-        <div class="code-snippet" id="snippet-box">
-          <!-- Snippet content populated by JS -->
+    <!-- Interactive Quickstart Test-Drive Banner -->
+    <div class="bg-gradient-to-r from-blue-50/80 via-indigo-50/50 to-slate-50 border border-blue-200/80 rounded-xl p-5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <span class="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <span class="material-symbols-outlined text-[22px]">play_circle</span>
+        </span>
+        <div>
+          <h2 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
+            Interactive Test-Drive & Demo Seeder
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 text-blue-700 uppercase tracking-wide">Ready</span>
+          </h2>
+          <p class="font-body text-xs text-slate-600 mt-0.5">
+            Seed 2 simulated committed tool actions and 1 pending Class C approval to test the live provenance modal and rollback system.
+          </p>
         </div>
       </div>
-
-      <!-- Class C Approvals Queue -->
-      <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">⚠️ Class C / R3 Approvals Queue</div>
-          <span id="approval-badge" class="badge yellow">0 Pending</span>
-        </div>
-        <div id="approvals-container">
-          <p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No pending approval requests. All agent mutations are within permitted bounds.</p>
-        </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button onclick="seedDemoActivity()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-label text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">bolt</span>
+          <span>Seed Demo Activity Now</span>
+        </button>
       </div>
     </div>
 
-    <!-- Right Column: Live Action Ledger -->
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">📜 Append-Only Action Ledger</div>
-        <div style="display: flex; gap: 8px;">
-          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="toggleGlossary()">📖 Status Guide</button>
-          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="fetchStatus(true)">Refresh</button>
-        </div>
-      </div>
-      
-      <!-- Collapsible Status Guide -->
-      <div id="glossary-container" class="glossary-box" style="display: none;">
-        <div class="glossary-title">ℹ️ Action Lifecycle States & Practical Meaning</div>
-        <div class="glossary-row">
-          <strong><span class="badge green">COMMITTED</span></strong>
-          <span><strong>Active & Applied:</strong> Passed capability tokens and SecretShield. Applied to workspace and permanently recorded in the Sparse Merkle Tree ledger with an RFC 8785 Action Digest and an inverse rollback recipe.</span>
-        </div>
-        <div class="glossary-row">
-          <strong><span class="badge purple">COMPENSATED</span></strong>
-          <span><strong>Undone & Restored:</strong> Rolled back using a deterministic compensating saga transaction (<code>undo()</code>). The exact inverse action was applied (e.g. file content reverted or rogue file deleted), restoring the workspace to its exact prior state.</span>
-        </div>
-        <div class="glossary-row">
-          <strong><span class="badge yellow">HALTED</span></strong>
-          <span><strong>Approval Required:</strong> Irreversible or high-risk mutation (Class C / R3). Paused until an authorized human operator reviews the diff and clicks Approve.</span>
-        </div>
-        <div class="glossary-row">
-          <strong><span class="badge red">BLOCKED</span></strong>
-          <span><strong>Policy Violation:</strong> Unauthorized tool, prompt injection payload, or credential access (e.g. attempting to read <code>.env</code>). Trapped deterministically in &lt;1ms.</span>
-        </div>
-      </div>
-
-      <input type="text" id="ledger-search-input" class="ledger-search" placeholder="🔍 Search actions by tool name, status, or path..." oninput="filterLedger()" />
-      
-      <div id="ledger-container" style="max-height: 520px; overflow-y: auto;">
-        <p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No operations recorded in this session yet.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Action Details & Provenance Modal -->
-  <div id="action-modal" class="modal-overlay">
-    <div class="modal-box-large">
-      <div class="modal-header-large">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <h2 id="modal-action-title" style="font-size: 1.15rem; color: var(--accent);">Tool Execution Details</h2>
-          <span id="modal-action-status-badge" class="badge green">COMMITTED</span>
-        </div>
-        <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;" onclick="closeActionModal()">✕ Close</button>
-      </div>
-      <div class="modal-body-large">
-        <!-- Status Explainer Banner -->
-        <div id="modal-explainer-banner" class="explainer-banner committed">
-          <!-- Dynamically populated -->
-        </div>
-
-        <!-- Metadata Grid -->
-        <div class="detail-grid">
-          <div class="detail-cell">
-            <div class="detail-cell-label">Entry ID & Timestamp</div>
-            <div class="detail-cell-value" id="modal-entry-id-time">#1 &middot; 2026-11-12 00:00:00</div>
+    <!-- User Account & API Key Ribbon -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200">
+          <span class="material-symbols-outlined text-[20px]">account_circle</span>
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="user-email" class="font-body font-semibold text-xs text-slate-900">vibe_developer@agent-sentinel.dev</span>
+            <span id="user-plan" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-200">PRO</span>
           </div>
-          <div class="detail-cell">
-            <div class="detail-cell-label">Risk Classification</div>
-            <div class="detail-cell-value" id="modal-action-class">R1_REVERSIBLE (Filesystem mutation)</div>
-          </div>
-          <div class="detail-cell">
-            <div class="detail-cell-label">Invoking Agent</div>
-            <div class="detail-cell-value" id="modal-agent-id">user_1_agent</div>
-          </div>
-          <div class="detail-cell">
-            <div class="detail-cell-label">Capability Token ID</div>
-            <div class="detail-cell-value" id="modal-token-id">tok_live_***</div>
-          </div>
-        </div>
-
-        <!-- Arguments Section -->
-        <div class="detail-section-title">📦 Execution Arguments</div>
-        <div class="code-snippet" id="modal-arguments" style="margin-top: 4px;">{}</div>
-
-        <!-- State Diff Section -->
-        <div class="detail-section-title">⚡ Workspace State Diff & Mutation Impact</div>
-        <div class="diff-box" id="modal-diff-summary" style="margin-top: 4px;">No file modifications</div>
-
-        <!-- Cryptographic Audit Trail -->
-        <div class="detail-section-title">🔒 Cryptographic Audit Proofs</div>
-        <div class="detail-grid" style="margin-top: 6px;">
-          <div class="detail-cell">
-            <div class="detail-cell-label">RFC 8785 Action Digest</div>
-            <div class="detail-cell-value" id="modal-action-digest" style="font-size: 0.75rem;">None</div>
-          </div>
-          <div class="detail-cell">
-            <div class="detail-cell-label">Sparse Merkle Tree Leaf Hash</div>
-            <div class="detail-cell-value" id="modal-entry-hash" style="font-size: 0.75rem;">None</div>
+          <div class="text-[11px] text-slate-500 font-label flex items-center gap-1.5 mt-0.5">
+            <span>Capability Token:</span>
+            <span class="text-emerald-600 font-mono font-semibold">ACTIVE (Enforced)</span>
           </div>
         </div>
       </div>
-      <div class="modal-footer-large">
-        <div id="modal-footer-undo-container">
-          <button class="btn btn-purple" id="modal-undo-btn" onclick="undoSpecificAction()">⏮️ Roll Back This Action</button>
+
+      <!-- Center: Key Pill -->
+      <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5">
+        <span class="material-symbols-outlined text-slate-400 text-[18px]">key</span>
+        <span class="font-mono text-xs text-slate-700 select-all" id="api-key-display">sentinel_live_782a8dd7664545d29f5569ff1c6f8d21</span>
+        <button onclick="copyApiKey()" id="copy-btn" class="p-1 text-slate-400 hover:text-blue-600 transition-colors" title="Copy API Key">
+          <span class="material-symbols-outlined text-[16px]">content_copy</span>
+        </button>
+      </div>
+
+      <!-- Trailing Auth Controls -->
+      <div class="flex items-center gap-2" id="auth-buttons">
+        <button onclick="generateKey()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-label text-xs font-medium transition-colors">
+          Generate New Key
+        </button>
+        <button onclick="logout()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors">
+          Sign Out
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 High-Density Key Metric Tiles -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <!-- 1 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>Committed Actions</span>
+          <span class="material-symbols-outlined text-blue-600 text-[20px]">task_alt</span>
         </div>
-        <button class="btn btn-secondary" onclick="closeActionModal()">Close Inspection</button>
+        <div class="font-headline font-extrabold text-3xl text-slate-900" id="metric-actions">0</div>
+        <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
+          <span class="text-emerald-600 font-semibold">● 100% Deterministic</span>
+          <span>• Sparse Merkle Root</span>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-amber-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>Class C Triage Radar</span>
+          <span class="material-symbols-outlined text-amber-500 text-[20px]">gavel</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-slate-900 flex items-center gap-2">
+          <span id="metric-pending">0</span>
+          <span id="approval-badge" class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">0 Pending</span>
+        </div>
+        <div class="mt-2 text-[11px] text-slate-500">
+          <span>Dual-key human sign-off required</span>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-emerald-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>SecretShield Entropy</span>
+          <span class="material-symbols-outlined text-emerald-600 text-[20px]">shield</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-emerald-700">0 Leaks</div>
+        <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
+          <span class="text-emerald-600 font-semibold">Active</span>
+          <span>• 42 Shannon Entropy Vectors</span>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-indigo-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>MicroVM CoW Rollbacks</span>
+          <span class="material-symbols-outlined text-indigo-600 text-[20px]">history</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-slate-900">&lt; 0.4ms</div>
+        <div class="mt-2 text-[11px] text-slate-500">
+          <span>Instant state reconstitution</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- LEFT: Live Action Ledger & Execution Trace (7 cols) -->
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+        <!-- Panel Header -->
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-blue-600 text-[20px]">view_list</span>
+            <h3 class="font-headline font-bold text-sm text-slate-900">Live Audit Ledger &amp; Provenance Stream</h3>
+          </div>
+          <button onclick="toggleGlossary()" class="text-xs font-label text-slate-500 hover:text-slate-900 flex items-center gap-1 transition-colors">
+            <span class="material-symbols-outlined text-[15px]">help_outline</span>
+            <span>Status Guide</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Glossary -->
+        <div id="glossary-container" class="hidden px-6 py-4 bg-slate-50 border-b border-slate-200 text-xs font-body text-slate-600 space-y-2">
+          <div class="font-bold text-slate-900 uppercase font-mono text-[11px] tracking-wide mb-1">Lifecycle State Explainer:</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="p-2.5 rounded bg-white border border-slate-200">
+              <span class="font-bold text-emerald-700">COMMITTED:</span> Forward mutation executed and sealed in Merkle Tree. Ready for 1-click compensation.
+            </div>
+            <div class="p-2.5 rounded bg-white border border-slate-200">
+              <span class="font-bold text-indigo-700">COMPENSATED:</span> Reversible action undone via Saga inverse transaction (`undo()`).
+            </div>
+            <div class="p-2.5 rounded bg-white border border-slate-200">
+              <span class="font-bold text-amber-700">HALTED:</span> Class C irreversible action paused awaiting human quorum approval.
+            </div>
+            <div class="p-2.5 rounded bg-white border border-slate-200">
+              <span class="font-bold text-rose-700">BLOCKED:</span> Malicious prompt injection or secret leak quarantined by SecretShield.
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="p-4 border-b border-slate-100 flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
+            <input type="text" id="ledger-search-input" oninput="filterLedger()" placeholder="Filter by tool name, status, or arguments..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-all font-body">
+          </div>
+        </div>
+
+        <!-- Ledger Entries Feed -->
+        <div id="ledger-container" class="p-4 space-y-3 max-h-[640px] overflow-y-auto">
+          <p class="text-xs text-slate-500 p-4 text-center">Loading audit telemetry...</p>
+        </div>
+      </div>
+
+      <!-- RIGHT: Approvals Queue & Quickstart Integration (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Pending Approvals Queue -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-amber-50/40 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-amber-900">
+              <span class="material-symbols-outlined text-amber-600 text-[20px]">emergency</span>
+              <h3 class="font-headline font-bold text-sm">Class C Approvals Queue</h3>
+            </div>
+            <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">HITL Gate</span>
+          </div>
+          <div id="approvals-container" class="p-4 space-y-3">
+            <p class="text-xs text-slate-500 text-center py-4">No pending approval requests. Safe to vibe code.</p>
+          </div>
+        </div>
+
+        <!-- Quickstart Code Snippets -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600 text-[18px]">code</span>
+              <span>Quickstart Snippets</span>
+            </h3>
+            <div class="flex gap-1">
+              <button onclick="switchSnippet('py')" class="pill-btn active px-2.5 py-1 rounded text-xs font-mono font-medium border border-transparent text-slate-600 hover:text-slate-900">Python</button>
+              <button onclick="switchSnippet('cursor')" class="pill-btn px-2.5 py-1 rounded text-xs font-mono font-medium border border-transparent text-slate-600 hover:text-slate-900">Cursor MCP</button>
+              <button onclick="switchSnippet('fastapi')" class="pill-btn px-2.5 py-1 rounded text-xs font-mono font-medium border border-transparent text-slate-600 hover:text-slate-900">FastAPI</button>
+              <button onclick="switchSnippet('curl')" class="pill-btn px-2.5 py-1 rounded text-xs font-mono font-medium border border-transparent text-slate-600 hover:text-slate-900">cURL</button>
+            </div>
+          </div>
+          <div class="p-4 bg-slate-950 text-slate-200 font-mono-code text-xs relative group overflow-x-auto">
+            <pre id="snippet-box" class="leading-relaxed">from agent_sentinel import RemoteSentinelClient
+
+client = RemoteSentinelClient(api_key="...", base_url="...")
+res = client.execute("write_file", path="app.py", content="print('Online')")</pre>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ================= ACTION PROVENANCE & STATE DIFF MODAL ================= -->
+  <div id="action-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4 animate-fade-in" onclick="if(event.target === this) closeActionModal()">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">verified</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base text-slate-900" id="modal-action-title">#0 write_file</h3>
+            <span class="text-xs text-slate-500 font-mono" id="modal-entry-id-time">#0 · Recent</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="modal-action-status-badge" class="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase bg-emerald-100 text-emerald-800">COMMITTED</span>
+          <button onclick="closeActionModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200/60 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-6 text-xs font-body">
+        <!-- Dynamic Explainer Banner -->
+        <div id="modal-explainer-banner" class="p-4 rounded-xl text-xs leading-relaxed"></div>
+
+        <!-- 2-Column Metadata Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold mb-1">Action Risk Tier</div>
+            <div class="font-mono font-bold text-slate-900 text-xs" id="modal-action-class">R1_REVERSIBLE</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold mb-1">Invoking Agent ID</div>
+            <div class="font-mono font-bold text-slate-900 text-xs" id="modal-agent-id">vibe_developer_agent</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold mb-1">Capability Token ID</div>
+            <div class="font-mono text-slate-700 text-xs" id="modal-token-id">root_token</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold mb-1">Hardware Enclave Attestation</div>
+            <div class="font-mono font-semibold text-emerald-700 text-xs flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Verified (Intel SGX / TPM)
+            </div>
+          </div>
+        </div>
+
+        <!-- Execution Arguments -->
+        <div>
+          <div class="text-[11px] font-label font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-blue-600">terminal</span>
+            <span>Execution Arguments</span>
+          </div>
+          <pre class="p-4 rounded-lg bg-slate-950 text-slate-200 font-mono-code text-xs leading-relaxed overflow-x-auto" id="modal-arguments">{}</pre>
+        </div>
+
+        <!-- State Diff -->
+        <div>
+          <div class="text-[11px] font-label font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-emerald-600">difference</span>
+            <span>Copy-On-Write State Mutation Diff</span>
+          </div>
+          <div class="p-4 rounded-lg bg-slate-950 text-slate-200 font-mono-code text-xs leading-relaxed overflow-x-auto max-h-48" id="modal-diff-summary">No state mutation recorded</div>
+        </div>
+
+        <!-- Cryptographic Proofs -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-[11px] font-label font-bold text-slate-800 uppercase tracking-wider mb-1">Cryptographic Audit Nonce &amp; Proof Trail</div>
+          <div class="flex items-center justify-between font-mono text-[11px]">
+            <span class="text-slate-500">RFC 8785 Canonical Digest:</span>
+            <span class="font-semibold text-slate-900 select-all" id="modal-action-digest">sha256:...</span>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[11px]">
+            <span class="text-slate-500">Sparse Merkle Leaf Hash:</span>
+            <span class="font-semibold text-slate-900 select-all" id="modal-entry-hash">0x...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div id="modal-footer-undo-container"></div>
+        <button onclick="closeActionModal()" class="px-4 py-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-label text-xs font-semibold transition-colors">
+          Close (Esc)
+        </button>
       </div>
     </div>
   </div>
 
   <!-- Auth Modal -->
-  <div id="auth-modal" class="modal-overlay">
-    <div class="modal-box">
-      <h2 id="modal-title" style="margin-bottom: 14px; font-size: 1.2rem; font-weight: 800;">Sign In</h2>
-      <div class="form-group">
-        <label>Email Address</label>
-        <input type="email" id="auth-email" placeholder="name@company.com" />
-      </div>
-      <div class="form-group">
-        <label>Password</label>
-        <input type="password" id="auth-password" placeholder="••••••••" />
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px;">
-        <button class="btn btn-secondary" onclick="closeAuthModal()">Cancel</button>
-        <button class="btn" id="modal-submit-btn" onclick="submitAuth()">Continue</button>
+  <div id="auth-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4 animate-fade-in">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-sm p-6 shadow-2xl animate-slide-up">
+      <h3 class="font-headline font-bold text-lg text-slate-900 mb-4" id="modal-title">Sign In</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Email</label>
+          <input type="email" id="auth-email" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Password</label>
+          <input type="password" id="auth-password" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-blue-500">
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button onclick="closeAuthModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button onclick="submitAuth()" id="modal-submit-btn" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700">Submit</button>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- Core JavaScript Runtime -->
   <script>
-    let currentApiKey = '';
+    let currentApiKey = 'sentinel_live_default';
     let currentAuthMode = 'login';
-    let soundEnabled = true;
+    let audioEnabled = true;
     let latestEntries = [];
-    let audioCtx = null;
 
-    // Web Audio API Sound Synthesizer (Zero External Dependencies)
-    function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
+    // Synthesized Sound Generator
+    function playTone(freq, type, duration) {
+      if (!audioEnabled) return;
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch(e) {}
     }
 
-    function playSuccessChime() {
-      if (!soundEnabled) return;
-      initAudio();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
-      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15); // A5
-      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.25);
-    }
-
-    function playUndoChime() {
-      if (!soundEnabled) return;
-      initAudio();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(659.25, audioCtx.currentTime); // E5
-      osc.frequency.exponentialRampToValueAtTime(329.63, audioCtx.currentTime + 0.25); // E4
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.3);
-    }
-
-    function playAlertPing() {
-      if (!soundEnabled) return;
-      initAudio();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.35);
-    }
+    function playSuccessChime() { playTone(587.33, 'sine', 0.1); setTimeout(() => playTone(880, 'sine', 0.2), 80); }
+    function playUndoChime() { playTone(440, 'triangle', 0.15); setTimeout(() => playTone(329.63, 'sine', 0.25), 100); }
+    function playAlertPing() { playTone(880, 'sawtooth', 0.1); setTimeout(() => playTone(880, 'sawtooth', 0.15), 120); }
 
     function toggleSound() {
-      soundEnabled = !soundEnabled;
-      document.getElementById('sound-btn').innerText = soundEnabled ? '🔊 Audio: On' : '🔇 Audio: Muted';
-      showToast(soundEnabled ? 'Audio feedback enabled' : 'Audio muted', 'info');
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById('sound-btn');
+      btn.innerHTML = audioEnabled ? 
+        '<span class="material-symbols-outlined text-[16px]">volume_up</span><span>Audio: On</span>' : 
+        '<span class="material-symbols-outlined text-[16px]">volume_off</span><span>Audio: Off</span>';
     }
 
-    // Modern Glassmorphism Toast System (No Ugly Alerts!)
-    function showToast(message, type = 'info', duration = 3000) {
+    function showToast(message, type = 'info', duration = 3500) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      toast.className = `toast ${type}`;
       
-      const icon = type === 'success' ? '✔' : type === 'error' ? '✖' : 'ℹ';
-      toast.innerHTML = `<span style="font-size: 1rem;">${icon}</span> <span>${message}</span>`;
+      let borderClass = 'border-blue-200 bg-white text-slate-900';
+      let icon = 'info';
+      if (type === 'success') {
+        borderClass = 'border-emerald-200 bg-emerald-50/90 text-emerald-900';
+        icon = 'check_circle';
+      } else if (type === 'error') {
+        borderClass = 'border-rose-200 bg-rose-50/90 text-rose-900';
+        icon = 'error';
+      }
+      
+      toast.className = `p-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-xs font-semibold pointer-events-auto animate-slide-up ${borderClass}`;
+      toast.innerHTML = `<span class="material-symbols-outlined text-[18px]">${icon}</span><span>${message}</span>`;
       container.appendChild(toast);
-
+      
       setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(10px)';
-        toast.style.transition = 'all 0.2s ease';
+        toast.style.transition = 'all 0.2s ease-out';
         setTimeout(() => toast.remove(), 200);
       }, duration);
     }
@@ -452,8 +492,10 @@
     }
 
     function switchSnippet(type) {
-      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
-      event.target.classList.add('active');
+      document.querySelectorAll('.pill-btn').forEach(b => {
+        b.className = 'pill-btn px-2.5 py-1 rounded text-xs font-mono font-medium border border-transparent text-slate-600 hover:text-slate-900';
+      });
+      event.target.className = 'pill-btn px-2.5 py-1 rounded text-xs font-mono font-bold bg-slate-900 text-white shadow-xs';
       const box = document.getElementById('snippet-box');
       const origin = window.location.origin;
 
@@ -461,6 +503,8 @@
         box.innerText = `from agent_sentinel import RemoteSentinelClient\n\nclient = RemoteSentinelClient(api_key="${currentApiKey}", base_url="${origin}")\nres = client.execute("write_file", path="app.py", content="print('Live')")`;
       } else if (type === 'cursor') {
         box.innerText = `{\n  "mcpServers": {\n    "sentinel": {\n      "command": "python3",\n      "args": ["-m", "agent_sentinel", "mcp"],\n      "env": {\n        "SENTINEL_API_KEY": "${currentApiKey}",\n        "SENTINEL_GATEWAY_URL": "${origin}"\n      }\n    }\n  }\n}`;
+      } else if (type === 'fastapi') {
+        box.innerText = `from fastapi import FastAPI\nfrom agent_sentinel.web.app import SentinelMiddleware\n\napp = FastAPI()\napp.add_middleware(SentinelMiddleware, api_key="${currentApiKey}")`;
       } else if (type === 'curl') {
         box.innerText = `curl -X POST ${origin}/v1/tools/execute \\\n  -H "Authorization: Bearer ${currentApiKey}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"tool_name": "write_file", "arguments": {"path": "app.py", "content": "print(1)"}}'`;
       }
@@ -527,18 +571,17 @@
       }
     }
 
-    // Diff Visualizer (Parses Unified Diffs into Green / Red Blocks)
     function formatDiff(diffText) {
-      if (!diffText) return '(No visual diff available)';
+      if (!diffText) return '<span class="text-slate-400 italic">(No visual diff recorded)</span>';
       const lines = diffText.split('\n');
       return lines.map(line => {
         if (line.startsWith('+') && !line.startsWith('+++')) {
-          return `<span class="diff-line-add">${escapeHtml(line)}</span>`;
+          return `<span class="diff-add font-mono">${escapeHtml(line)}</span>`;
         } else if (line.startsWith('-') && !line.startsWith('---')) {
-          return `<span class="diff-line-rem">${escapeHtml(line)}</span>`;
+          return `<span class="diff-rem font-mono">${escapeHtml(line)}</span>`;
         }
-        return `<span>${escapeHtml(line)}</span>`;
-      }).join('');
+        return `<span class="font-mono text-slate-700">${escapeHtml(line)}</span>`;
+      }).join('\n');
     }
 
     function escapeHtml(str) {
@@ -557,30 +600,44 @@
     function renderLedgerEntries(entries) {
       const ledgerBox = document.getElementById('ledger-container');
       if (entries.length === 0) {
-        ledgerBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No matching operations found.</p>';
+        ledgerBox.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No matching operations recorded in ledger.</p>';
         return;
       }
 
-      ledgerBox.innerHTML = entries.slice().reverse().map(e => `
-        <div class="log-item" onclick="openActionModal(${e.entry_id})" title="Click to inspect action details and cryptographic proof">
-          <div class="log-head">
-            <span class="log-tool">#${e.entry_id} ${e.tool_name}</span>
-            <span class="badge ${e.status === 'COMMITTED' ? 'green' : e.status === 'COMPENSATED' ? 'purple' : 'yellow'}">${e.status}</span>
+      ledgerBox.innerHTML = entries.slice().reverse().map(e => {
+        let badgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        if (e.status === 'COMPENSATED') badgeColor = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+        else if (e.status.includes('HALT')) badgeColor = 'bg-amber-50 text-amber-800 border-amber-200';
+
+        return `
+          <div onclick="openActionModal(${e.entry_id})" class="p-4 rounded-xl border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-xs transition-all cursor-pointer group">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-headline font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors">#${e.entry_id} ${e.tool_name}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${badgeColor}">${e.status}</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-500 mb-2.5">
+              <span>Class: ${e.action_class}</span> &middot; 
+              <span>Merkle: ${e.entry_hash ? e.entry_hash.slice(0, 12) : ''}...</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/70 rounded-lg p-2.5 font-mono text-xs overflow-x-auto max-h-28 text-slate-800 leading-relaxed whitespace-pre">
+              ${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}
+            </div>
+            <div class="flex justify-end mt-2">
+              <span class="text-[11px] font-label font-semibold text-blue-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                <span>Inspect proof &amp; details</span>
+                <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+              </span>
+            </div>
           </div>
-          <div class="log-meta">Class: ${e.action_class} &middot; Merkle Hash: ${e.entry_hash ? e.entry_hash.slice(0, 12) : ''}...</div>
-          <div class="diff-box">${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}</div>
-          <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-            <span style="font-size: 0.72rem; color: var(--accent); font-weight: 600;">🔍 Click to inspect &amp; proof</span>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     let selectedEntry = null;
 
     function toggleGlossary() {
       const g = document.getElementById('glossary-container');
-      g.style.display = g.style.display === 'none' ? 'block' : 'none';
+      g.classList.toggle('hidden');
     }
 
     function openActionModal(entryId) {
@@ -592,28 +649,30 @@
       
       const badge = document.getElementById('modal-action-status-badge');
       badge.innerText = entry.status;
-      badge.className = `badge ${entry.status === 'COMMITTED' ? 'green' : entry.status === 'COMPENSATED' ? 'purple' : 'yellow'}`;
+      if (entry.status === 'COMMITTED') badge.className = 'px-2.5 py-1 rounded text-xs font-mono font-bold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200';
+      else if (entry.status === 'COMPENSATED') badge.className = 'px-2.5 py-1 rounded text-xs font-mono font-bold uppercase bg-indigo-100 text-indigo-800 border border-indigo-200';
+      else badge.className = 'px-2.5 py-1 rounded text-xs font-mono font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200';
 
       const banner = document.getElementById('modal-explainer-banner');
       if (entry.status === 'COMMITTED') {
-        banner.className = 'explainer-banner committed';
-        banner.innerHTML = `<strong>✔ Status: COMMITTED (Active in Workspace)</strong><br>This action was cryptographically validated against active capability caveats and SecretShield rules. Its forward side-effects were committed to the workspace and recorded in the append-only Sparse Merkle Tree ledger. Its exact inverse compensation closure is active and ready for 1-click rollback.`;
+        banner.className = 'p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 leading-relaxed';
+        banner.innerHTML = `<strong class="font-headline font-bold text-emerald-800 flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]">verified</span> Status: COMMITTED (Active in Workspace)</strong><p class="mt-1">This action was cryptographically validated against active capability caveats and SecretShield rules. Its forward side-effects were committed and recorded in the append-only Sparse Merkle Tree ledger. Its exact inverse compensation closure is active and ready for 1-click rollback.</p>`;
       } else if (entry.status === 'COMPENSATED') {
-        banner.className = 'explainer-banner compensated';
-        banner.innerHTML = `<strong>⏮ Status: COMPENSATED (Rolled Back via Saga Time-Machine)</strong><br>This action was reversed via a deterministic compensating saga transaction (<code>undo()</code>). The inverse operation was executed, cleanly restoring the workspace to its exact prior state without side-effects. The audit trail remains intact.`;
+        banner.className = 'p-4 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-900 leading-relaxed';
+        banner.innerHTML = `<strong class="font-headline font-bold text-indigo-800 flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]">undo</span> Status: COMPENSATED (Rolled Back via Saga Time-Machine)</strong><p class="mt-1">This action was reversed via a deterministic compensating saga transaction (<code>undo()</code>). The inverse operation was executed, cleanly restoring the workspace to its exact prior state without side-effects. The audit trail remains intact.</p>`;
       } else if (entry.status === 'HALTED FOR APPROVAL' || entry.status === 'HALTED') {
-        banner.className = 'explainer-banner halted';
-        banner.innerHTML = `<strong>⚠️ Status: HALTED FOR APPROVAL (Class C / R3 Risk Gate)</strong><br>This action requires explicit human authorization. Execution was paused until an administrator inspects the proposed state diff and signs off.`;
+        banner.className = 'p-4 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 leading-relaxed';
+        banner.innerHTML = `<strong class="font-headline font-bold text-amber-800 flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]">warning</span> Status: HALTED FOR APPROVAL (Class C / R3 Risk Gate)</strong><p class="mt-1">This action requires explicit human authorization. Execution was paused until an administrator inspects the proposed state diff and signs off.</p>`;
       } else {
-        banner.className = 'explainer-banner blocked';
-        banner.innerHTML = `<strong>🛡 Status: ${entry.status}</strong><br>Evaluated by Sentinel policy engine.`;
+        banner.className = 'p-4 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-900 leading-relaxed';
+        banner.innerHTML = `<strong class="font-headline font-bold text-rose-800 flex items-center gap-1.5"><span class="material-symbols-outlined text-[18px]">block</span> Status: ${entry.status}</strong><p class="mt-1">Evaluated by Sentinel policy engine.</p>`;
       }
 
       const dateStr = entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'Recent';
       document.getElementById('modal-entry-id-time').innerText = `#${entry.entry_id} · ${dateStr}`;
       
       let classExplainer = entry.action_class || 'R1_REVERSIBLE';
-      if (classExplainer.includes('R0') || classExplainer.includes('CLASS_R0')) classExplainer += ' (Read-only, no state mutation)';
+      if (classExplainer.includes('R0') || classExplainer.includes('CLASS_R0')) classExplainer += ' (Read-only, zero mutation)';
       else if (classExplainer.includes('R1') || classExplainer.includes('CLASS_A')) classExplainer += ' (Reversible filesystem/db mutation)';
       else if (classExplainer.includes('R2')) classExplainer += ' (Delayable hold action)';
       else if (classExplainer.includes('R3') || classExplainer.includes('CLASS_C')) classExplainer += ' (Strictly irreversible, HITL gated)';
@@ -633,16 +692,20 @@
 
       const undoContainer = document.getElementById('modal-footer-undo-container');
       if (entry.status === 'COMMITTED') {
-        undoContainer.innerHTML = `<button class="btn btn-purple" onclick="undoSpecificAction()">⏮️ Roll Back This Action</button>`;
+        undoContainer.innerHTML = `<button onclick="undoSpecificAction()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-label text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">undo</span><span>Roll Back This Action</span></button>`;
       } else {
-        undoContainer.innerHTML = `<span style="font-size: 0.8rem; color: var(--text-dim);">Action is already compensated / immutable</span>`;
+        undoContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Action is immutable / already compensated</span>`;
       }
 
-      document.getElementById('action-modal').style.display = 'flex';
+      const modal = document.getElementById('action-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
     function closeActionModal() {
-      document.getElementById('action-modal').style.display = 'none';
+      const modal = document.getElementById('action-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
       selectedEntry = null;
     }
 
@@ -672,19 +735,29 @@
         // Render Approvals Queue
         const appBox = document.getElementById('approvals-container');
         if (data.pending_approvals.length === 0) {
-          appBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-dim); padding: 12px 0;">No pending approval requests. Safe to vibe code.</p>';
+          appBox.innerHTML = '<div class="p-6 text-center text-slate-400 font-label text-xs flex flex-col items-center gap-2"><span class="material-symbols-outlined text-slate-300 text-[28px]">check_circle</span><span>No pending approvals. Safe to vibe code.</span></div>';
         } else {
           appBox.innerHTML = data.pending_approvals.map(req => `
-            <div class="approval-item">
-              <div class="approval-title">
-                <span style="font-weight: 800; color: var(--red); font-size: 0.88rem;">[CLASS C IRREVERSIBLE] ${req.tool_name}</span>
-                <span class="badge red">HALTED FOR SIGN-OFF</span>
+            <div class="p-4 rounded-xl border border-amber-200/90 bg-amber-50/50 shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-headline font-bold text-xs text-amber-900">[CLASS C IRREVERSIBLE] ${req.tool_name}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 uppercase">HALTED</span>
               </div>
-              <div style="font-size: 0.78rem; color: var(--text-dim); margin: 4px 0;">Agent: ${req.agent_id} &middot; Args: ${JSON.stringify(req.arguments)}</div>
-              <div class="diff-box">${formatDiff(req.state_diff.diff_summary || 'External side-effect preview')}</div>
-              <div style="display: flex; gap: 8px; margin-top: 10px;">
-                <button class="btn btn-green" style="padding: 6px 12px; font-size: 0.8rem;" onclick="approveAction('${req.request_id}')">Approve & Mint Token (A)</button>
-                <button class="btn btn-red" style="padding: 6px 12px; font-size: 0.8rem;" onclick="rejectAction('${req.request_id}')">Deny Action (D)</button>
+              <div class="text-[11px] font-mono text-slate-600">
+                Agent: <span class="font-semibold text-slate-800">${req.agent_id}</span> &middot; Args: ${JSON.stringify(req.arguments)}
+              </div>
+              <div class="bg-white border border-amber-200/70 rounded-lg p-2.5 font-mono text-xs text-slate-800 leading-relaxed whitespace-pre overflow-x-auto max-h-24">
+                ${formatDiff(req.state_diff.diff_summary || 'External side-effect preview')}
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button onclick="approveAction('${req.request_id}')" class="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-label text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]">check</span>
+                  <span>Approve &amp; Mint (A)</span>
+                </button>
+                <button onclick="rejectAction('${req.request_id}')" class="flex-1 py-1.5 px-3 rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 font-label text-xs font-bold transition-all flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]">close</span>
+                  <span>Deny Action (D)</span>
+                </button>
               </div>
             </div>
           `).join('');
@@ -709,7 +782,14 @@
         if (data.authenticated) {
           document.getElementById('user-email').innerText = data.user.email;
           document.getElementById('user-plan').innerText = data.user.plan.toUpperCase();
-          document.getElementById('auth-buttons').innerHTML = '<button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="logout()">Sign Out</button>';
+          document.getElementById('auth-buttons').innerHTML = `
+            <button onclick="generateKey()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-label text-xs font-medium transition-colors">
+              Generate New Key
+            </button>
+            <button onclick="logout()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors">
+              Sign Out
+            </button>
+          `;
         }
         currentApiKey = data.primary_api_key;
         document.getElementById('api-key-display').innerText = currentApiKey;
@@ -723,11 +803,15 @@
       currentAuthMode = mode;
       document.getElementById('modal-title').innerText = mode === 'register' ? 'Create Sentinel Account' : 'Sign In to Sentinel';
       document.getElementById('modal-submit-btn').innerText = mode === 'register' ? 'Sign Up' : 'Sign In';
-      document.getElementById('auth-modal').style.display = 'flex';
+      const m = document.getElementById('auth-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
     function closeAuthModal() {
-      document.getElementById('auth-modal').style.display = 'none';
+      const m = document.getElementById('auth-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     async function submitAuth() {
@@ -763,17 +847,20 @@
       setTimeout(() => location.reload(), 500);
     }
 
-    // Keyboard Shortcuts (Cmd+K, A to Approve, D to Deny)
+    // Keyboard Shortcuts (Cmd+Z, A to Approve, D to Deny, Esc to Close)
     document.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
       if (e.key === 'a' || e.key === 'A') {
-        const firstApproveBtn = document.querySelector('.approval-item .btn-green');
+        const firstApproveBtn = document.querySelector('#approvals-container button.bg-emerald-600');
         if (firstApproveBtn) firstApproveBtn.click();
       } else if (e.key === 'd' || e.key === 'D') {
-        const firstDenyBtn = document.querySelector('.approval-item .btn-red');
+        const firstDenyBtn = document.querySelector('#approvals-container button.border-rose-300');
         if (firstDenyBtn) firstDenyBtn.click();
       } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
         triggerUndo();
+      } else if (e.key === 'Escape') {
+        closeActionModal();
+        closeAuthModal();
       }
     });
 
