@@ -158,9 +158,9 @@ def create_app(session: Optional[VibeSession] = None):
                 return content
         return "<h1>BrineLock: Execution-Boundary Security for AI Agents</h1>"
 
-    @app.get("/google{hash_code}.html", response_class=HTMLResponse)
-    def google_site_verification_file(hash_code: str):
-        return f"google-site-verification: google{hash_code}.html"
+    @app.get("/googled0e25ff445c25d9a.html", response_class=HTMLResponse)
+    def google_site_verification_file():
+        return "google-site-verification: googled0e25ff445c25d9a.html"
 
     @app.get("/dashboard", response_class=HTMLResponse)
     @app.get("/index", response_class=HTMLResponse)

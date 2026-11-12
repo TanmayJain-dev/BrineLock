@@ -197,9 +197,14 @@ class TestWebPlatform(unittest.TestCase):
         self.assertEqual(res_fav.status_code, 200)
 
     def test_google_site_verification(self):
-        res = self.client.get("/google1234567890abcdef.html")
+        # Exact verification file must succeed
+        res = self.client.get("/googled0e25ff445c25d9a.html")
         self.assertEqual(res.status_code, 200)
-        self.assertIn("google-site-verification: google1234567890abcdef.html", res.text)
+        self.assertIn("google-site-verification: googled0e25ff445c25d9a.html", res.text)
+
+        # Bogus files must return 404 to satisfy Google's anti-spoofing check
+        res_fake = self.client.get("/google1234567890abcdef.html")
+        self.assertEqual(res_fake.status_code, 404)
 
 
 if __name__ == "__main__":
