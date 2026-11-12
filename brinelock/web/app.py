@@ -150,8 +150,17 @@ def create_app(session: Optional[VibeSession] = None):
     def landing_page():
         if os.path.exists(landing_path):
             with open(landing_path, "r", encoding="utf-8") as f:
-                return f.read()
+                content = f.read()
+                verification = os.environ.get("GOOGLE_SITE_VERIFICATION")
+                if verification and "</head>" in content:
+                    meta_tag = f'<meta name="google-site-verification" content="{verification}" />\n'
+                    content = content.replace("</head>", f"{meta_tag}</head>", 1)
+                return content
         return "<h1>BrineLock: Execution-Boundary Security for AI Agents</h1>"
+
+    @app.get("/google{hash_code}.html", response_class=HTMLResponse)
+    def google_site_verification_file(hash_code: str):
+        return f"google-site-verification: google{hash_code}.html"
 
     @app.get("/dashboard", response_class=HTMLResponse)
     @app.get("/index", response_class=HTMLResponse)

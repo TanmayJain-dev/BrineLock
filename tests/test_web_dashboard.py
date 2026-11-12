@@ -196,6 +196,11 @@ class TestWebPlatform(unittest.TestCase):
         res_fav = self.client.get("/favicon.ico")
         self.assertEqual(res_fav.status_code, 200)
 
+    def test_google_site_verification(self):
+        res = self.client.get("/google1234567890abcdef.html")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("google-site-verification: google1234567890abcdef.html", res.text)
+
 
 if __name__ == "__main__":
     unittest.main()
