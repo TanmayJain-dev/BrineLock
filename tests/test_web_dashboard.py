@@ -167,6 +167,36 @@ class TestWebPlatform(unittest.TestCase):
         self.assertEqual(cancel_res.status_code, 200)
         self.assertEqual(cancel_res.json()["status"], "canceled")
 
+    def test_privacy_page(self):
+        res = self.client.get("/privacy")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Privacy Policy", res.text)
+        self.assertIn("Google API Services User Data Policy", res.text)
+        self.assertIn("Limited Use", res.text)
+
+        # Test alias route
+        res_alias = self.client.get("/privacy-policy")
+        self.assertEqual(res_alias.status_code, 200)
+
+    def test_terms_page(self):
+        res = self.client.get("/terms")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Terms of Service", res.text)
+        self.assertIn("BrineLock", res.text)
+
+        # Test alias route
+        res_alias = self.client.get("/terms-of-service")
+        self.assertEqual(res_alias.status_code, 200)
+
+    def test_logo_and_favicon_endpoints(self):
+        res = self.client.get("/logo.png")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.headers.get("content-type"), "image/png")
+
+        res_fav = self.client.get("/favicon.ico")
+        self.assertEqual(res_fav.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()
+

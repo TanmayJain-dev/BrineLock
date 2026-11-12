@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service | BrineLock Execution Boundary Security</title>
+  <meta name="description" content="BrineLock Terms of Service - Legal agreements and terms governing the use of BrineLock Cloud and agent containment services.">
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070a12;
+      color: #cbd5e1;
+    }
+    .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#070a12] text-slate-300 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-50 backdrop-blur-md bg-[#070a12]/80 border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <img src="/static/img/logo-120x120.png" alt="BrineLock Logo" class="w-8 h-8 rounded-lg shadow-sm group-hover:scale-105 transition-transform">
+        <span class="font-display font-bold text-lg text-white tracking-tight flex items-center gap-1.5">
+          BrineLock <span class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800/60 uppercase">Cloud</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-4 text-xs sm:text-sm font-medium">
+        <a href="/" class="text-slate-400 hover:text-white transition-colors">Overview</a>
+        <a href="/dashboard" class="text-slate-400 hover:text-white transition-colors">Console</a>
+        <a href="/privacy" class="text-slate-400 hover:text-white transition-colors">Privacy</a>
+        <a href="/dashboard" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition-all">Launch Console</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12">
+    <!-- Title Card -->
+    <div class="mb-12 border-b border-slate-800/80 pb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/70 border border-cyan-800/60 text-cyan-400 text-xs font-mono font-medium mb-4">
+        <span class="material-symbols-outlined text-[14px]">gavel</span> Legal Agreement
+      </div>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight mb-3">Terms of Service</h1>
+      <p class="text-sm text-slate-400 font-mono">Last Updated & Effective Date: November 13, 2026</p>
+    </div>
+
+    <!-- Terms Body -->
+    <div class="space-y-10 text-sm leading-relaxed text-slate-300">
+
+      <!-- Section 1 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">01.</span> Agreement to Terms
+        </h2>
+        <p class="mb-3">
+          These Terms of Service ("Terms") constitute a legally binding agreement between you ("User", "you", or "your") and BrineLock ("BrineLock", "we", "us", or "our"), governing your access to and use of our platform, APIs, SDKs, and cloud services located at <a href="https://brinelock.vercel.app" class="text-cyan-400 hover:underline">https://brinelock.vercel.app</a>.
+        </p>
+        <p>
+          By creating an account, authenticating via Google OAuth, generating API keys, or using the BrineLock SDK, you agree to be bound by these Terms and our <a href="/privacy" class="text-cyan-400 hover:underline">Privacy Policy</a>. If you do not agree, do not access or use BrineLock.
+        </p>
+      </section>
+
+      <!-- Section 2 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">02.</span> Description of Services
+        </h2>
+        <p class="mb-3">
+          BrineLock provides an execution-boundary containment middleware, virtual dry-run engine, deterministic action ledger, and human-in-the-loop approval console for autonomous AI agents (including Claude Code, Cursor Composer, LangGraph, CrewAI, AutoGen, and custom LLM tool-calling loops).
+        </p>
+        <p>
+          Features include:
+        </p>
+        <ul class="list-disc list-inside space-y-1 text-slate-400 text-xs pl-2">
+          <li>Class A/B/C action classification and capability attenuation.</li>
+          <li>Dry-run git state diff generation prior to disk mutations.</li>
+          <li>1-Click deterministic rollbacks via reverse compensation workflows.</li>
+          <li>Remote cloud execution gateway and policy rule management.</li>
+        </ul>
+      </section>
+
+      <!-- Section 3 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">03.</span> User Accounts & API Key Security
+        </h2>
+        <p class="mb-3">
+          You are responsible for safeguarding your login credentials (passwords or Google OAuth tokens) and any API keys minted under your account (`brinelock_live_...`).
+        </p>
+        <ul class="list-disc list-inside space-y-1.5 text-slate-300 pl-2">
+          <li>You must immediately notify us at <a href="mailto:jainptanmay@gmail.com" class="text-cyan-400">jainptanmay@gmail.com</a> if you suspect any unauthorized access to your account or API keys.</li>
+          <li>You are solely responsible for all tool executions and agent operations conducted through your API credentials.</li>
+          <li>Never commit or hardcode live API keys into public repositories or untrusted agent prompts.</li>
+        </ul>
+      </section>
+
+      <!-- Section 4 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">04.</span> Acceptable Use Policy
+        </h2>
+        <p class="mb-3">You agree not to use the BrineLock platform or SDK to:</p>
+        <div class="p-4 rounded-lg bg-slate-900/60 border border-slate-800 space-y-2 text-xs text-slate-300">
+          <p class="flex items-start gap-2">
+            <span class="text-rose-400 font-bold">&times;</span>
+            <span>Execute malicious payloads, destructive ransomware, spyware, or unlawful surveillance software.</span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-rose-400 font-bold">&times;</span>
+            <span>Attempt to circumvent, tamper with, or probe vulnerabilities in BrineLock's cryptographic action ledgers or sandbox controls without explicit authorization.</span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-rose-400 font-bold">&times;</span>
+            <span>Conduct Denial of Service (DoS/DDoS) attacks against the Cloud Gateway or infrastructure.</span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-rose-400 font-bold">&times;</span>
+            <span>Violate any applicable local, national, or international laws or third-party intellectual property rights.</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 5 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">05.</span> Intellectual Property & Data Ownership
+        </h2>
+        <p class="mb-3">
+          <strong>Your Code & Assets:</strong> You retain complete and exclusive ownership of all code, repositories, commands, and data processed by your autonomous agents through BrineLock. BrineLock does not claim any intellectual property rights over code written, modified, or tested by your agents.
+        </p>
+        <p>
+          <strong>BrineLock Platform:</strong> The BrineLock service, logos, user interfaces, documentation, and underlying software are the intellectual property of Tanmay Jain / BrineLock and are protected by applicable intellectual property laws.
+        </p>
+      </section>
+
+      <!-- Section 6 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">06.</span> Disclaimers & Limitation of Liability
+        </h2>
+        <div class="p-4 rounded-lg bg-slate-900/50 border border-slate-800 text-xs text-slate-400 space-y-2">
+          <p>
+            THE BRINELOCK PLATFORM AND SDK ARE PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED. WHILE BRINELOCK PROVIDES VIRTUAL DRY-RUN INTERCEPTION AND RESTORATION LEDGERS, AUTONOMOUS AI AGENTS CAN EXHIBIT NONDETERMINISTIC BEHAVIOR.
+          </p>
+          <p>
+            TO THE MAXIMUM EXTENT PERMITTED BY LAW, BRINELOCK AND ITS OPERATORS SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING LOSS OF DATA, LOSS OF PROFITS, OR UNINTENDED CODE MODIFICATIONS RESULTING FROM THIRD-PARTY AI AGENT ACTIONS.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 7 -->
+      <section>
+        <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
+          <span class="text-cyan-400 font-mono text-base">07.</span> Contact & Governing Law
+        </h2>
+        <p class="mb-2">For legal, licensing, or security inquiries regarding these Terms, contact:</p>
+        <div class="p-4 rounded-lg bg-slate-900/60 border border-slate-800 text-xs space-y-1">
+          <div class="text-white font-medium">BrineLock Legal & Operations</div>
+          <div>Lead Operator: Tanmay Jain</div>
+          <div>Email: <a href="mailto:jainptanmay@gmail.com" class="text-cyan-400 hover:underline">jainptanmay@gmail.com</a></div>
+          <div>Website: <a href="https://brinelock.vercel.app" class="text-cyan-400 hover:underline">https://brinelock.vercel.app</a></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-[#05070d] py-8 text-xs text-slate-500">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <img src="/static/img/logo-120x120.png" alt="BrineLock" class="w-5 h-5 rounded">
+        <span>&copy; 2026 BrineLock. All rights reserved.</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="/" class="hover:text-slate-300 transition-colors">Home</a>
+        <a href="/dashboard" class="hover:text-slate-300 transition-colors">Dashboard</a>
+        <a href="/privacy" class="hover:text-slate-300 transition-colors">Privacy Policy</a>
+        <a href="/terms" class="text-cyan-400 font-medium">Terms of Service</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

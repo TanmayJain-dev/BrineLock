@@ -108,6 +108,9 @@ def create_app(session: Optional[VibeSession] = None):
     templates_dir = os.path.join(os.path.dirname(__file__), "templates")
     landing_path = os.path.join(templates_dir, "landing.html")
     dashboard_path = os.path.join(templates_dir, "dashboard.html")
+    privacy_path = os.path.join(templates_dir, "privacy.html")
+    terms_path = os.path.join(templates_dir, "terms.html")
+    img_dir = os.path.join(os.path.dirname(__file__), "static", "img")
 
     def get_google_redirect_uri(req: Request) -> str:
         if os.environ.get("GOOGLE_REDIRECT_URI"):
@@ -118,9 +121,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     def get_or_create_user_session(user_id: int) -> tuple[VibeSession, ApprovalConsoleManager]:
         if user_id not in user_sessions:
-            ws = f"/tmp/brinelock_workspace_{user_id}" if is_serverless else None
-            if ws:
-                os.makedirs(ws, exist_ok=True)
+            ws = f"/tmp/brinelock_workspace_{user_id}"
+            os.makedirs(ws, exist_ok=True)
             user_sess = VibeSession(workspace=ws, subject=f"user_{user_id}_agent")
             user_sessions[user_id] = user_sess
             user_approval_mgrs[user_id] = ApprovalConsoleManager(authority=user_sess.authority)
@@ -158,6 +160,45 @@ def create_app(session: Optional[VibeSession] = None):
             with open(dashboard_path, "r", encoding="utf-8") as f:
                 return f.read()
         return "<h1>BrineLock Dashboard</h1>"
+
+    @app.get("/privacy", response_class=HTMLResponse)
+    @app.get("/privacy-policy", response_class=HTMLResponse)
+    def privacy_page():
+        if os.path.exists(privacy_path):
+            with open(privacy_path, "r", encoding="utf-8") as f:
+                return f.read()
+        return "<h1>BrineLock Privacy Policy</h1>"
+
+    @app.get("/terms", response_class=HTMLResponse)
+    @app.get("/terms-of-service", response_class=HTMLResponse)
+    def terms_page():
+        if os.path.exists(terms_path):
+            with open(terms_path, "r", encoding="utf-8") as f:
+                return f.read()
+        return "<h1>BrineLock Terms of Service</h1>"
+
+    @app.get("/logo.png")
+    @app.get("/static/img/{filename}")
+    def serve_static_image(filename: str = "logo.png"):
+        safe_name = os.path.basename(filename)
+        file_path = os.path.join(img_dir, safe_name)
+        if os.path.exists(file_path):
+            with open(file_path, "rb") as f:
+                content_type = "image/png"
+                if safe_name.endswith(".ico"):
+                    content_type = "image/x-icon"
+                elif safe_name.endswith(".svg"):
+                    content_type = "image/svg+xml"
+                return Response(content=f.read(), media_type=content_type)
+        raise HTTPException(status_code=404, detail="Image not found")
+
+    @app.get("/favicon.ico")
+    def serve_favicon():
+        fav_path = os.path.join(img_dir, "favicon.png")
+        if os.path.exists(fav_path):
+            with open(fav_path, "rb") as f:
+                return Response(content=f.read(), media_type="image/png")
+        raise HTTPException(status_code=404, detail="Favicon not found")
 
     # =========================================================================
     # 2. User Authentication & Account Management
