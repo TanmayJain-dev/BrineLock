@@ -2,9 +2,9 @@
 
 > **Target Audience:** Gemini Argon / Autonomous AI Engineers & Collaborators  
 > **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel)  
-> **Production Deployment:** [https://agent-sentinel-tawny.vercel.app](https://agent-sentinel-tawny.vercel.app)  
-> **Live Console / Dashboard:** [https://agent-sentinel-tawny.vercel.app/dashboard](https://agent-sentinel-tawny.vercel.app/dashboard)  
-> **Status:** v1.4.0 Production Release (90/90 Unit Tests Passing, 10/10 Adversarial Benchmarks, 7/7 Comprehensive Prompt Injection Exploits Intercepted)  
+> **Production Deployment:** [https://brinelock.vercel.app](https://brinelock.vercel.app)  
+> **Live Console / Dashboard:** [https://brinelock.vercel.app/dashboard](https://brinelock.vercel.app/dashboard)  
+> **Status:** v1.5.0 Production Release (100/100 Unit Tests Passing, 10/10 Adversarial Benchmarks, Google OAuth 2.0 Integration)  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity, Gemini Argon  
 
 ---
@@ -146,13 +146,13 @@ python3 -m unittest tests/test_prompt_injection_comprehensive.py
 6. `test_06_inert_data_envelope_heuristic_detection`: Heuristic injection pattern scanner flags untrusted prompt phrases.
 7. `test_07_rfc_8785_action_digest_integrity`: RFC 8785 canonical JSON key ordering verified.
 
-### 4.3 Running RemoteSentinelClient Against Production
+### 4.3 Running RemoteBrineLockClient Against Production
 ```python
-from agent_sentinel import RemoteSentinelClient
+from brinelock import RemoteBrineLockClient
 
-client = RemoteSentinelClient(
-    api_key="sentinel_live_782a8dd7664545d29f5569ff1c6f8d21",
-    base_url="https://agent-sentinel-tawny.vercel.app"
+client = RemoteBrineLockClient(
+    api_key="brinelock_live_...",
+    base_url="https://brinelock.vercel.app"
 )
 
 # Test safe file execution (Class A / B)
@@ -162,7 +162,7 @@ print(res)
 
 ### 4.4 Running the Local Web Console
 ```bash
-python3 -m agent_sentinel dashboard --port 8000
+python3 -m brinelock dashboard --port 8000
 ```
 *Access at: `http://localhost:8000` or `http://localhost:8000/dashboard`*
 

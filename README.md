@@ -76,7 +76,7 @@ from brinelock import RemoteBrineLockClient
 
 client = RemoteBrineLockClient(
     api_key="brinelock_live_...",
-    base_url="https://agent-sentinel-tawny.vercel.app"
+    base_url="https://brinelock.vercel.app"
 )
 res = client.execute("write_file", path="app.py", content="print('Deployed online')")
 print(res["diff_summary"])
