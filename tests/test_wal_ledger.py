@@ -5,9 +5,9 @@ Unit Tests for Write-Ahead Log (WAL) & Saga State Transitions
 import unittest
 import tempfile
 import os
-from agent_sentinel.ledger.wal_ledger import WalActionLedger, SagaStatus
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.core.exceptions import IrreversibleActionError
+from brinelock.ledger.wal_ledger import WalActionLedger, SagaStatus
+from brinelock.core.taxonomy import ActionClass
+from brinelock.core.exceptions import IrreversibleActionError
 
 
 class TestWalActionLedger(unittest.TestCase):

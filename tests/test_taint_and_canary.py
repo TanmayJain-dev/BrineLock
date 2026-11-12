@@ -3,7 +3,7 @@ Unit Tests for Dynamic Taint Tracking & Canary Tripwires
 """
 
 import unittest
-from agent_sentinel.core.taint_tracker import (
+from brinelock.core.taint_tracker import (
     TaintTracker,
     CanaryManager,
     CanaryTripwireException,

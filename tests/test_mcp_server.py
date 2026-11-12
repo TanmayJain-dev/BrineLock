@@ -4,10 +4,10 @@ Unit Tests for Model Context Protocol (MCP) Gateway Server
 
 import unittest
 import json
-from agent_sentinel.gateway.gateway import SentinelGateway
-from agent_sentinel.core.capabilities import CapabilityAuthority, Caveat
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.mcp.server import SentinelMcpServer
+from brinelock.gateway.gateway import SentinelGateway
+from brinelock.core.capabilities import CapabilityAuthority, Caveat
+from brinelock.core.taxonomy import ActionClass
+from brinelock.mcp.server import SentinelMcpServer
 
 
 class TestSentinelMcpServer(unittest.TestCase):

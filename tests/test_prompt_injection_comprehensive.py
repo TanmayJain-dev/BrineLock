@@ -17,21 +17,21 @@ import tempfile
 import shutil
 import os
 
-from agent_sentinel.gateway.gateway import SentinelGateway, compute_action_digest
-from agent_sentinel.core.capabilities import CapabilityAuthority, Caveat
-from agent_sentinel.core.envelope import InertDataEnvelope
-from agent_sentinel.core.secret_shield import SecretShieldViolationError
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.core.exceptions import (
+from brinelock.gateway.gateway import SentinelGateway, compute_action_digest
+from brinelock.core.capabilities import CapabilityAuthority, Caveat
+from brinelock.core.envelope import InertDataEnvelope
+from brinelock.core.secret_shield import SecretShieldViolationError
+from brinelock.core.taxonomy import ActionClass
+from brinelock.core.exceptions import (
     UnauthorizedToolError,
     CapabilityCaveatViolationError,
     HumanApprovalRequiredException,
 )
-from agent_sentinel.core.taint_tracker import CanaryManager, CanaryTripwireException
-from agent_sentinel.shadow.fs_shadow import FilesystemShadow
-from agent_sentinel.shadow.runner import ShadowRunner
-from agent_sentinel.adapters.hermes import SentinelToolDispatcher
-from agent_sentinel.vibe import VibeSession
+from brinelock.core.taint_tracker import CanaryManager, CanaryTripwireException
+from brinelock.shadow.fs_shadow import FilesystemShadow
+from brinelock.shadow.runner import ShadowRunner
+from brinelock.adapters.hermes import SentinelToolDispatcher
+from brinelock.vibe import VibeSession
 
 
 class TestPromptInjectionComprehensive(unittest.TestCase):

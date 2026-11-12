@@ -6,8 +6,8 @@ import unittest
 import tempfile
 import os
 import shutil
-from agent_sentinel.ledger.action_ledger import LedgerEntry
-from agent_sentinel.ledger.worm_exporter import WormComplianceExporter
+from brinelock.ledger.action_ledger import LedgerEntry
+from brinelock.ledger.worm_exporter import WormComplianceExporter
 
 
 class TestWormComplianceExporter(unittest.TestCase):

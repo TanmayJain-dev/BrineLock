@@ -3,11 +3,11 @@ Unit Tests for Ed25519 Asymmetric Capability Tokens & Third-Party Discharges
 """
 
 import unittest
-from agent_sentinel.core.asymmetric_tokens import (
+from brinelock.core.asymmetric_tokens import (
     AsymmetricCapabilityAuthority,
     AsymmetricCapabilityToken,
 )
-from agent_sentinel.core.exceptions import (
+from brinelock.core.exceptions import (
     UnauthorizedToolError,
     CapabilityCaveatViolationError,
     InvalidCapabilityTokenError,

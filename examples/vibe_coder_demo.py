@@ -16,9 +16,9 @@ import time
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agent_sentinel.vibe import guard, undo
-from agent_sentinel.core.secret_shield import SecretShieldViolationError
-from agent_sentinel.shadow.network_guard import EgressDomainBlockedError
+from brinelock.vibe import guard, undo
+from brinelock.core.secret_shield import SecretShieldViolationError
+from brinelock.shadow.network_guard import EgressDomainBlockedError
 from rich.console import Console
 from rich.panel import Panel
 

@@ -3,7 +3,7 @@ Unit Tests for SecretShield Credential & .env Protection
 """
 
 import unittest
-from agent_sentinel.core.secret_shield import SecretShield, SecretShieldViolationError
+from brinelock.core.secret_shield import SecretShield, SecretShieldViolationError
 
 
 class TestSecretShield(unittest.TestCase):

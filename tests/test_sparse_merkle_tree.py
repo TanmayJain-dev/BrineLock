@@ -3,7 +3,7 @@ Unit Tests for Sparse Merkle Tree & Logarithmic Inclusion Proofs
 """
 
 import unittest
-from agent_sentinel.ledger.sparse_merkle_tree import SparseMerkleTree
+from brinelock.ledger.sparse_merkle_tree import SparseMerkleTree
 
 
 class TestSparseMerkleTree(unittest.TestCase):

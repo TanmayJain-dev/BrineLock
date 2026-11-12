@@ -3,7 +3,7 @@ Unit Tests for Egress Network Guard & HTTP Proxy
 """
 
 import unittest
-from agent_sentinel.shadow.network_guard import (
+from brinelock.shadow.network_guard import (
     NetworkGuard,
     EgressDomainBlockedError,
     PayloadSchemaValidationError,

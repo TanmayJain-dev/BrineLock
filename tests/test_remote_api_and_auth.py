@@ -8,9 +8,9 @@ import os
 import shutil
 from fastapi.testclient import TestClient
 
-from agent_sentinel.web.auth import AuthStore
-from agent_sentinel.web.app import create_app
-from agent_sentinel.client import RemoteSentinelClient
+from brinelock.web.auth import AuthStore
+from brinelock.web.app import create_app
+from brinelock.client import RemoteSentinelClient, RemoteBrineLockClient
 
 
 class TestRemoteApiAndAuth(unittest.TestCase):
@@ -18,8 +18,8 @@ class TestRemoteApiAndAuth(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
         self.auth_db = os.path.join(self.temp_dir, "test_auth.db")
-        self._prev_env = os.environ.get("SENTINEL_AUTH_DB")
-        os.environ["SENTINEL_AUTH_DB"] = self.auth_db
+        self._prev_env = os.environ.get("BRINELOCK_AUTH_DB") or os.environ.get("SENTINEL_AUTH_DB")
+        os.environ["BRINELOCK_AUTH_DB"] = self.auth_db
         self.store = AuthStore(db_path=self.auth_db)
         self.app = create_app()
         self.client = TestClient(self.app)
@@ -27,9 +27,9 @@ class TestRemoteApiAndAuth(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
         if self._prev_env is not None:
-            os.environ["SENTINEL_AUTH_DB"] = self._prev_env
+            os.environ["BRINELOCK_AUTH_DB"] = self._prev_env
         else:
-            os.environ.pop("SENTINEL_AUTH_DB", None)
+            os.environ.pop("BRINELOCK_AUTH_DB", None)
 
     def test_user_registration_and_login_flow(self):
         reg_res = self.client.post("/api/auth/register", json={
@@ -40,7 +40,7 @@ class TestRemoteApiAndAuth(unittest.TestCase):
         data = reg_res.json()
         self.assertEqual(data["status"], "success")
         self.assertEqual(data["user"]["email"], "tanmay@test.dev")
-        self.assertTrue(data["api_key"].startswith("sentinel_live_"))
+        self.assertTrue(data["api_key"].startswith("brinelock_live_") or data["api_key"].startswith("sentinel_live_"))
 
         dup_res = self.client.post("/api/auth/register", json={
             "email": "tanmay@test.dev",

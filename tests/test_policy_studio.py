@@ -1,6 +1,6 @@
 """Tests for PolicyStudio and dynamic policy governance."""
 import unittest
-from agent_sentinel.core.policy_studio import (
+from brinelock.core.policy_studio import (
     PolicyStudio, ToolPolicyRule, PolicyProfile, EnforcementMode
 )
 

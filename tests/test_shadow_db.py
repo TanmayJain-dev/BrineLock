@@ -6,7 +6,7 @@ import unittest
 import tempfile
 import os
 import sqlite3
-from agent_sentinel.shadow.db_shadow import DatabaseShadow
+from brinelock.shadow.db_shadow import DatabaseShadow
 
 
 class TestDatabaseShadow(unittest.TestCase):

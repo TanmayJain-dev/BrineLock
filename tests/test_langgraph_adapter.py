@@ -3,10 +3,10 @@ Unit Tests for LangGraph StateGraph Middleware Node
 """
 
 import unittest
-from agent_sentinel.gateway.gateway import SentinelGateway
-from agent_sentinel.core.capabilities import CapabilityAuthority, Caveat
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.adapters.langgraph import LangGraphSentinelNode
+from brinelock.gateway.gateway import SentinelGateway
+from brinelock.core.capabilities import CapabilityAuthority, Caveat
+from brinelock.core.taxonomy import ActionClass
+from brinelock.adapters.langgraph import LangGraphSentinelNode
 
 
 class TestLangGraphAdapter(unittest.TestCase):

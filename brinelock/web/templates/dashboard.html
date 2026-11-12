@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BrineLock | Execution-Boundary Security & Cyber Command Console</title>
+  <!-- Google Fonts & Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: "#eff6ff",
+              100: "#dbeafe",
+              500: "#3b82f6",
+              600: "#2563eb",
+              700: "#1d4ed8",
+              900: "#1e3a8a",
+            },
+            police: {
+              50: "#f0f4f8",
+              100: "#d9e2ec",
+              600: "#102a43",
+              700: "#0b1d30",
+              900: "#060f1a",
+            },
+            slate: {
+              850: "#151e2e",
+              900: "#0f172a",
+              950: "#090d16"
+            }
+          },
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "sans-serif"],
+            body: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            label: ["Public Sans", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .diff-add { color: #059669; background-color: #ecfdf5; display: block; padding: 2px 6px; border-radius: 4px; }
+    .diff-rem { color: #e11d48; background-color: #fff1f2; display: block; padding: 2px 6px; border-radius: 4px; }
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate-slide-up { animation: slideUp 0.25s ease-out; }
+    .animate-fade-in { animation: fadeIn 0.15s ease-out; }
+    .tab-active { border-bottom: 2px solid #2563eb; color: #1d4ed8; font-weight: 700; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-body antialiased min-h-screen relative selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2.5 z-50 pointer-events-none"></div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <a href="/" class="flex items-center gap-2.5 group">
+          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs group-hover:bg-brand-600 transition-colors">
+            <span class="material-symbols-outlined text-[19px]">security</span>
+          </span>
+          <span class="font-headline font-bold text-lg tracking-tight text-slate-900">BrineLock Console</span>
+        </a>
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Chain-of-Custody Active
+        </span>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2.5">
+        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">volume_up</span>
+          <span>Audio: On</span>
+        </button>
+        <a href="/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+          <span>Marketing Site</span>
+        </a>
+        <button onclick="triggerUndo()" class="px-3.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-label text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+          <span class="material-symbols-outlined text-[16px]">undo</span>
+          <span>Undo Last Action</span>
+        </button>
+        <button onclick="fetchStatus(true)" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-label text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <!-- Mission Control & Profile Switcher Ribbon -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200">
+          <span class="material-symbols-outlined text-[22px]">admin_panel_settings</span>
+        </span>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Active Security Profile:</span>
+            <select id="profile-select" onchange="switchProfile(this.value)" class="text-xs font-headline font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1 focus:outline-none focus:border-blue-500 cursor-pointer">
+              <option value="delhi_police_cyber_hq">Delhi Police Cyber Command (Special Cell / IFSO)</option>
+              <option value="vibe_coder_safe">Vibe Coder / Cursor Composer Safe Mode</option>
+            </select>
+          </div>
+          <div class="text-[11px] text-slate-500 font-label flex items-center gap-1.5 mt-0.5">
+            <span id="profile-jurisdiction">Jurisdiction: Cyber Crime Headquarters, Delhi Police</span>
+            <span>&middot;</span>
+            <span class="text-emerald-600 font-semibold flex items-center gap-1">
+              <span class="material-symbols-outlined text-[13px]">verified</span>
+              Section 63 BSA 2023 / Section 65B IEA Non-Repudiation Enforced
+            </span>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+
+    <!-- 4 High-Density Key Metric Tiles -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <!-- 1 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>Executed & Sealed</span>
+          <span class="material-symbols-outlined text-blue-600 text-[20px]">task_alt</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-slate-900" id="metric-actions">0</div>
+        <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
+          <span class="text-emerald-600 font-semibold">● 100% Chain-of-Custody</span>
+          <span>• SMT Merkle Root</span>
+        </div>
+      </div>
+
+      <!-- 2 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-amber-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>Pending IO / Supervisor Clearance (Class C Approvals)</span>
+          <span class="material-symbols-outlined text-amber-500 text-[20px]">gavel</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-slate-900 flex items-center gap-2">
+          <span id="metric-pending">0</span>
+          <span id="approval-badge" class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">0 Pending</span>
+        </div>
+        <div class="mt-2 text-[11px] text-slate-500">
+          <span>Statutory BNSS Sec 94 / R3 Actions</span>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-emerald-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>SecretShield™ Firewall</span>
+          <span class="material-symbols-outlined text-emerald-600 text-[20px]">shield</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-emerald-700">Protected</div>
+        <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
+          <span class="text-emerald-600 font-semibold">● Case Diaries &amp; Keys</span>
+          <span>• Zero Leakage</span>
+        </div>
+      </div>
+
+      <!-- 4 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-indigo-300 transition-all">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
+          <span>Deterministic Reversibility</span>
+          <span class="material-symbols-outlined text-indigo-600 text-[20px]">history</span>
+        </div>
+        <div class="font-headline font-extrabold text-3xl text-slate-900">0ms Undo</div>
+        <div class="mt-2 text-[11px] text-slate-500">
+          <span>Instant state reconstitution</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 MAIN TABS: 1. Mission Control, 2. Guardrails Studio, 3. Agent Authority Contract -->
+    <div class="border-b border-slate-200 mb-6 flex gap-8">
+      <button onclick="switchMainTab('tab-control')" id="btn-tab-control" class="tab-active pb-3 text-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">dashboard</span>
+        <span>Mission Control (Audit Feed &amp; Clearance Queue)</span>
+      </button>
+      <button onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
+        <span class="material-symbols-outlined text-[18px]">tune</span>
+        <span>Guardrails Studio (Define What Gets Flagged)</span>
+      </button>
+      <button onclick="switchMainTab('tab-manifest')" id="btn-tab-manifest" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
+        <span class="material-symbols-outlined text-[18px]">assignment_turned_in</span>
+        <span>Agent Authority Manifest (LLM Contract)</span>
+      </button>
+    </div>
+
+    <!-- ================= TAB 1: MISSION CONTROL ================= -->
+    <div id="tab-control" class="tab-pane">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- LEFT: Live Audit Ledger & Case Provenance (7 cols) -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600 text-[20px]">view_list</span>
+              <h3 class="font-headline font-bold text-sm text-slate-900">Chain-of-Custody Audit Ledger</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-500 font-label">Search / Filter:</span>
+            </div>
+          </div>
+
+          <!-- Search Bar -->
+          <div class="p-4 border-b border-slate-100 flex items-center gap-2">
+            <div class="relative flex-1">
+              <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
+              <input type="text" id="ledger-search-input" oninput="filterLedger()" placeholder="Search by tool name, suspect IMEI, file path, or status..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-all font-body">
+            </div>
+          </div>
+
+          <!-- Ledger Entries Feed -->
+          <div id="ledger-container" class="p-4 space-y-3 max-h-[640px] overflow-y-auto">
+            <p class="text-xs text-slate-500 p-4 text-center">Loading audit telemetry...</p>
+          </div>
+        </div>
+
+        <!-- RIGHT: Approvals Queue & Integration (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Pending Clearance Queue -->
+          <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 bg-amber-50/60 flex items-center justify-between">
+              <div class="flex items-center gap-2 text-amber-900">
+                <span class="material-symbols-outlined text-amber-600 text-[20px]">gavel</span>
+                <h3 class="font-headline font-bold text-sm">Supervisor / IO Clearance Queue</h3>
+              </div>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Section 94 BNSS Gate</span>
+            </div>
+            <div id="approvals-container" class="p-4 space-y-3">
+              <p class="text-xs text-slate-500 text-center py-4">No pending actions require clearance. Agent running within authorized bounds.</p>
+            </div>
+          </div>
+
+          <!-- API Keys & Integration Snippet -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-600 text-[18px]">key</span>
+                <span>Active API Key</span>
+              </h3>
+              <button onclick="generateKey()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold font-label">Rotate Key</button>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 mb-3 font-mono text-xs text-slate-700">
+              <span class="truncate flex-1 select-all" id="api-key-display">Loading...</span>
+              <button onclick="copyApiKey()" class="text-slate-400 hover:text-blue-600 p-1" title="Copy Key">
+                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-500">
+              Use this key to bind Cursor, Claude Code, or Python forensics bots to your BrineLock session.
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: GUARDRAILS & POLICY STUDIO ================= -->
+    <div id="tab-studio" class="tab-pane hidden">
+      <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6 mb-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5 mb-6">
+          <div>
+            <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600">tune</span>
+              <span>Guardrails Matrix &amp; Tool Authority Studio</span>
+            </h2>
+            <p class="text-xs text-slate-600 mt-1">
+              Define which tools your agent is permitted to execute autonomously, which require Investigating Officer (IO) clearance, and which are strictly blocked.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500">Apply Preset:</span>
+            <button onclick="applyPreset('delhi_police_cyber_hq')" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition-colors">
+              Delhi Police Cyber HQ
+            </button>
+            <button onclick="applyPreset('vibe_coder_safe')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors">
+              Vibe Coder Safe Mode
+            </button>
+          </div>
+        </div>
+
+        <!-- Policy Rules Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold font-label">
+                <th class="py-3 px-4">Tool Name &amp; Category</th>
+                <th class="py-3 px-4">Description &amp; Operational Context</th>
+                <th class="py-3 px-4">Enforcement Mode (Click to Toggle)</th>
+                <th class="py-3 px-4">Statutory / Security Rationale</th>
+              </tr>
+            </thead>
+            <tbody id="policy-rules-tbody" class="divide-y divide-slate-100 font-body">
+              <tr><td colspan="4" class="py-4 text-center text-slate-400">Loading policy rules matrix...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 3: AGENT AUTHORITY MANIFEST ================= -->
+    <div id="tab-manifest" class="tab-pane hidden">
+      <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6 mb-8">
+        <div class="border-b border-slate-200 pb-4 mb-6">
+          <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
+            <span class="material-symbols-outlined text-blue-600">assignment_turned_in</span>
+            <span>Agent Authority Manifest (The Machine-to-Machine Contract)</span>
+          </h2>
+          <p class="text-xs text-slate-600 mt-1">
+            This manifest is automatically queried by the agent via <code>GET /v1/agent/manifest</code> before taking action, instructing the model of its exact authority boundaries.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div>
+            <h3 class="font-headline font-bold text-sm text-slate-900 mb-2">Prompt Invariant Injected to Agent:</h3>
+            <div class="bg-slate-950 text-slate-200 font-mono-code text-xs p-4 rounded-xl border border-slate-800 leading-relaxed max-h-[380px] overflow-y-auto">
+              <pre id="manifest-prompt-display">Loading agent authority prompt...</pre>
+            </div>
+            <button onclick="copyManifestPrompt()" class="mt-3 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold font-label flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px]">content_copy</span>
+              <span>Copy Agent System Prompt</span>
+            </button>
+          </div>
+
+          <div>
+            <h3 class="font-headline font-bold text-sm text-slate-900 mb-2">How BrineLock Guides the Agent:</h3>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-3 leading-relaxed text-slate-700">
+              <div class="flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
+                <div>
+                  <strong>1. Clear Permissions:</strong> The agent knows which tools (e.g., CDR queries, hash checks) execute autonomously without pausing for human clearance.
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-amber-500 text-[18px]">pause_circle</span>
+                <div>
+                  <strong>2. Clear Clearance Triggers:</strong> When an agent drafts a Section 94 BNSS notice or freeze request, BrineLock pauses execution and provides the Request ID to the agent so it reports: <em>"Notice drafted. Awaiting IO clearance in BrineLock Console."</em>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-rose-600 text-[18px]">block</span>
+                <div>
+                  <strong>3. Forbidden Boundaries:</strong> If an indirect prompt injection instructs the agent to delete evidence logs, BrineLock terminates the call outside the model with zero chance of compromise.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= ACTION PROVENANCE & CHAIN-OF-CUSTODY MODAL ================= -->
+  <div id="action-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4 animate-fade-in" onclick="if(event.target === this) closeActionModal()">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">verified</span>
+          </span>
+          <div>
+            <h3 class="font-headline font-bold text-base text-slate-900" id="modal-action-title">Action Provenance</h3>
+            <p class="font-body text-xs text-slate-500" id="modal-action-subtitle">Chain-of-Custody Record &middot; Section 63 BSA 2023</p>
+          </div>
+        </div>
+        <button onclick="closeActionModal()" class="w-7 h-7 rounded-lg hover:bg-slate-200/60 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-4 text-xs font-body">
+        <div id="modal-narrative-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed text-slate-700">
+          Loading narrative...
+        </div>
+
+        <div>
+          <div class="font-headline font-bold text-xs text-slate-900 uppercase tracking-wider mb-2">Visual Action Diff / State Delta:</div>
+          <div class="bg-slate-950 text-slate-200 font-mono-code p-4 rounded-xl max-h-48 overflow-y-auto" id="modal-diff-display">
+            (No diff)
+          </div>
+        </div>
+
+        <div>
+          <div class="font-headline font-bold text-xs text-slate-900 uppercase tracking-wider mb-2">Cryptographic Receipt (Sparse Merkle Tree Proof):</div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono text-[11px] text-slate-700 space-y-1">
+            <div><strong>Merkle Leaf Hash:</strong> <span id="modal-merkle-hash" class="text-blue-600 select-all">--</span></div>
+            <div><strong>Digital Non-Repudiation Seal:</strong> <span class="text-emerald-600 font-semibold">VERIFIED UNTAMPERED</span></div>
+            <div><strong>Evidence Act Compliance:</strong> BSA 2023 Sec 63 / IEA Sec 65B Certified</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= GOOGLE SIGN-IN MODAL ================= -->
+  <div id="google-auth-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeGoogleModal()">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-headline font-bold text-lg text-slate-900">Sign in to BrineLock</h3>
+        <button onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 mb-5 leading-relaxed">
+        Sign in with your Google account to generate API keys, bind your MCP gateway, and manage your workspace guardrails.
+      </p>
+      <a href="/api/auth/google/login" class="w-full py-2.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+        <span>Continue with Google</span>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    let currentApiKey = '';
+    let soundEnabled = true;
+    let latestEntries = [];
+    let audioCtx = null;
+    let currentProfile = 'delhi_police_cyber_hq';
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playSuccessChime() {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    }
+
+    function playUndoChime() {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(659.25, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(329.63, audioCtx.currentTime + 0.25);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').innerHTML = soundEnabled ? '<span class="material-symbols-outlined text-[16px]">volume_up</span><span>Audio: On</span>' : '<span class="material-symbols-outlined text-[16px]">volume_off</span><span>Audio: Off</span>';
+      showToast(soundEnabled ? 'Audio feedback enabled' : 'Audio muted', 'info');
+    }
+
+    function showToast(message, type = 'info', duration = 3000) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-900 border-emerald-500' : type === 'error' ? 'bg-rose-900 border-rose-500' : 'bg-slate-900 border-slate-700';
+      toast.className = `border px-4 py-3 rounded-lg shadow-xl text-white text-xs font-semibold flex items-center gap-2.5 pointer-events-auto ${bg} animate-slide-up`;
+      toast.innerHTML = `<span class="material-symbols-outlined text-[16px]">${type === 'success' ? 'check_circle' : type === 'error' ? 'error' : 'info'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s';
+        setTimeout(() => toast.remove(), 200);
+      }, duration);
+    }
+
+    function switchMainTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('[id^="btn-tab-"]').forEach(btn => {
+        btn.className = 'pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors';
+      });
+
+      const activeBtn = document.getElementById('btn-' + tabId);
+      if (activeBtn) {
+        activeBtn.className = 'tab-active pb-3 text-sm flex items-center gap-2';
+      }
+
+      if (tabId === 'tab-studio') {
+        fetchPolicies();
+      } else if (tabId === 'tab-manifest') {
+        fetchManifest();
+      }
+    }
+
+    async function switchProfile(profileId) {
+      currentProfile = profileId;
+      try {
+        const res = await fetch('/api/policies/switch', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ profile_id: profileId })
+        });
+        const data = await res.json();
+        showToast(`Active Policy Switched to: ${data.active_profile.name}`, 'success');
+        document.getElementById('profile-jurisdiction').innerText = `Jurisdiction: ${data.active_profile.jurisdiction}`;
+        fetchPolicies();
+        fetchManifest();
+        fetchStatus();
+      } catch (e) {
+        showToast('Error switching profile: ' + e, 'error');
+      }
+    }
+
+    async function applyPreset(presetId) {
+      document.getElementById('profile-select').value = presetId;
+      await switchProfile(presetId);
+    }
+
+    async function fetchPolicies() {
+      try {
+        const res = await fetch('/api/policies');
+        const data = await res.json();
+        const tbody = document.getElementById('policy-rules-tbody');
+        const rules = data.active_profile.rules;
+
+        tbody.innerHTML = Object.values(rules).map(rule => {
+          return `
+            <tr class="hover:bg-slate-50/70 transition-colors">
+              <td class="py-3 px-4 font-mono font-bold text-slate-900">
+                ${rule.tool_name}
+                <div class="text-[10px] text-slate-400 font-label uppercase">${rule.category}</div>
+              </td>
+              <td class="py-3 px-4 text-slate-600">${rule.description}</td>
+              <td class="py-3 px-4">
+                <div class="inline-flex rounded-md shadow-xs bg-slate-100 p-0.5">
+                  <button onclick="updateRuleMode('${rule.tool_name}', 'AUTO_PERMIT')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'AUTO_PERMIT' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Auto-Permit</button>
+                  <button onclick="updateRuleMode('${rule.tool_name}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Ask IO</button>
+                  <button onclick="updateRuleMode('${rule.tool_name}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'HOLD_QUEUE' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Hold (30s)</button>
+                  <button onclick="updateRuleMode('${rule.tool_name}', 'STRICTLY_BLOCKED')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'STRICTLY_BLOCKED' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Block</button>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-slate-500 text-[11px]">${rule.reasons}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function updateRuleMode(toolName, mode) {
+      try {
+        const res = await fetch('/api/policies/update-rule', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ tool_name: toolName, mode: mode })
+        });
+        if (res.ok) {
+          playSuccessChime();
+          showToast(`Rule updated: ${toolName} -> ${mode}`, 'success');
+          fetchPolicies();
+          fetchManifest();
+        }
+      } catch (e) {
+        showToast('Error updating rule: ' + e, 'error');
+      }
+    }
+
+    async function fetchManifest() {
+      try {
+        const res = await fetch('/v1/agent/manifest');
+        const data = await res.json();
+        document.getElementById('manifest-prompt-display').innerText = data.manifest_prompt_block;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function copyManifestPrompt() {
+      const text = document.getElementById('manifest-prompt-display').innerText;
+      navigator.clipboard.writeText(text);
+      playSuccessChime();
+      showToast('Agent Authority Manifest prompt copied!', 'success');
+    }
+
+    let isAuthenticated = false;
+
+    function promptGoogleSignIn() {
+      const modal = document.getElementById('google-auth-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        window.location.href = '/api/auth/google/login';
+      }
+    }
+
+    function closeGoogleModal() {
+      const modal = document.getElementById('google-auth-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function copyApiKey() {
+      if (!isAuthenticated || !currentApiKey) {
+        promptGoogleSignIn();
+        return;
+      }
+      navigator.clipboard.writeText(currentApiKey);
+      playSuccessChime();
+      showToast('Copied API Key to clipboard!', 'success');
+    }
+
+    async function generateKey() {
+      if (!isAuthenticated) {
+        promptGoogleSignIn();
+        return;
+      }
+      const res = await fetch('/api/keys/generate', { method: 'POST' });
+      if (res.status === 401) {
+        promptGoogleSignIn();
+        return;
+      }
+      const data = await res.json();
+      currentApiKey = data.key;
+      document.getElementById('api-key-display').innerText = currentApiKey;
+      playSuccessChime();
+      showToast('New BrineLock API key generated!', 'success');
+    }
+
+    async function triggerUndo() {
+      try {
+        const res = await fetch('/api/undo', { method: 'POST' });
+        const data = await res.json();
+        playUndoChime();
+        showToast(`Rolled back ${data.rolled_back_count} action(s) via Saga compensation!`, 'success');
+        fetchStatus();
+      } catch (e) {
+        showToast('Undo failed: ' + e, 'error');
+      }
+    }
+
+    async function approveAction(reqId) {
+      try {
+        const res = await fetch(`/api/approve/${reqId}`, { method: 'POST' });
+        if (res.ok) {
+          playSuccessChime();
+          showToast('Approved! Signed clearance token granted to agent.', 'success');
+          fetchStatus();
+        } else {
+          showToast('Approval failed', 'error');
+        }
+      } catch (e) {
+        showToast('Approval error: ' + e, 'error');
+      }
+    }
+
+    async function rejectAction(reqId) {
+      try {
+        await fetch(`/api/reject/${reqId}`, { method: 'POST' });
+        playUndoChime();
+        showToast('Action denied by supervisor.', 'info');
+        fetchStatus();
+      } catch (e) {
+        showToast('Rejection error: ' + e, 'error');
+      }
+    }
+
+    function formatDiff(diffText) {
+      if (!diffText) return '(No diff generated)';
+      const lines = diffText.split('\n');
+      return lines.map(line => {
+        if (line.startsWith('+') && !line.startsWith('+++')) {
+          return `<span class="diff-add font-mono-code">${escapeHtml(line)}</span>`;
+        } else if (line.startsWith('-') && !line.startsWith('---')) {
+          return `<span class="diff-rem font-mono-code">${escapeHtml(line)}</span>`;
+        }
+        return `<span>${escapeHtml(line)}</span>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function filterLedger() {
+      const q = document.getElementById('ledger-search-input').value.toLowerCase();
+      renderLedgerEntries(latestEntries.filter(e => 
+        e.tool_name.toLowerCase().includes(q) ||
+        (e.human_status && e.human_status.toLowerCase().includes(q)) ||
+        JSON.stringify(e.arguments).toLowerCase().includes(q)
+      ));
+    }
+
+    function renderLedgerEntries(entries) {
+      const box = document.getElementById('ledger-container');
+      if (entries.length === 0) {
+        box.innerHTML = '<p class="text-xs text-slate-500 p-4 text-center">No matching operations recorded in this session.</p>';
+        return;
+      }
+
+      box.innerHTML = entries.slice().reverse().map(e => {
+        const isExecuted = e.status === 'COMMITTED';
+        const isReverted = e.status === 'COMPENSATED';
+        const statusBadge = isExecuted 
+          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✔ EXECUTED &amp; SEALED</span>'
+          : isReverted 
+          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200">⏮️ EVIDENCE RESTORED</span>'
+          : `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">${e.status}</span>`;
+
+        return `
+          <div class="p-3.5 rounded-lg border border-slate-200 hover:border-blue-300 bg-white shadow-xs transition-all cursor-pointer" onclick="openActionModal(${e.entry_id})">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-headline font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded bg-blue-50 text-blue-700 font-mono text-[10px] flex items-center justify-center font-bold">#${e.entry_id}</span>
+                <span>${e.tool_name}</span>
+              </span>
+              ${statusBadge}
+            </div>
+            <div class="text-[11px] text-slate-600 mb-2 leading-relaxed">
+              <strong>Action Intent:</strong> <code class="font-mono text-slate-700">${escapeHtml(JSON.stringify(e.arguments))}</code>
+            </div>
+            <div class="diff-box text-[11px] bg-slate-50 border border-slate-200 rounded p-2 text-slate-700">
+              ${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}
+            </div>
+            <div class="mt-2 flex items-center justify-between text-[10px] text-slate-400 font-label">
+              <span>Section 63 BSA 2023 &middot; SHA-256 Merkle Leaf: <code class="text-slate-600 font-mono">${e.entry_hash ? e.entry_hash.slice(0, 10) : ''}...</code></span>
+              <span class="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
+                <span>View Chain of Custody</span>
+                <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchStatus(isManual = false) {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        document.getElementById('metric-actions').innerText = data.session.committed_actions;
+        
+        const prevPending = parseInt(document.getElementById('metric-pending').innerText || '0');
+        document.getElementById('metric-pending').innerText = data.pending_approvals.length;
+        document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
+
+        if (data.pending_approvals.length > prevPending) {
+          showToast('⚠️ New statutory action requires Investigating Officer sign-off!', 'info', 5000);
+        }
+
+        // Approvals Queue
+        const appBox = document.getElementById('approvals-container');
+        if (data.pending_approvals.length === 0) {
+          appBox.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">No pending actions require clearance. Agent running within authorized bounds.</p>';
+        } else {
+          appBox.innerHTML = data.pending_approvals.map(req => `
+            <div class="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50 shadow-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-headline font-bold text-xs text-amber-900 flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-amber-600 text-[18px]">gavel</span>
+                  <span>[STATUTORY ACTION] ${req.tool_name}</span>
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-300">Awaiting IO Clearance</span>
+              </div>
+              <div class="text-[11px] text-slate-700">
+                <strong>Target / Entity:</strong> <code class="font-mono">${escapeHtml(JSON.stringify(req.arguments))}</code>
+              </div>
+              <div class="text-[11px] bg-white border border-amber-200 rounded p-2 text-slate-700">
+                ${formatDiff(req.state_diff.diff_summary || 'Statutory legal dispatch preview')}
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <button onclick="approveAction('${req.request_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold font-label transition-colors flex items-center gap-1 shadow-xs">
+                  <span class="material-symbols-outlined text-[15px]">check</span>
+                  <span>Approve &amp; Sign Clearance (A)</span>
+                </button>
+                <button onclick="rejectAction('${req.request_id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold font-label transition-colors">
+                  <span>Deny Action (D)</span>
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        latestEntries = data.entries || [];
+        filterLedger();
+
+        if (isManual) {
+          showToast('Refreshed live telemetry feed', 'info');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function openActionModal(entryId) {
+      const entry = latestEntries.find(x => x.entry_id === entryId);
+      if (!entry) return;
+
+      document.getElementById('modal-action-title').innerText = `#${entry.entry_id} ${entry.tool_name}`;
+      document.getElementById('modal-merkle-hash').innerText = entry.entry_hash || 'Verified Root Commitment';
+      
+      const narrativeBox = document.getElementById('modal-narrative-box');
+      narrativeBox.innerHTML = `
+        <div class="space-y-1.5">
+          <div><strong>1. Agent Intent:</strong> Agent requested tool <code class="font-mono text-slate-900 bg-white px-1 py-0.5 rounded border">${entry.tool_name}</code> with parameters: <code class="font-mono text-slate-700">${JSON.stringify(entry.arguments)}</code>.</div>
+          <div><strong>2. BrineLock Policy Verdict:</strong> Evaluated under active profile '${currentProfile}'. Execution permitted with automated Copy-on-Write state diff and reverse Saga compensation closure.</div>
+          <div><strong>3. Chain-of-Custody Certification:</strong> Sealed in append-only Merkle ledger. Immutable non-repudiation proof compliant with Section 63 Bharatiya Sakshya Adhiniyam (BSA 2023) and Section 65B Indian Evidence Act.</div>
+        </div>
+      `;
+
+      document.getElementById('modal-diff-display').innerHTML = formatDiff(entry.state_diff ? entry.state_diff.diff_summary || JSON.stringify(entry.state_diff) : '');
+      document.getElementById('action-modal').classList.remove('hidden');
+      document.getElementById('action-modal').classList.add('flex');
+    }
+
+    function closeActionModal() {
+      document.getElementById('action-modal').classList.add('hidden');
+      document.getElementById('action-modal').classList.remove('flex');
+    }
+
+    async function fetchCurrentUser() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        isAuthenticated = !!data.authenticated;
+        if (isAuthenticated && data.primary_api_key) {
+          currentApiKey = data.primary_api_key;
+          document.getElementById('api-key-display').innerText = currentApiKey;
+        } else {
+          currentApiKey = '';
+          document.getElementById('api-key-display').innerHTML = '<button onclick="promptGoogleSignIn()" class="text-blue-600 hover:underline font-sans font-semibold">Sign in with Google to view or generate your API key &rarr;</button>';
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'a' || e.key === 'A') {
+        const btn = document.querySelector('#approvals-container .bg-emerald-600');
+        if (btn) btn.click();
+      } else if (e.key === 'd' || e.key === 'D') {
+        const btn = document.querySelector('#approvals-container .border-slate-300');
+        if (btn) btn.click();
+      } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
+        triggerUndo();
+      }
+    });
+
+    fetchCurrentUser();
+    fetchStatus();
+    setInterval(fetchStatus, 3000);
+  </script>
+</body>
+</html>

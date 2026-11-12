@@ -3,8 +3,8 @@ Unit Tests for Interactive HITL Approval Console
 """
 
 import unittest
-from agent_sentinel.core.capabilities import CapabilityAuthority
-from agent_sentinel.ui.approval_console import ApprovalConsoleManager
+from brinelock.core.capabilities import CapabilityAuthority
+from brinelock.ui.approval_console import ApprovalConsoleManager
 
 
 class TestApprovalConsole(unittest.TestCase):

@@ -7,12 +7,12 @@ Unit Tests for Agent-Sentinel v1.3 Refinements:
 """
 
 import unittest
-from agent_sentinel.ledger.hold_queue import HoldQueue
-from agent_sentinel.core.secret_shield import SecretShield, SecretShieldViolationError
-from agent_sentinel.core.taint_tracker import CanaryManager, CanaryTripwireException
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.gateway.gateway import SentinelGateway, compute_action_digest
-from agent_sentinel.core.capabilities import CapabilityAuthority
+from brinelock.ledger.hold_queue import HoldQueue
+from brinelock.core.secret_shield import SecretShield, SecretShieldViolationError
+from brinelock.core.taint_tracker import CanaryManager, CanaryTripwireException
+from brinelock.core.taxonomy import ActionClass
+from brinelock.gateway.gateway import SentinelGateway, compute_action_digest
+from brinelock.core.capabilities import CapabilityAuthority
 
 
 class TestV13Refinements(unittest.TestCase):

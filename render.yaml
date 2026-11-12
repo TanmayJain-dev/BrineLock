@@ -1,12 +1,12 @@
 services:
   - type: web
-    name: agent-sentinel-platform
+    name: brinelock-platform
     runtime: python
     region: singapore
     plan: free
     branch: main
     buildCommand: pip install -r requirements.txt && pip install -e .
-    startCommand: uvicorn agent_sentinel.web.app:create_app --factory --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn brinelock.web.app:create_app --factory --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/status
     envVars:
       - key: PYTHON_VERSION

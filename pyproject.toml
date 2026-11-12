@@ -3,11 +3,11 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-sentinel"
-version = "1.3.0"
-description = "Deterministic Capability Security, State Diffs & Instant Rollback for Autonomous AI Agents"
+name = "brinelock"
+version = "1.5.0"
+description = "BrineLock: Cryptographic Capability Envelope & Deterministic Rollback Gateway for AI Coding Agents"
 readme = "README.md"
-authors = [{ name = "Tanmay", email = "tanmay@agent-sentinel.dev" }]
+authors = [{ name = "Tanmay", email = "tanmay@brinelock.dev" }]
 license = { text = "Apache-2.0" }
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -25,11 +25,12 @@ dependencies = [
 ]
 
 [project.scripts]
-sentinel = "agent_sentinel.cli.main:main"
+brinelock = "brinelock.cli.main:main"
+sentinel = "brinelock.cli.main:main"
 
 [tool.setuptools.packages.find]
-include = ["agent_sentinel*", "sentinel_bench*"]
+include = ["brinelock*", "brinelock_bench*"]
 
 [tool.setuptools.package-data]
-"agent_sentinel.web" = ["templates/*.html"]
+"brinelock.web" = ["templates/*.html"]
 

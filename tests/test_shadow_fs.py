@@ -6,7 +6,7 @@ import unittest
 import tempfile
 import os
 import shutil
-from agent_sentinel.shadow.fs_shadow import FilesystemShadow
+from brinelock.shadow.fs_shadow import FilesystemShadow
 
 
 class TestFilesystemShadow(unittest.TestCase):

@@ -5,18 +5,20 @@ Unit Tests for Sentinel Commercial Web Platform Endpoints
 import unittest
 import tempfile
 import shutil
+import uuid
+import os
 
 try:
     import fastapi
     from fastapi.testclient import TestClient
-    from agent_sentinel.web.app import create_app
+    from brinelock.web.app import create_app
     HAS_FASTAPI = True
 except ImportError:
     HAS_FASTAPI = False
     TestClient = None
     create_app = None
 
-from agent_sentinel.vibe import VibeSession
+from brinelock.vibe import VibeSession
 
 
 @unittest.skipUnless(HAS_FASTAPI, "FastAPI/httpx not installed in test environment")
@@ -34,13 +36,13 @@ class TestWebPlatform(unittest.TestCase):
     def test_get_marketing_landing_page(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Agent-Sentinel", response.text)
+        self.assertIn("BrineLock", response.text)
         self.assertIn("Safety Switch", response.text)
 
     def test_get_dashboard_page(self):
         response = self.client.get("/dashboard")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Agent-Sentinel Console", response.text)
+        self.assertIn("BrineLock Console", response.text)
         self.assertIn("Class C Approvals", response.text)
 
     def test_get_status_api(self):
@@ -60,11 +62,22 @@ class TestWebPlatform(unittest.TestCase):
         self.assertEqual(data["status"], "rolled_back")
         self.assertEqual(data["rolled_back_count"], 1)
 
-    def test_generate_api_keys(self):
+    def test_generate_api_keys_requires_auth(self):
+        # Unauthenticated request must return 401
         res = self.client.post("/api/keys/generate")
+        self.assertEqual(res.status_code, 401)
+
+        # Register/login and verify authenticated key generation works
+        reg = self.client.post("/api/auth/register", json={"email": f"auth_test_{uuid.uuid4().hex[:8]}@example.com", "password": "StrongPass123!"})
+        self.assertEqual(reg.status_code, 200)
+        res2 = self.client.post("/api/keys/generate")
+        self.assertEqual(res2.status_code, 200)
+        self.assertTrue(res2.json()["key"].startswith("brinelock_live_") or res2.json()["key"].startswith("sentinel_live_"))
+
+    def test_google_auth_status_endpoint(self):
+        res = self.client.get("/api/auth/google/status")
         self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertTrue(data["key"].startswith("sentinel_live_"))
+        self.assertIn("login_url", res.json())
 
     def test_checkout_session(self):
         res = self.client.post("/api/checkout/session", json={"plan": "pro_19_mo"})
@@ -73,23 +86,60 @@ class TestWebPlatform(unittest.TestCase):
         self.assertEqual(data["status"], "checkout_initialized")
         self.assertIn("cs_test_", data["session_id"])
 
-    def test_simulate_attack_scenario(self):
-        res = self.client.post("/api/simulate/injection")
-        self.assertEqual(res.status_code, 200)
-        data = res.json()
-        self.assertEqual(data["scenario"], "injection")
-        self.assertEqual(data["intercepted_by"], "SentinelGateway")
+    def test_simulations_and_demos_removed(self):
+        self.assertEqual(self.client.post("/api/simulate/injection").status_code, 404)
+        self.assertEqual(self.client.post("/api/demo/seed").status_code, 404)
+        self.assertEqual(self.client.post("/api/demo/cyber-sim").status_code, 404)
 
     def test_mcp_config_endpoint(self):
         res = self.client.get("/api/mcp/config")
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertIn("mcpServers", data)
+        self.assertIn("brinelock", data["mcpServers"])
         self.assertIn("sentinel", data["mcpServers"])
+
+    def test_google_auth_login_redirect_flow(self):
+        # 1. Without credentials configured, returns 503
+        os.environ.pop("GOOGLE_CLIENT_ID", None)
+        os.environ.pop("GOOGLE_CLIENT_SECRET", None)
+        res1 = self.client.get("/api/auth/google/login", follow_redirects=False)
+        self.assertEqual(res1.status_code, 503)
+
+        # 2. With credentials configured, redirects to accounts.google.com
+        os.environ["GOOGLE_CLIENT_ID"] = "mock_client_id.apps.googleusercontent.com"
+        os.environ["GOOGLE_CLIENT_SECRET"] = "mock_client_secret"
+        try:
+            res2 = self.client.get("/api/auth/google/login", follow_redirects=False)
+            self.assertEqual(res2.status_code, 307)
+            location = res2.headers.get("location", "")
+            self.assertTrue(location.startswith("https://accounts.google.com/o/oauth2/v2/auth"))
+            self.assertIn("client_id=mock_client_id.apps.googleusercontent.com", location)
+            self.assertIn("brinelock_oauth_state", res2.headers.get("set-cookie", ""))
+        finally:
+            os.environ.pop("GOOGLE_CLIENT_ID", None)
+            os.environ.pop("GOOGLE_CLIENT_SECRET", None)
+
+    def test_auth_store_register_or_login_oauth(self):
+        from brinelock.web.auth import AuthStore
+        store = AuthStore(db_path=os.path.join(self.temp_dir, "oauth_test.db"))
+        user = store.register_or_login_oauth("test_google_user@gmail.com", provider="google")
+        self.assertEqual(user.email, "test_google_user@gmail.com")
+        self.assertEqual(user.plan, "free")
+
+        # Verify API key automatically minted
+        keys = store.list_api_keys(user.id)
+        self.assertEqual(len(keys), 1)
+        self.assertTrue(keys[0]["key"].startswith("brinelock_live_"))
+        self.assertEqual(keys[0]["label"], "Google Primary Key")
+
+        # Calling again returns same user
+        user2 = store.register_or_login_oauth("test_google_user@gmail.com", provider="google")
+        self.assertEqual(user.id, user2.id)
 
     def test_held_actions_endpoints(self):
         # Register an R2 tool
-        from agent_sentinel.core.taxonomy import ActionClass
+        from brinelock.core.taxonomy import ActionClass
         self.session.active_token = self.session.authority.mint_root_token(
             subject=self.session.subject,
             allowed_tools=self.session.active_token.allowed_tools + ["send_notification"],

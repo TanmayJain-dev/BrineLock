@@ -6,8 +6,8 @@ import unittest
 import tempfile
 import os
 import shutil
-from agent_sentinel.vibe import guard, protect, undo, VibeSession
-from agent_sentinel.core.secret_shield import SecretShieldViolationError
+from brinelock.vibe import guard, protect, undo, VibeSession
+from brinelock.core.secret_shield import SecretShieldViolationError
 
 
 class TestVibeApi(unittest.TestCase):

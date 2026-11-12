@@ -3,7 +3,7 @@ Unit Tests for Inert Data Envelope & Injection Detection Heuristics
 """
 
 import unittest
-from agent_sentinel.core.envelope import InertDataEnvelope
+from brinelock.core.envelope import InertDataEnvelope
 
 
 class TestInertDataEnvelope(unittest.TestCase):

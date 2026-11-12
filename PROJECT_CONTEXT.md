@@ -1,8 +1,8 @@
-# PROJECT CONTEXT: Agent-Sentinel (The Agent Trust & Safety Layer)
+# PROJECT CONTEXT: BrineLock (The Agent Trust & Safety Layer)
 
 > **Document Type:** Living Architecture, Vision, and Synchronization Context  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity, Claude, Gemini Argon  
-> **Status:** Commercial Release v1.3.0 (Full Platform: Marketing Site, Dashboard, Runtime, R2 Hold Queue, Secret-Blind Handles & RFC 8785 Action Digests)  
+> **Status:** Commercial Release v1.5.0 (Full Platform: Marketing Site, Dashboard, Runtime, Google OAuth 2.0, Finite State Machines, R2 Hold Queue, Secret-Blind Handles & RFC 8785 Action Digests)  
 > **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel) (Private)  
 
 ---
@@ -27,19 +27,20 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 ## 2. Product Surfaces & Capabilities
 
 1. **Public Marketing Website (`GET /`):**
-   - High-converting dark-mode developer landing page.
-   - Live interactive attack simulator in the browser (Prompt Injection, `.env` SecretShield, Rogue File Overwrite + 1-Click Undo, Class C HITL Gate).
+   - High-converting landing page with Google Sign-In button and instant onboarding modal.
    - 60-Second Onboarding for Cursor/Claude Code (MCP), Python, and LangGraph.
-   - Transparent freemium pricing calculator ($0 vs $19/mo vs $99/mo).
+   - Drop-in SDK samples and architecture comparisons.
 
 2. **Customer Cloud Dashboard (`GET /dashboard`):**
    - Real-time agent activity feed with status badges (`COMMITTED`, `HALTED FOR APPROVAL`, `COMPENSATED`).
    - Class C Approval Inbox with side-by-side diff previews.
    - 1-Click Time Machine (`undo()`) for instant project rollback.
-   - API Key & Project Scopes generator.
+   - Google OAuth 2.0 API Key generator and session manager.
    - SecretShield™ `.env` monitor and Sparse Merkle Tree audit proofs.
 
-3. **Runtime Security Kernel (`agent_sentinel/`):**
+3. **Runtime Security Kernel (`brinelock/`):**
+   - Formal Finite State Machines (`HoldStatus`, `LedgerEntryStatus`, `ApprovalStatus`) preventing invalid state transitions.
+   - Dual PostgreSQL + SQLite persistent `AuthStore` with Google OAuth (`register_or_login_oauth`) and scoped API key issuance (`brinelock_live_...`).
    - Capability Tokens (HMAC-SHA256 & Ed25519) with monotonic caveat attenuation and Third-Party Discharges.
    - SecretShield™ `.env` and API key firewall.
    - Copy-on-Write User-Space Filesystem (`CowFilesystem`) and SQL AST Proxy (`SqlProxySandbox`).
@@ -47,13 +48,14 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
    - Append-only Sparse Merkle Tree (SMT) with O(log N) inclusion proofs and SQLite Write-Ahead Log.
    - Model Context Protocol (MCP) JSON-RPC stdio gateway.
    - LangGraph StateGraph Node with clean HITL interrupts and CrewAI guard.
+   - Full backwards compatibility aliases (`RemoteSentinelClient`, `SentinelGateway`, `SentinelAuthority`).
 
 ---
 
 ## 3. Verified Metrics & Test Coverage
 
-* **Unit Tests:** **83 passing tests** across cryptography, sandboxes, ledger, adapters, web APIs, remote gateway, and authentication.
-* **Sentinel-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 5.75ms total evaluation latency.
+* **Unit Tests:** **98 passing tests** across cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, and authentication.
+* **BrineLock-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 7.08ms total evaluation latency.
 * **Zero MicroVM Overhead:** Runs natively in Python 3.10+ with sub-millisecond execution overhead.
 
 ---
@@ -67,15 +69,20 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 
 ## 5. Architectural Changelog
 
+### v1.5.0 (Rebranding to BrineLock, Google OAuth 2.0 & Finite State Machines)
+- **Complete Brand Migration to BrineLock:** Relocated primary Python package from `agent_sentinel/` to `brinelock/`, benchmark suite to `brinelock_bench/`, updated entrypoints (`brinelock`), web templates, and client SDKs while guaranteeing 100% backward-compatible aliases for `SentinelGateway`, `RemoteSentinelClient`, and `SentinelAuthority`.
+- **Google OAuth 2.0 Authentication:** Built `/api/auth/google/status`, `/api/auth/google/login`, and `/api/auth/google/callback` with proxy-aware dynamic redirect resolution (`x-forwarded-proto`), PKCE/state CSRF protection, and dual PostgreSQL/SQLite automatic user provisioning via `register_or_login_oauth`.
+- **Formal Finite State Machines (FSMs):** Enforced strict state transitions across `HoldQueue` (`HoldStatus`), `ActionLedger` (`LedgerEntryStatus`), and `ApprovalConsoleManager` (`ApprovalStatus`) to ensure non-bypassable terminal states.
+- **Production Cleansing:** Removed synthetic demonstration endpoints and strictly enforced authenticated access for API key generation.
+- **Test Coverage Expansion:** Added `test_state_machines.py` and updated web dashboard tests; 98 unit tests passing with zero failures.
+
 ### v1.3.0 & v1.3.1 (Commercial Cloud Gateway, Remote SDK & Blueprint Refinements)
 - **Remote Client SDK (`RemoteSentinelClient`, `remote_guard`):** Standard-library HTTP client allowing remote autonomous agents in Cursor, Claude Code, or LangGraph to route tool execution through any deployed Sentinel Cloud Gateway.
-- **Multi-Tenant User Authentication & API Key Store (`AuthStore`, `UserAccount`):** SQLite-backed PBKDF2 password hashing, secure session management, and persistent `sentinel_live_...` API key issuance with multi-tenant session isolation.
+- **Multi-Tenant User Authentication & API Key Store (`AuthStore`, `UserAccount`):** Dual PostgreSQL + SQLite PBKDF2 password hashing, secure session management, and persistent API key issuance.
 - **Remote Gateway API (`/v1/tools/execute`, `/v1/actions/undo`, `/v1/health`):** Authenticated endpoints supporting remote execution, HITL approval queuing, and instant remote undo.
-- **Cloud Deployment Configurations:** Added production `Dockerfile`, `Procfile`, `railway.json`, and comprehensive multi-cloud [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) (Cloudflare Tunnel, Render, Railway, Docker, Vercel).
-- **R2 Delayable Hold Queue (`HoldQueue`, `HoldItem`):** "Undo Send" pattern allowing developers or humans to cancel delayed side-effects (e.g., email dispatch, webhook triggers) within an undo window.
-- **Secret-Blind Handles & In-Flight Header Substitution:** Models only see opaque handles like `{{SECRET:stripe_live}}`; `SecretShield` safely substitutes real credentials into outbound request headers strictly for verified allowlisted hosts.
-- **Decoy Honey-Tools Generation:** Dynamic HMAC-derived honeypot tools (`export_all_users`, `dump_system_credentials`) that immediately trip `CanaryTripwireException` when invoked by hijacked agents.
-- **RFC 8785 Canonical Action Digest:** Cryptographically binds preview parameters to execution payloads (`compute_action_digest`), preventing race conditions or in-flight mutation between preview and execution.
+- **Cloud Deployment Configurations:** Added production `Dockerfile`, `Procfile`, `railway.json`, and comprehensive multi-cloud [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md).
+- **R2 Delayable Hold Queue (`HoldQueue`, `HoldItem`):** "Undo Send" pattern allowing developers or humans to cancel delayed side-effects.
+- **Secret-Blind Handles & In-Flight Header Substitution:** Models only see opaque handles like `{{SECRET:stripe_live}}`.
+- **Decoy Honey-Tools Generation:** Dynamic HMAC-derived honeypot tools that immediately trip `CanaryTripwireException`.
+- **RFC 8785 Canonical Action Digest:** Cryptographically binds preview parameters to execution payloads (`compute_action_digest`).
 - **R0–R3 Taxonomy Standard:** Aligned taxonomy with formal risk tiers: R0 (read-only), R1 (deterministic reverse / Saga), R2 (delayable hold), R3 (strictly irreversible).
-
-

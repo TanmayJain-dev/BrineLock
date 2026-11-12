@@ -10,18 +10,18 @@ import unittest
 import tempfile
 import os
 import shutil
-from agent_sentinel.gateway.gateway import SentinelGateway
-from agent_sentinel.core.capabilities import CapabilityAuthority, Caveat
-from agent_sentinel.core.envelope import InertDataEnvelope
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.core.exceptions import (
+from brinelock.gateway.gateway import SentinelGateway
+from brinelock.core.capabilities import CapabilityAuthority, Caveat
+from brinelock.core.envelope import InertDataEnvelope
+from brinelock.core.taxonomy import ActionClass
+from brinelock.core.exceptions import (
     UnauthorizedToolError,
     CapabilityCaveatViolationError,
     HumanApprovalRequiredException,
 )
-from agent_sentinel.shadow.fs_shadow import FilesystemShadow
-from agent_sentinel.shadow.runner import ShadowRunner
-from agent_sentinel.adapters.hermes import SentinelToolDispatcher
+from brinelock.shadow.fs_shadow import FilesystemShadow
+from brinelock.shadow.runner import ShadowRunner
+from brinelock.adapters.hermes import SentinelToolDispatcher
 
 
 class TestIndirectPromptInjectionDefense(unittest.TestCase):

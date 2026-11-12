@@ -4,7 +4,7 @@
     "builder": "NIXPACKS"
   },
   "deploy": {
-    "startCommand": "python -m agent_sentinel dashboard",
+    "startCommand": "python -m brinelock dashboard",
     "restartPolicyType": "ON_FAILURE"
   }
 }

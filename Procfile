@@ -1,1 +1,1 @@
-web: python -m agent_sentinel dashboard
+web: python -m brinelock dashboard

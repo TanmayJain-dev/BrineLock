@@ -3,7 +3,7 @@ Unit Tests for API Shadow Sandbox (Header sanitization & Dry-Run Preview)
 """
 
 import unittest
-from agent_sentinel.shadow.api_shadow import ApiShadow
+from brinelock.shadow.api_shadow import ApiShadow
 
 
 class TestApiShadow(unittest.TestCase):

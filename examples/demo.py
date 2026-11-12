@@ -16,10 +16,10 @@ import tempfile
 import time
 import sqlite3
 
-# Ensure agent_sentinel is on sys.path
+# Ensure brinelock is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agent_sentinel import (
+from brinelock import (
     CapabilityAuthority,
     Caveat,
     InertDataEnvelope,
@@ -33,8 +33,8 @@ from agent_sentinel import (
     UnauthorizedToolError,
     CapabilityCaveatViolationError,
 )
-from agent_sentinel.adapters.hermes import SentinelToolDispatcher
-from agent_sentinel.ui.tui import (
+from brinelock.adapters.hermes import SentinelToolDispatcher
+from brinelock.ui.tui import (
     render_banner,
     render_token_scorecard,
     render_state_diff,

@@ -6,7 +6,7 @@ import unittest
 import tempfile
 import os
 import shutil
-from agent_sentinel.shadow.cow_fs import CowFilesystem
+from brinelock.shadow.cow_fs import CowFilesystem
 
 
 class TestCowFilesystem(unittest.TestCase):

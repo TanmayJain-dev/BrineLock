@@ -7,9 +7,9 @@ import tempfile
 import os
 import shutil
 import sqlite3
-from agent_sentinel.ledger.action_ledger import ActionLedger
-from agent_sentinel.core.taxonomy import ActionClass
-from agent_sentinel.core.exceptions import IrreversibleActionError
+from brinelock.ledger.action_ledger import ActionLedger
+from brinelock.core.taxonomy import ActionClass
+from brinelock.core.exceptions import IrreversibleActionError
 
 
 class TestActionLedger(unittest.TestCase):

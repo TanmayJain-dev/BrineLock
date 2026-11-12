@@ -4,12 +4,12 @@ Unit Tests for Capability Tokens and Attenuation (Macaroon O-Caps)
 
 import unittest
 import time
-from agent_sentinel.core.capabilities import (
+from brinelock.core.capabilities import (
     Caveat,
     CapabilityToken,
     CapabilityAuthority,
 )
-from agent_sentinel.core.exceptions import (
+from brinelock.core.exceptions import (
     UnauthorizedToolError,
     CapabilityCaveatViolationError,
     ExpiredCapabilityTokenError,
