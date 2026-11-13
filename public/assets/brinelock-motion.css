@@ -1,6 +1,6 @@
 /*
  * BrineLock Motion & Typography Design System
- * Buttery-smooth damped scroll physics, ambient canvas backdrop, and animated request conduit.
+ * Buttery-smooth damped scroll physics, ambient canvas backdrop, and pinned SVG spline pipeline.
  */
 :root {
   --bl-canvas: #09090B;
@@ -112,11 +112,11 @@ html {
   box-shadow: 0 8px 28px -6px rgba(132, 204, 22, 0.38);
 }
 
-/* Scroll Acts: Pinned & Horizontal Pan with generous spans for smooth pacing */
+/* Scroll Acts: Pinned & Horizontal Pan */
 [data-bl-act="pin"],
 [data-bl-act="pan"] {
   position: relative;
-  height: calc(var(--bl-span, 3.2) * 100vh);
+  height: calc(var(--bl-span, 3.4) * 100vh);
 }
 
 [data-bl-stage] {
@@ -162,45 +162,46 @@ html {
   transform: translate3d(0, 0, 0);
 }
 
-/* Request Flow Pipeline Cards & Conduit */
-.flow-node-card {
-  background: rgba(17, 18, 22, 0.86);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(63, 63, 70, 0.55);
-  border-radius: 1rem;
-  transition:
-    border-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flow-node-card.flow-node-active {
-  border-color: rgba(244, 244, 245, 0.85);
-  background: rgba(24, 25, 32, 0.96);
-  transform: translate3d(0, -3px, 0);
-  box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(244, 244, 245, 0.12);
-}
-
-.flow-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  background: #27272A;
-  border: 2px solid #52525B;
-  transition: background-color 0.45s ease, border-color 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
-}
-
-.flow-dot.flow-dot-active {
-  background: #F4F4F5;
-  border-color: #FFFFFF;
-  transform: scale(1.28);
-  box-shadow: 0 0 16px rgba(244, 244, 245, 0.65);
-}
-
-/* Smooth cross-fade for Inspector text updates */
+/* Smooth cross-fade for Spline Info Box and Inspector panel */
+.spline-box-transition,
 .insp-fade-transition {
-  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.4s ease;
+}
+
+/* SVG Spline Node Styling */
+.spline-node-circle {
+  fill: #111216;
+  stroke: #52525B;
+  stroke-width: 2.5px;
+  transition: fill 0.35s ease, stroke 0.35s ease, r 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.spline-node-circle.spline-node-passed {
+  fill: #27272A;
+  stroke: #F4F4F5;
+}
+
+.spline-node-circle.spline-node-current {
+  fill: #F4F4F5;
+  stroke: #FFFFFF;
+}
+
+.spline-node-label {
+  fill: #71717A;
+  font-family: var(--bl-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  transition: fill 0.35s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.spline-node-label.spline-label-active {
+  fill: #FFFFFF;
 }
 
 /* Spotlight surface */

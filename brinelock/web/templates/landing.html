@@ -22,13 +22,6 @@
       color: #FFFFFF !important;
       box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.65);
     }
-    @keyframes packetPulse {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 16px 3px rgba(244, 244, 245, 0.75); }
-      50% { transform: translate(-50%, -50%) scale(1.25); box-shadow: 0 0 24px 6px rgba(244, 244, 245, 0.95); }
-    }
-    .packet-orb {
-      animation: packetPulse 2.2s infinite ease-in-out;
-    }
   </style>
 </head>
 <body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden relative">
@@ -131,22 +124,6 @@
                 </span>
               </div>
 
-              <!-- Animated Mini Flow Bar inside Hero Card -->
-              <div class="grid grid-cols-3 gap-2 text-[10px] font-mono-code text-center">
-                <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800 text-zinc-300">
-                  <div class="text-zinc-500">1. PROMPT</div>
-                  <div class="font-semibold text-white mt-0.5">"Refund #9812"</div>
-                </div>
-                <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-700 text-zinc-200">
-                  <div class="text-zinc-500">2. AGENT TOOL</div>
-                  <div class="font-semibold text-white mt-0.5">stripe_refund</div>
-                </div>
-                <div class="p-2 rounded-lg bg-zinc-900 border border-amber-500/40 text-amber-300">
-                  <div class="text-amber-400/80">3. BRINELOCK</div>
-                  <div class="font-semibold mt-0.5">Gate Paused</div>
-                </div>
-              </div>
-
               <div class="bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-2">
                 <div class="text-zinc-500">// Tool call intercepted outside LLM runtime</div>
                 <div><span class="text-zinc-400">tool:</span> <span class="text-white font-semibold">"stripe_issue_refund"</span></div>
@@ -173,131 +150,89 @@
       </div>
     </section>
 
-    <!-- ================= ACT 2: SCROLL-SYNCED END-TO-END REQUEST FLOW PIPELINE ================= -->
-    <section id="request-flow-pipeline" class="py-24 lg:py-32 border-b border-zinc-800/70 relative">
-      <div class="max-w-6xl mx-auto px-6">
-        <div class="max-w-2xl mb-16" data-bl-in data-bl-stagger="75">
-          <div class="font-mono-code text-xs uppercase tracking-wider text-zinc-400 mb-2">End-to-End Request Lifecycle</div>
-          <h2 class="bl-display bl-display--lg mb-3">
-            Follow a single request from user prompt to cryptographic seal.
-          </h2>
-          <p class="bl-body">
-            As you scroll down, watch how BrineLock intercepts an autonomous agent's tool call in flight, separates safe local work from high-risk actions, and verifies mobile approval before execution.
-          </p>
-        </div>
+    <!-- ================= ACT 2: PINNED SPLINE CURVE REQUEST PIPELINE ================= -->
+    <section id="request-flow-pipeline" data-bl-act="pin" data-bl-span="4.0" data-bl-spline class="border-b border-zinc-800/70 bg-[#09090B]/90">
+      <div data-bl-stage class="px-6">
+        <div class="max-w-6xl mx-auto w-full space-y-6">
 
-        <!-- Vertical Conduit Spine + 5 Progressive Flow Nodes -->
-        <div class="relative pl-8 sm:pl-14">
-          <!-- Background Track Line -->
-          <div class="absolute left-3 sm:left-5 top-3 bottom-3 w-[2px] bg-zinc-800 rounded-full overflow-visible">
-            <!-- Scroll-Driven Glowing Conduit Fill -->
-            <div id="flow-conduit-fill" class="w-full bg-white rounded-full" style="height: 0%;"></div>
-            <!-- Travelling Luminous Packet Orb -->
-            <div id="flow-packet-orb" class="packet-orb absolute left-1/2 w-3.5 h-3.5 rounded-full bg-white" style="top: 0%;"></div>
-          </div>
-
-          <div class="space-y-8">
-            <!-- Step 1: User Prompt -->
-            <div data-flow-step="0" class="flow-node-card p-6 relative">
-              <div data-flow-dot="0" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div class="lg:col-span-5 space-y-1.5">
-                  <div class="font-mono-code text-xs text-zinc-400">STEP 1 &middot; USER PROMPT</div>
-                  <h3 class="font-bold text-lg text-white">User assigns a multi-step task</h3>
-                  <p class="text-sm text-zinc-400 leading-relaxed">
-                    A developer or support operator prompts their agent to update a local configuration file and refund a customer order.
-                  </p>
-                </div>
-                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs text-zinc-300">
-                  <div class="text-zinc-500 mb-1">// Incoming user instruction</div>
-                  <div>"Update <span class="text-white">config/billing.json</span> to disable retries and issue a $4,500 refund to customer <span class="text-white">cus_9812</span>."</div>
-                </div>
-              </div>
+          <!-- Header Row -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="font-mono-code text-xs uppercase tracking-wider text-zinc-400 mb-1">End-to-End Request Spline</div>
+              <h2 class="bl-display bl-display--md">Scroll to trace a request along the execution spline</h2>
             </div>
-
-            <!-- Step 2: Autonomous Agent Tool Dispatch -->
-            <div data-flow-step="1" class="flow-node-card p-6 relative">
-              <div data-flow-dot="1" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div class="lg:col-span-5 space-y-1.5">
-                  <div class="font-mono-code text-xs text-zinc-400">STEP 2 &middot; AGENT TOOL INVOCATION</div>
-                  <h3 class="font-bold text-lg text-white">Agent translates intent into tool calls</h3>
-                  <p class="text-sm text-zinc-400 leading-relaxed">
-                    Instead of executing directly against your filesystem or Stripe API, the agent routes its tool calls through `POST /v1/tools/execute`.
-                  </p>
-                </div>
-                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs text-zinc-300 space-y-1">
-                  <div class="text-zinc-500">// Dispatched to BrineLock Gateway</div>
-                  <div>1. <span class="text-white">write_file</span>({"path": "config/billing.json", "content": "{\\"retries\\": 0}"})</div>
-                  <div>2. <span class="text-white">stripe_issue_refund</span>({"customer": "cus_9812", "amount_usd": 4500.00})</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Step 3: BrineLock Gateway, SecretShield & AI Classifier -->
-            <div data-flow-step="2" class="flow-node-card p-6 relative">
-              <div data-flow-dot="2" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div class="lg:col-span-5 space-y-1.5">
-                  <div class="font-mono-code text-xs text-zinc-400">STEP 3 &middot; AI CLASSIFIER &amp; SHADOW DIFF</div>
-                  <h3 class="font-bold text-lg text-white">Auto-discovery &amp; pre-flight diffing</h3>
-                  <p class="text-sm text-zinc-400 leading-relaxed">
-                    BrineLock classifies unseen tools on the spot. `write_file` (`R1`) runs with a Copy-on-Write diff snapshot; `stripe_issue_refund` (`R3`) is held at the gate.
-                  </p>
-                </div>
-                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-1.5">
-                  <div class="text-emerald-400">✔ write_file -&gt; R1 Reversible (Auto-Permitted with CoW Snapshot)</div>
-                  <div class="text-amber-300">⏸ stripe_issue_refund -&gt; R3 Financial (Halted: Requires Approval)</div>
-                  <div class="text-zinc-400">SecretShield Scan: 0 leaked .env or API secrets</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Step 4: WhatsApp & Telegram Mobile Clearance -->
-            <div data-flow-step="3" class="flow-node-card p-6 relative">
-              <div data-flow-dot="3" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div class="lg:col-span-5 space-y-1.5">
-                  <div class="font-mono-code text-xs text-zinc-400">STEP 4 &middot; OUT-OF-BAND MOBILE SIGN-OFF</div>
-                  <h3 class="font-bold text-lg text-white">1-tap approval from WhatsApp or Telegram</h3>
-                  <p class="text-sm text-zinc-400 leading-relaxed">
-                    Even if you are away from your laptop, your phone receives the exact tool name and arguments. One tap mints a signed `hitl_approval_token`.
-                  </p>
-                </div>
-                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-2">
-                  <div class="text-zinc-300">Telegram / WhatsApp Alert -&gt; Request <span class="text-white">req_8f92a1c4e9102b31</span></div>
-                  <div class="flex items-center gap-3 pt-1">
-                    <span class="px-2.5 py-1 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">[Approve &amp; Sign]</span>
-                    <span class="px-2.5 py-1 rounded bg-zinc-900 text-rose-400 border border-zinc-800">[Reject]</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Step 5: Execution, Saga Undo & Sparse Merkle Seal -->
-            <div data-flow-step="4" class="flow-node-card p-6 relative">
-              <div data-flow-dot="4" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div class="lg:col-span-5 space-y-1.5">
-                  <div class="font-mono-code text-xs text-zinc-400">STEP 5 &middot; EXECUTION &amp; MERKLE SEAL</div>
-                  <h3 class="font-bold text-lg text-white">Verified execution &amp; 1-click rollback</h3>
-                  <p class="text-sm text-zinc-400 leading-relaxed">
-                    With the Ed25519 signature verified, the tool executes and its RFC 8785 digest is sealed into the Sparse Merkle Tree. Reversible actions stay 1-click undoable.
-                  </p>
-                </div>
-                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-1">
-                  <div class="text-emerald-400">Status: EXECUTED &amp; SEALED</div>
-                  <div class="text-zinc-400">RFC 8785 Action Digest: <span class="text-zinc-200">0x94c1e8b2f04d...77a1</span></div>
-                  <div class="text-zinc-400">Merkle Root Integrity: <span class="text-zinc-200">VERIFIED (Ed25519 Signed)</span></div>
-                </div>
-              </div>
+            <div class="font-mono-code text-xs text-zinc-400">
+              Active Stage: <span id="spline-stage-counter" class="text-white font-semibold">01 / 05</span>
             </div>
           </div>
+
+          <!-- Pinned Curved SVG Spline Map (Stays fixed while packet travels from Step 1 to Step 5) -->
+          <div class="bg-[#111216]/90 backdrop-blur-md border border-zinc-800/90 rounded-2xl px-4 py-5 sm:px-8 sm:py-6 shadow-xl">
+            <svg id="spline-svg" viewBox="0 0 1000 210" class="w-full h-36 sm:h-44 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <filter id="splineGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="5" result="blur"/>
+                  <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                </filter>
+              </defs>
+
+              <!-- Base Inactive Spline Curve -->
+              <path
+                id="spline-base-path"
+                d="M 70,145 C 185,25 235,25 305,85 C 385,155 435,190 500,150 C 575,105 625,25 710,70 C 790,115 845,175 930,105"
+                stroke="#27272A"
+                stroke-width="3.5"
+                stroke-linecap="round"
+              />
+
+              <!-- Active Scroll-Driven Luminous Spline Curve -->
+              <path
+                id="spline-active-path"
+                d="M 70,145 C 185,25 235,25 305,85 C 385,155 435,190 500,150 C 575,105 625,25 710,70 C 790,115 845,175 930,105"
+                stroke="#F4F4F5"
+                stroke-width="3.5"
+                stroke-linecap="round"
+                filter="url(#splineGlow)"
+              />
+
+              <!-- Station Nodes Group (Populated at exact arc-length coordinates on mount) -->
+              <g id="spline-nodes-group"></g>
+
+              <!-- Travelling Packet Halo & Core Orb -->
+              <circle id="spline-packet-halo" cx="70" cy="145" r="14" fill="rgba(132, 204, 22, 0.22)"/>
+              <circle id="spline-packet-orb" cx="70" cy="145" r="6.5" fill="#84CC16" stroke="#09090B" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <!-- Single Unified Live Info Box Below the Spline (Updates with smooth transition on step change) -->
+          <div id="spline-info-box" class="spline-box-transition bg-[#111216]/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-6 lg:p-8 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-5 space-y-3">
+              <div class="flex items-center gap-2.5">
+                <span id="spline-box-badge" class="px-2.5 py-0.5 rounded text-xs font-mono-code font-semibold bg-zinc-800 text-zinc-200">
+                  STEP 01 &middot; USER PROMPT
+                </span>
+                <span id="spline-box-status" class="px-2.5 py-0.5 rounded text-[11px] font-mono-code font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                  INGESTED
+                </span>
+              </div>
+              <h3 id="spline-box-title" class="bl-display text-xl lg:text-2xl text-white">
+                User assigns a natural-language task
+              </h3>
+              <p id="spline-box-desc" class="text-sm text-zinc-400 leading-relaxed">
+                A developer or operator prompts their autonomous agent to update a local billing configuration and issue a $4,500 customer refund.
+              </p>
+            </div>
+
+            <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800 rounded-xl p-5 font-mono-code text-xs text-zinc-200 overflow-x-auto">
+              <pre id="spline-box-code" class="leading-relaxed whitespace-pre-wrap"></pre>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
 
-    <!-- ================= ACT 3: THE ENGINEERED PEAK (BESPOKE SIGNATURE INSPECTOR) ================= -->
+    <!-- ================= ACT 3: THE ENGINEERED PEAK (BESPOKE PAYLOAD INSPECTOR) ================= -->
     <section id="inspector" data-bl-act="pin" data-bl-span="3.6" data-bl-signature class="border-b border-zinc-800/70 bg-[#09090B]/90">
       <div data-bl-stage class="px-6">
         <div class="max-w-6xl mx-auto w-full">
@@ -537,7 +472,198 @@ with guard(subject="prod_ops_agent") as session:
       setTimeout(() => { icon.innerText = 'content_copy'; }, 1800);
     }
 
-    // Smoothly cross-dissolving Execution Boundary Inspector
+    // ================= PINNED SPLINE CURVE PIPELINE CONTROLLER =================
+    const splineSteps = [
+      {
+        t: 0.0,
+        shortLabel: "01 Prompt",
+        counter: "01 / 05",
+        badge: "STEP 01 · USER PROMPT",
+        status: "INGESTED",
+        statusClass: "px-2.5 py-0.5 rounded text-[11px] font-mono-code font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700",
+        title: "User assigns a natural-language task",
+        desc: "A developer or support operator gives their autonomous agent a real task: update a local billing configuration file and issue a $4,500 customer refund.",
+        code: `// 1. User Prompt Received by Agent\n"Update config/billing.json to disable automatic retries and refund $4,500 to customer cus_9812."`
+      },
+      {
+        t: 0.25,
+        shortLabel: "02 Agent Call",
+        counter: "02 / 05",
+        badge: "STEP 02 · AGENT TOOL DISPATCH",
+        status: "INTERCEPTED",
+        statusClass: "px-2.5 py-0.5 rounded text-[11px] font-mono-code font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/30",
+        title: "Agent translates intent into tool requests",
+        desc: "Instead of touching your filesystem or payment API directly, the agent routes its tool calls through the BrineLock execution gateway.",
+        code: `POST /v1/tools/execute\n[\n  { "tool_name": "write_file", "arguments": { "path": "config/billing.json", "content": "{\\"retries\\": 0}" } },\n  { "tool_name": "stripe_issue_refund", "arguments": { "customer": "cus_9812", "amount_usd": 4500.00 } }\n]`
+      },
+      {
+        t: 0.50,
+        shortLabel: "03 AI Gate & Diff",
+        counter: "03 / 05",
+        badge: "STEP 03 · AI CLASSIFIER & SHADOW DIFF",
+        status: "R1 PERMITTED · R3 HALTED",
+        statusClass: "px-2.5 py-0.5 rounded text-[11px] font-mono-code font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30",
+        title: "AI classifies unseen tools & stages shadow diffs",
+        desc: "BrineLock auto-discovers both tools in 0.13ms. write_file (R1) runs with a Copy-on-Write rollback snapshot, while stripe_issue_refund (R3) is held at the gate.",
+        code: `-> write_file: Classified R1 (Reversible) -> AUTO_PERMIT + CoW Diff Snapshot\n-> stripe_issue_refund: Classified R3 (Financial) -> HALTED FOR CLEARANCE\n-> SecretShield Scan: 0 leaked .env or API keys`
+      },
+      {
+        t: 0.75,
+        shortLabel: "04 Mobile Sign-Off",
+        counter: "04 / 05",
+        badge: "STEP 04 · WHATSAPP & TELEGRAM CLEARANCE",
+        status: "AWAITING 1-TAP APPROVAL",
+        statusClass: "px-2.5 py-0.5 rounded text-[11px] font-mono-code font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30",
+        title: "1-tap approval from WhatsApp or Telegram",
+        desc: "Your verified phone receives the exact tool name and arguments. Tapping Approve mints a one-time Ed25519 hitl_approval_token.",
+        code: `Mobile Alert Dispatched -> Request ID: req_8f92a1c4e9102b31\nTool: stripe_issue_refund | Amount: $4,500.00 | Customer: cus_9812\n\n[Approve & Sign]   [Reject Action]`
+      },
+      {
+        t: 1.0,
+        shortLabel: "05 Merkle Seal",
+        counter: "05 / 05",
+        badge: "STEP 05 · EXECUTION & MERKLE SEAL",
+        status: "EXECUTED & SEALED",
+        statusClass: "px-2.5 py-0.5 rounded text-[11px] font-mono-code font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30",
+        title: "Verified execution & cryptographic audit proof",
+        desc: "Once your signed clearance token is verified, BrineLock releases the call, binds a 1-click Saga undo compensator, and seals the RFC 8785 digest into the Sparse Merkle Tree.",
+        code: `Ed25519 Clearance Signature: VERIFIED\nRFC 8785 Canonical Digest: 0x94c1e8b2f04d...77a1\nSparse Merkle Root: 0x4f19a0c2...e831 (Immutable Proof Sealed)`
+      }
+    ];
+
+    const splineBasePath = document.getElementById('spline-base-path');
+    const splineActivePath = document.getElementById('spline-active-path');
+    const splineNodesGroup = document.getElementById('spline-nodes-group');
+    const splinePacketOrb = document.getElementById('spline-packet-orb');
+    const splinePacketHalo = document.getElementById('spline-packet-halo');
+    const splineInfoBox = document.getElementById('spline-info-box');
+
+    let splineTotalLength = 1000;
+    let currentSplineStep = 0;
+    let manualSplineOverrideUntil = 0;
+
+    function initSplineMap() {
+      if (!splineBasePath || !splineActivePath || !splineNodesGroup) return;
+      splineTotalLength = splineBasePath.getTotalLength();
+      splineActivePath.style.strokeDasharray = String(splineTotalLength);
+      splineActivePath.style.strokeDashoffset = String(splineTotalLength);
+
+      splineNodesGroup.innerHTML = '';
+      splineSteps.forEach((step, idx) => {
+        const pt = splineBasePath.getPointAtLength(splineTotalLength * step.t);
+        const labelYOffset = idx % 2 === 0 ? 28 : -18;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('style', 'cursor: pointer;');
+        g.addEventListener('click', () => {
+          manualSplineOverrideUntil = Date.now() + 6000;
+          updateSplineVisuals(step.t, idx, true);
+        });
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('id', 'spline-node-' + idx);
+        circle.setAttribute('cx', pt.x.toFixed(1));
+        circle.setAttribute('cy', pt.y.toFixed(1));
+        circle.setAttribute('r', idx === 0 ? '8' : '6.5');
+        circle.setAttribute('class', idx === 0 ? 'spline-node-circle spline-node-current' : 'spline-node-circle');
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('id', 'spline-label-' + idx);
+        text.setAttribute('x', pt.x.toFixed(1));
+        text.setAttribute('y', (pt.y + labelYOffset).toFixed(1));
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('class', idx === 0 ? 'spline-node-label spline-label-active' : 'spline-node-label');
+        text.textContent = step.shortLabel;
+
+        g.appendChild(circle);
+        g.appendChild(text);
+        splineNodesGroup.appendChild(g);
+      });
+
+      renderSplineStepBox(0, false);
+    }
+
+    function renderSplineStepBox(stepIdx, animateTransition) {
+      const s = splineSteps[stepIdx];
+      const applyBox = () => {
+        document.getElementById('spline-stage-counter').innerText = s.counter;
+        document.getElementById('spline-box-badge').innerText = s.badge;
+        const stEl = document.getElementById('spline-box-status');
+        stEl.innerText = s.status;
+        stEl.className = s.statusClass;
+        document.getElementById('spline-box-title').innerText = s.title;
+        document.getElementById('spline-box-desc').innerText = s.desc;
+        document.getElementById('spline-box-code').innerText = s.code;
+      };
+
+      if (animateTransition && splineInfoBox) {
+        splineInfoBox.style.opacity = '0.35';
+        splineInfoBox.style.transform = 'translate3d(0, 6px, 0)';
+        setTimeout(() => {
+          applyBox();
+          splineInfoBox.style.opacity = '1';
+          splineInfoBox.style.transform = 'translate3d(0, 0, 0)';
+        }, 140);
+      } else {
+        applyBox();
+      }
+    }
+
+    function updateSplineVisuals(progress, forcedStepIdx = null, animateBox = true) {
+      if (!splineBasePath || !splineActivePath) return;
+      const clampedP = Math.max(0, Math.min(1, progress));
+      const drawLen = splineTotalLength * clampedP;
+      splineActivePath.style.strokeDashoffset = String((splineTotalLength - drawLen).toFixed(1));
+
+      const pt = splineBasePath.getPointAtLength(drawLen);
+      if (splinePacketOrb && splinePacketHalo) {
+        splinePacketOrb.setAttribute('cx', pt.x.toFixed(1));
+        splinePacketOrb.setAttribute('cy', pt.y.toFixed(1));
+        splinePacketHalo.setAttribute('cx', pt.x.toFixed(1));
+        splinePacketHalo.setAttribute('cy', pt.y.toFixed(1));
+      }
+
+      const nextStep = forcedStepIdx !== null
+        ? forcedStepIdx
+        : Math.min(4, Math.floor(clampedP * 4.85));
+
+      for (let i = 0; i < splineSteps.length; i++) {
+        const c = document.getElementById('spline-node-' + i);
+        const l = document.getElementById('spline-label-' + i);
+        if (c) {
+          if (i === nextStep) {
+            c.setAttribute('class', 'spline-node-circle spline-node-current');
+            c.setAttribute('r', '8.5');
+          } else if (i < nextStep) {
+            c.setAttribute('class', 'spline-node-circle spline-node-passed');
+            c.setAttribute('r', '6.5');
+          } else {
+            c.setAttribute('class', 'spline-node-circle');
+            c.setAttribute('r', '6.5');
+          }
+        }
+        if (l) {
+          l.setAttribute('class', i <= nextStep ? 'spline-node-label spline-label-active' : 'spline-node-label');
+        }
+      }
+
+      if (nextStep !== currentSplineStep) {
+        currentSplineStep = nextStep;
+        renderSplineStepBox(currentSplineStep, animateBox);
+      }
+    }
+
+    initSplineMap();
+
+    const splineSection = document.getElementById('request-flow-pipeline');
+    if (splineSection) {
+      splineSection.addEventListener('bl:act-progress', function (e) {
+        if (Date.now() < manualSplineOverrideUntil) return;
+        updateSplineVisuals(e.detail.progress, null, true);
+      });
+    }
+
+    // ================= EXECUTION BOUNDARY INSPECTOR =================
     const inspectorPayloads = [
       {
         name: "stripe_issue_refund",
@@ -689,7 +815,6 @@ with guard(subject="prod_ops_agent") as session:
       inspSection.addEventListener('bl:act-progress', function (e) {
         if (Date.now() < manualStageOverrideUntil) return;
         const p = e.detail.progress;
-        // Hysteresis margin prevents flickering at stage boundaries
         const stage = Math.min(3, Math.floor(p * 3.92));
         if (stage !== activeStageIdx) {
           activeStageIdx = stage;

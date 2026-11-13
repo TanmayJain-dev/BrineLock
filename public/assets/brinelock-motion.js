@@ -2,11 +2,9 @@
  * BrineLock Interactive Motion Runtime
  * Features:
  * 1. Frame-rate-independent exponentially damped scroll interpolation (lerp = 0.075)
- *    so mousewheel notches and trackpad flicks glide smoothly without erratic jumps.
- * 2. Interactive Ambient Background Topology Canvas (#bl-ambient-canvas) with live
- *    cryptographic nodes and flowing telemetry packets that respond to scroll & pointer.
- * 3. Scroll-synced End-to-End Request Flow Pipeline (#request-flow-pipeline) with
- *    progressive conduit fill and active stage illumination.
+ * 2. Interactive Ambient Background Topology Canvas (#bl-ambient-canvas)
+ * 3. Pinned SVG Spline Curve Pipeline (#request-flow-pipeline) with exact
+ *    getPointAtLength() packet tracking and synchronized live info box transitions.
  */
 (function (global) {
   "use strict";
@@ -76,7 +74,6 @@
     function renderFrame(scrollOffset) {
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle architectural perspective grid with gentle parallax shift
       var gridSize = 64;
       var offsetY = -(scrollOffset * 0.18) % gridSize;
       ctx.strokeStyle = "rgba(255, 255, 255, 0.024)";
@@ -92,7 +89,6 @@
       }
       ctx.stroke();
 
-      // Update and draw nodes & constellation links
       for (var i = 0; i < nodes.length; i++) {
         var n = nodes[i];
         if (!reducedMotion) {
@@ -103,12 +99,12 @@
           if (n.y < 0) n.y = height;
           if (n.y > height) n.y = 0;
         }
-        var drawY = (n.y - scrollOffset * 0.08 % height + height) % height;
+        var drawY = ((n.y - (scrollOffset * 0.08) % height) + height) % height;
         n.drawY = drawY;
 
         for (var j = i + 1; j < nodes.length; j++) {
           var m = nodes[j];
-          var mDrawY = (m.y - scrollOffset * 0.08 % height + height) % height;
+          var mDrawY = ((m.y - (scrollOffset * 0.08) % height) + height) % height;
           var dx = n.x - m.x;
           var dy = drawY - mDrawY;
           var dist = Math.sqrt(dx * dx + dy * dy);
@@ -122,7 +118,6 @@
           }
         }
 
-        // Subtle pointer proximity highlight
         var pdx = n.x - pointerX;
         var pdy = drawY - pointerY;
         var pdist = Math.sqrt(pdx * pdx + pdy * pdy);
@@ -143,7 +138,6 @@
         ctx.fill();
       }
 
-      // Draw travelling telemetry packets along node edges
       if (!reducedMotion) {
         for (var k = 0; k < packets.length; k++) {
           var pkt = packets[k];
@@ -181,17 +175,15 @@
 
     var ambient = initAmbientCanvas(reducedMotion);
 
-    // 1. Apply span custom properties
     var acts = Array.prototype.slice.call(root.querySelectorAll("[data-bl-act]"));
     var actState = acts.map(function (act) {
-      var span = parseFloat(act.getAttribute("data-bl-span") || "3.0");
+      var span = parseFloat(act.getAttribute("data-bl-span") || "3.4");
       if (!isNaN(span)) {
         act.style.setProperty("--bl-span", String(span));
       }
       return { el: act, smoothP: 0, targetP: 0 };
     });
 
-    // 2. Flow sections (data-bl-in + data-bl-stagger)
     var inNodes = Array.prototype.slice.call(root.querySelectorAll("[data-bl-in]"));
     inNodes.forEach(function (node) {
       var stagger = parseInt(node.getAttribute("data-bl-stagger") || "75", 10);
@@ -222,7 +214,6 @@
       });
     }
 
-    // 3. Pointer devices: damped tilt, magnet, spotlight
     if (finePointer && !reducedMotion) {
       var tilts = Array.prototype.slice.call(root.querySelectorAll("[data-bl-tilt]"));
       tilts.forEach(function (el) {
@@ -271,7 +262,6 @@
       return;
     }
 
-    // 4. Damped Scroll Timeline Engine (Butter-smooth lerp)
     var parallaxLayers = Array.prototype.slice.call(root.querySelectorAll("[data-bl-parallax]")).map(function (el) {
       return {
         el: el,
@@ -280,12 +270,6 @@
       };
     });
 
-    var flowSection = document.getElementById("request-flow-pipeline");
-    var flowProgressBar = document.getElementById("flow-conduit-fill");
-    var flowPacketOrb = document.getElementById("flow-packet-orb");
-    var flowCards = Array.prototype.slice.call(root.querySelectorAll("[data-flow-step]"));
-    var flowDots = Array.prototype.slice.call(root.querySelectorAll("[data-flow-dot]"));
-    var smoothFlowP = 0;
     var smoothScrollY = window.scrollY || 0;
 
     function animate() {
@@ -297,7 +281,6 @@
         ambient.renderFrame(smoothScrollY);
       }
 
-      // Smoothly interpolate parallax planes
       parallaxLayers.forEach(function (item) {
         var rect = item.el.parentElement
           ? item.el.parentElement.getBoundingClientRect()
@@ -308,39 +291,6 @@
         item.el.style.transform = "translate3d(0, " + item.smoothY.toFixed(2) + "px, 0)";
       });
 
-      // Smoothly drive End-to-End Request Flow Pipeline (#request-flow-pipeline)
-      if (flowSection) {
-        var fRect = flowSection.getBoundingClientRect();
-        var fTotal = Math.max(1, fRect.height - vh * 0.35);
-        var rawFlowP = clamp((vh * 0.62 - fRect.top) / fTotal, 0, 1);
-        smoothFlowP += (rawFlowP - smoothFlowP) * 0.08;
-        var pct = (smoothFlowP * 100).toFixed(2) + "%";
-        if (flowProgressBar) {
-          flowProgressBar.style.height = pct;
-        }
-        if (flowPacketOrb) {
-          flowPacketOrb.style.top = pct;
-        }
-        var totalSteps = flowCards.length || 5;
-        flowCards.forEach(function (card, idx) {
-          var threshold = idx / Math.max(1, totalSteps - 0.65);
-          if (smoothFlowP >= threshold - 0.05) {
-            card.classList.add("flow-node-active");
-          } else {
-            card.classList.remove("flow-node-active");
-          }
-        });
-        flowDots.forEach(function (dot, idx) {
-          var threshold = idx / Math.max(1, totalSteps - 0.65);
-          if (smoothFlowP >= threshold - 0.05) {
-            dot.classList.add("flow-dot-active");
-          } else {
-            dot.classList.remove("flow-dot-active");
-          }
-        });
-      }
-
-      // Smoothly interpolate each pinned/panned scroll act
       actState.forEach(function (st) {
         var act = st.el;
         var rect = act.getBoundingClientRect();
@@ -351,7 +301,6 @@
 
         act.style.setProperty("--bl-p", p.toFixed(4));
 
-        // Cues inside this act using smoothstep S-curve
         var cues = Array.prototype.slice.call(act.querySelectorAll("[data-bl-cue]"));
         cues.forEach(function (cue) {
           var raw = (cue.getAttribute("data-bl-cue") || "0 1").trim().split(/\s+/);
@@ -382,7 +331,6 @@
           cue.style.transform = "translate3d(0, " + ty.toFixed(2) + "px, 0)";
         });
 
-        // Horizontal pan rails with damped p
         if (act.getAttribute("data-bl-act") === "pan" && window.innerWidth > 860) {
           var rail = act.querySelector("[data-bl-pan]");
           if (rail) {
@@ -393,7 +341,7 @@
           }
         }
 
-        if (act.hasAttribute("data-bl-signature")) {
+        if (act.hasAttribute("data-bl-signature") || act.hasAttribute("data-bl-spline")) {
           act.dispatchEvent(new CustomEvent("bl:act-progress", { detail: { progress: p } }));
         }
       });
