@@ -3,7 +3,7 @@
 > **Document Type:** Living Architecture, Vision, and Synchronization Context  
 > **Primary Collaborators:** Tanmay (Founder / Lead Engineer), Antigravity, Claude, Gemini Argon  
 > **Status:** Commercial Release v1.5.0 (Full Platform: Marketing Site, Dashboard, Runtime, Google OAuth 2.0, Finite State Machines, R2 Hold Queue, Secret-Blind Handles & RFC 8785 Action Digests)  
-> **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel) (Private)  
+> **Repository:** [https://github.com/TanmayJain-dev/BrineLock](https://github.com/TanmayJain-dev/BrineLock) (Private)  
 
 ---
 

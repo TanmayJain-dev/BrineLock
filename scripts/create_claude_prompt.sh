@@ -13,7 +13,7 @@ You are acting as the Principal Distributed Systems, Cryptography & AI Security 
 
 CONTEXT & REPOSITORY:
 - Project: Agent-Sentinel (A deterministic, capability-based security & virtual dry-run middleware for autonomous AI agents)
-- Repository: https://github.com/TanmayJain-dev/agent-sentinel (Private stealth repo)
+- Repository: https://github.com/TanmayJain-dev/BrineLock (Private stealth repo)
 - Target Integrations: LangGraph, AutoGen, CrewAI, Hermes Agent, Claude Code
 - Hardware Constraints: 2 CPU cores, ~4GB RAM (100% deterministic security enforcement OUTSIDE the LLM; no heavy background microVMs)
 

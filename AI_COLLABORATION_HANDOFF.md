@@ -1,7 +1,7 @@
 # AI Collaboration & Handoff Guide: Agent-Sentinel 🛡️
 
 > **Target Audience:** Gemini Argon / Autonomous AI Engineers & Collaborators  
-> **Repository:** [https://github.com/TanmayJain-dev/agent-sentinel](https://github.com/TanmayJain-dev/agent-sentinel)  
+> **Repository:** [https://github.com/TanmayJain-dev/BrineLock](https://github.com/TanmayJain-dev/BrineLock)  
 > **Production Deployment:** [https://brinelock.vercel.app](https://brinelock.vercel.app)  
 > **Live Console / Dashboard:** [https://brinelock.vercel.app/dashboard](https://brinelock.vercel.app/dashboard)  
 > **Status:** v1.5.0 Production Release (100/100 Unit Tests Passing, 10/10 Adversarial Benchmarks, Google OAuth 2.0 Integration)  
