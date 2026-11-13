@@ -54,8 +54,8 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 
 ## 3. Verified Metrics & Test Coverage
 
-* **Unit Tests:** **98 passing tests** across cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, and authentication.
-* **BrineLock-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 7.08ms total evaluation latency.
+* **Unit Tests:** **116 passing tests** across 28 test suites covering cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, session revocation, cross-tenant isolation, and Admin God Mode.
+* **BrineLock-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 6.77ms total evaluation latency (avg 0.677ms/check).
 * **Zero MicroVM Overhead:** Runs natively in Python 3.10+ with sub-millisecond execution overhead.
 
 ---
@@ -68,6 +68,15 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 ---
 
 ## 5. Architectural Changelog
+
+### v1.6.0 (Production Release: Admin God Mode, Motion System, Public Telemetry & Multi-Tenant Security)
+- **Admin God Mode Console:** Built privileged administrative endpoints (`GET /api/admin/users`, `POST /api/admin/users/{user_id}/plan`) allowing User #1 / founder role to inspect all registered accounts, verified WhatsApp numbers, linked Telegram IDs, and active API keys.
+- **Public Registered Users Counter:** Added `GET /api/stats/public` powering a real-time live telemetry badge on the marketing landing page and console header.
+- **BrineLock Motion System:** Introduced `brinelock-motion.css` and `brinelock-motion.js` delivering GPU-accelerated 60fps micro-interactions, responsive scroll-linked inspector stages, and ambient neon telemetry glow without layout reflows.
+- **Session Revocation on Logout:** Hardened `AuthStore.revoke_session()` to explicitly purge active session tokens from SQLite/PostgreSQL upon user sign-out.
+- **Cross-Tenant Mobile Webhook Authorization:** Reinforced `_process_mobile_decision()` in `app.py` to prevent unauthorized Telegram or WhatsApp senders from approving actions owned by foreign user accounts.
+- **Dual-Inherited Traversal Defense:** Implemented `WorkspaceTraversalError(PermissionError, ValueError)` in `CowFilesystem` and hardened path resolution in `VibeSession` preventing sandbox breakouts.
+- **Test Coverage Expansion:** Added `test_security_audit_and_admin.py` bringing total passing unit tests to 116.
 
 ### v1.5.0 (Rebranding to BrineLock, Google OAuth 2.0 & Finite State Machines)
 - **Complete Brand Migration to BrineLock:** Relocated primary Python package from `agent_sentinel/` to `brinelock/`, benchmark suite to `brinelock_bench/`, updated entrypoints (`brinelock`), web templates, and client SDKs while guaranteeing 100% backward-compatible aliases for `SentinelGateway`, `RemoteSentinelClient`, and `SentinelAuthority`.
