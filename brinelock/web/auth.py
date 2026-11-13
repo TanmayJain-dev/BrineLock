@@ -3,24 +3,26 @@ BrineLock: User Authentication & API Key Store (PostgreSQL & SQLite Dual Engine)
 
 Provides persistent PostgreSQL-backed (with SQLite fallback) user authentication,
 PBKDF2 password hashing, session management, and scoped API key issuance for multi-tenant cloud deployments.
+Designed for serverless Vercel runtimes and self-hosted environments.
 """
 
 from __future__ import annotations
-import hashlib
-import hmac
+
 import os
-import sqlite3
 import time
 import uuid
+import hmac
+import hashlib
+import sqlite3
+from typing import Optional
 from dataclasses import dataclass, asdict
-from typing import Optional, Any
 
 try:
     import psycopg2
     import psycopg2.extras
-    HAS_PSYCOPG2 = True
+    PSYCOPG2_AVAILABLE = True
 except ImportError:
-    HAS_PSYCOPG2 = False
+    PSYCOPG2_AVAILABLE = False
 
 
 @dataclass
@@ -29,16 +31,22 @@ class UserAccount:
     email: str
     plan: str
     created_at: float
+    display_name: str = ""
+    organization_name: str = ""
+    phone_number: str = ""
+    phone_verified: bool = False
+    telegram_chat_id: str = ""
+    preferred_channel: str = "whatsapp"
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
-class AuthStore:
+class UserStore:
     """
-    Persistent store for users, sessions, and API keys.
-    Automatically connects to PostgreSQL when DATABASE_URL or POSTGRES_URL is configured,
-    and seamlessly falls back to SQLite for local development and offline testing.
+    Dual-engine user & API key store.
+    Uses PostgreSQL if DATABASE_URL or POSTGRES_URL is configured and psycopg2 is available;
+    falls back to SQLite for local development or ephemeral serverless execution.
     """
 
     KNOWN_SEED_KEY = "sentinel_live_5a02b2f4cac340409b16e59aa4da595e"
@@ -47,12 +55,11 @@ class AuthStore:
 
     def __init__(self, db_path: Optional[str] = None):
         db_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
-        self.is_postgres = False
+        if db_url and db_url.startswith("postgres://"):
+            db_url = db_url.replace("postgres://", "postgresql://", 1)
 
-        if db_url and (db_url.startswith("postgres://") or db_url.startswith("postgresql://")) and HAS_PSYCOPG2:
+        if db_url and PSYCOPG2_AVAILABLE:
             self.is_postgres = True
-            if db_url.startswith("postgres://"):
-                db_url = "postgresql://" + db_url[len("postgres://"):]
             self.db_url = db_url
             self.db_path = None
         else:
@@ -67,6 +74,7 @@ class AuthStore:
             self.db_path = os.path.abspath(raw_path)
             os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
             self.db_url = None
+            self.is_postgres = False
 
         self._init_db()
 
@@ -91,20 +99,33 @@ class AuthStore:
                     plan TEXT DEFAULT 'free',
                     created_at DOUBLE PRECISION NOT NULL
                 );
+            """)
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS api_keys (
                     key TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id),
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                     label TEXT DEFAULT 'default',
                     created_at DOUBLE PRECISION NOT NULL,
                     last_used_at DOUBLE PRECISION,
                     is_active INTEGER DEFAULT 1
                 );
+            """)
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS sessions (
                     token TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id),
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                     expires_at DOUBLE PRECISION NOT NULL
                 );
             """)
+            for col_sql in (
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number TEXT DEFAULT ''",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified INTEGER DEFAULT 0",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT DEFAULT ''",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_channel TEXT DEFAULT 'whatsapp'",
+            ):
+                cur.execute(col_sql)
             conn.commit()
             self._seed_default_user_pg(conn)
         else:
@@ -137,6 +158,17 @@ class AuthStore:
                     FOREIGN KEY (user_id) REFERENCES users(id)
                 )
             """)
+            existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(users)").fetchall()}
+            for col_name, col_def in (
+                ("display_name", "TEXT DEFAULT ''"),
+                ("organization_name", "TEXT DEFAULT ''"),
+                ("phone_number", "TEXT DEFAULT ''"),
+                ("phone_verified", "INTEGER DEFAULT 0"),
+                ("telegram_chat_id", "TEXT DEFAULT ''"),
+                ("preferred_channel", "TEXT DEFAULT 'whatsapp'"),
+            ):
+                if col_name not in existing_cols:
+                    cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
             conn.commit()
             self._seed_default_user_sqlite(conn)
         conn.close()
@@ -149,19 +181,23 @@ class AuthStore:
             salt = os.urandom(16)
             pwd_hash = self._hash_password("adminpass", salt)
             cur.execute(
-                "INSERT INTO users (email, password_hash, salt, plan, created_at) VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time())
+                "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Tanmay Jain")
             )
             user_id = cur.fetchone()["id"]
         else:
             user_id = row["id"]
 
-        cur.execute("SELECT key FROM api_keys WHERE key = %s", (self.KNOWN_SEED_KEY,))
-        if not cur.fetchone():
-            cur.execute(
-                "INSERT INTO api_keys (key, user_id, label, created_at, is_active) VALUES (%s, %s, %s, %s, 1)",
-                (self.KNOWN_SEED_KEY, user_id, "Tanmay Live Primary Key", time.time())
-            )
+        for key_val, label_val in (
+            (self.BRINELOCK_SEED_KEY, "Tanmay BrineLock Live Key"),
+            (self.KNOWN_SEED_KEY, "Tanmay Sentinel Legacy Key"),
+        ):
+            cur.execute("SELECT key FROM api_keys WHERE key = %s", (key_val,))
+            if not cur.fetchone():
+                cur.execute(
+                    "INSERT INTO api_keys (key, user_id, label, created_at, is_active) VALUES (%s, %s, %s, %s, 1)",
+                    (key_val, user_id, label_val, time.time())
+                )
         conn.commit()
 
     def _seed_default_user_sqlite(self, conn):
@@ -172,19 +208,23 @@ class AuthStore:
             salt = os.urandom(16)
             pwd_hash = self._hash_password("adminpass", salt)
             cur.execute(
-                "INSERT INTO users (email, password_hash, salt, plan, created_at) VALUES (?, ?, ?, ?, ?)",
-                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time())
+                "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (?, ?, ?, ?, ?, ?)",
+                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Tanmay Jain")
             )
             user_id = cur.lastrowid
         else:
             user_id = row["id"]
 
-        cur.execute("SELECT key FROM api_keys WHERE key = ?", (self.KNOWN_SEED_KEY,))
-        if not cur.fetchone():
-            cur.execute(
-                "INSERT INTO api_keys (key, user_id, label, created_at, is_active) VALUES (?, ?, ?, ?, 1)",
-                (self.KNOWN_SEED_KEY, user_id, "Tanmay Live Primary Key", time.time())
-            )
+        for key_val, label_val in (
+            (self.BRINELOCK_SEED_KEY, "Tanmay BrineLock Live Key"),
+            (self.KNOWN_SEED_KEY, "Tanmay Sentinel Legacy Key"),
+        ):
+            cur.execute("SELECT key FROM api_keys WHERE key = ?", (key_val,))
+            if not cur.fetchone():
+                cur.execute(
+                    "INSERT INTO api_keys (key, user_id, label, created_at, is_active) VALUES (?, ?, ?, ?, 1)",
+                    (key_val, user_id, label_val, time.time())
+                )
         conn.commit()
 
     def _hash_password(self, password: str, salt: bytes) -> str:
@@ -244,6 +284,33 @@ class AuthStore:
         finally:
             conn.close()
 
+    def _row_to_user(self, row) -> UserAccount:
+        if isinstance(row, dict) or hasattr(row, "keys"):
+            return UserAccount(
+                id=row["id"],
+                email=row["email"],
+                plan=row["plan"],
+                created_at=row["created_at"],
+                display_name=row["display_name"] if "display_name" in row.keys() and row["display_name"] else "",
+                organization_name=row["organization_name"] if "organization_name" in row.keys() and row["organization_name"] else "",
+                phone_number=row["phone_number"] if "phone_number" in row.keys() and row["phone_number"] else "",
+                phone_verified=bool(row["phone_verified"]) if "phone_verified" in row.keys() else False,
+                telegram_chat_id=row["telegram_chat_id"] if "telegram_chat_id" in row.keys() and row["telegram_chat_id"] else "",
+                preferred_channel=row["preferred_channel"] if "preferred_channel" in row.keys() and row["preferred_channel"] else "whatsapp",
+            )
+        return UserAccount(
+            id=row[0],
+            email=row[1],
+            plan=row[2],
+            created_at=row[3],
+            display_name=row[4] if len(row) > 4 and row[4] else "",
+            organization_name=row[5] if len(row) > 5 and row[5] else "",
+            phone_number=row[6] if len(row) > 6 and row[6] else "",
+            phone_verified=bool(row[7]) if len(row) > 7 else False,
+            telegram_chat_id=row[8] if len(row) > 8 and row[8] else "",
+            preferred_channel=row[9] if len(row) > 9 and row[9] else "whatsapp",
+        )
+
     def authenticate_user(self, email: str, password: str) -> Optional[UserAccount]:
         email = email.strip().lower()
         conn = self._get_conn()
@@ -264,22 +331,19 @@ class AuthStore:
         salt = bytes.fromhex(row["salt"])
         expected_hash = self._hash_password(password, salt)
         if hmac.compare_digest(expected_hash, row["password_hash"]):
-            return UserAccount(
-                id=row["id"],
-                email=row["email"],
-                plan=row["plan"],
-                created_at=row["created_at"],
-            )
+            return self._row_to_user(row)
         return None
 
-    def register_or_login_oauth(self, email: str, provider: str = "google", plan: str = "free") -> UserAccount:
+    def register_or_login_oauth(
+        self, email: str, provider: str = "google", plan: str = "free", display_name: str = ""
+    ) -> UserAccount:
         email = email.strip().lower()
         now = time.time()
         conn = self._get_conn()
         try:
             if self.is_postgres:
                 cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-                cur.execute("SELECT id, email, plan, created_at FROM users WHERE email = %s", (email,))
+                cur.execute("SELECT * FROM users WHERE email = %s", (email,))
                 row = cur.fetchone()
                 if row:
                     user_id = row["id"]
@@ -291,13 +355,13 @@ class AuthStore:
                             (key, user_id, f"{provider.title()} Primary Key", now)
                         )
                         conn.commit()
-                    return UserAccount(id=row["id"], email=row["email"], plan=row["plan"], created_at=row["created_at"])
+                    return self._row_to_user(row)
 
                 salt = os.urandom(16)
                 pwd_hash = self._hash_password(f"oauth:{provider}:{os.urandom(16).hex()}", salt)
                 cur.execute(
-                    "INSERT INTO users (email, password_hash, salt, plan, created_at) VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                    (email, pwd_hash, salt.hex(), plan, now)
+                    "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+                    (email, pwd_hash, salt.hex(), plan, now, display_name)
                 )
                 user_id = cur.fetchone()["id"]
                 key = f"brinelock_live_{uuid.uuid4().hex}"
@@ -306,10 +370,10 @@ class AuthStore:
                     (key, user_id, f"{provider.title()} Primary Key", now)
                 )
                 conn.commit()
-                return UserAccount(id=user_id, email=email, plan=plan, created_at=now)
+                return UserAccount(id=user_id, email=email, plan=plan, created_at=now, display_name=display_name)
             else:
                 cur = conn.cursor()
-                cur.execute("SELECT id, email, plan, created_at FROM users WHERE email = ?", (email,))
+                cur.execute("SELECT * FROM users WHERE email = ?", (email,))
                 row = cur.fetchone()
                 if row:
                     user_id = row["id"]
@@ -321,13 +385,13 @@ class AuthStore:
                             (key, user_id, f"{provider.title()} Primary Key", now)
                         )
                         conn.commit()
-                    return UserAccount(id=row["id"], email=row["email"], plan=row["plan"], created_at=row["created_at"])
+                    return self._row_to_user(row)
 
                 salt = os.urandom(16)
                 pwd_hash = self._hash_password(f"oauth:{provider}:{os.urandom(16).hex()}", salt)
                 cur.execute(
-                    "INSERT INTO users (email, password_hash, salt, plan, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (email, pwd_hash, salt.hex(), plan, now)
+                    "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (?, ?, ?, ?, ?, ?)",
+                    (email, pwd_hash, salt.hex(), plan, now, display_name)
                 )
                 user_id = cur.lastrowid
                 key = f"brinelock_live_{uuid.uuid4().hex}"
@@ -336,9 +400,76 @@ class AuthStore:
                     (key, user_id, f"{provider.title()} Primary Key", now)
                 )
                 conn.commit()
-                return UserAccount(id=user_id, email=email, plan=plan, created_at=now)
+                return UserAccount(id=user_id, email=email, plan=plan, created_at=now, display_name=display_name)
         finally:
             conn.close()
+
+    def get_user_by_id(self, user_id: int) -> Optional[UserAccount]:
+        conn = self._get_conn()
+        try:
+            if self.is_postgres:
+                cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+                cur.execute("SELECT * FROM users WHERE id = %s", (user_id,))
+                row = cur.fetchone()
+            else:
+                cur = conn.cursor()
+                cur.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+                row = cur.fetchone()
+            return self._row_to_user(row) if row else None
+        finally:
+            conn.close()
+
+    def update_user_profile(
+        self,
+        user_id: int,
+        display_name: Optional[str] = None,
+        organization_name: Optional[str] = None,
+        telegram_chat_id: Optional[str] = None,
+        preferred_channel: Optional[str] = None,
+    ) -> Optional[UserAccount]:
+        user = self.get_user_by_id(user_id)
+        if not user:
+            return None
+        new_display = display_name if display_name is not None else user.display_name
+        new_org = organization_name if organization_name is not None else user.organization_name
+        new_tg = telegram_chat_id if telegram_chat_id is not None else user.telegram_chat_id
+        new_chan = preferred_channel if preferred_channel in ("telegram", "whatsapp") else user.preferred_channel
+        conn = self._get_conn()
+        try:
+            if self.is_postgres:
+                cur = conn.cursor()
+                cur.execute(
+                    "UPDATE users SET display_name = %s, organization_name = %s, telegram_chat_id = %s, preferred_channel = %s WHERE id = %s",
+                    (new_display, new_org, new_tg, new_chan, user_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE users SET display_name = ?, organization_name = ?, telegram_chat_id = ?, preferred_channel = ? WHERE id = ?",
+                    (new_display, new_org, new_tg, new_chan, user_id),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+        return self.get_user_by_id(user_id)
+
+    def mark_phone_verified(self, user_id: int, phone_number: str) -> Optional[UserAccount]:
+        conn = self._get_conn()
+        try:
+            if self.is_postgres:
+                cur = conn.cursor()
+                cur.execute(
+                    "UPDATE users SET phone_number = %s, phone_verified = 1 WHERE id = %s",
+                    (phone_number, user_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE users SET phone_number = ?, phone_verified = 1 WHERE id = ?",
+                    (phone_number, user_id),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+        return self.get_user_by_id(user_id)
 
     def create_session(self, user_id: int, ttl_days: float = 30.0) -> str:
         token = f"sess_{uuid.uuid4().hex}"
@@ -378,7 +509,7 @@ class AuthStore:
             conn.close()
 
         if row:
-            return UserAccount(id=row["id"], email=row["email"], plan=row["plan"], created_at=row["created_at"])
+            return self._row_to_user(row)
         return None
 
     def create_api_key(self, user_id: int, label: str = "default") -> str:
@@ -427,7 +558,7 @@ class AuthStore:
                 else:
                     cur.execute("UPDATE api_keys SET last_used_at = ? WHERE key = ?", (time.time(), api_key))
                 conn.commit()
-                return UserAccount(id=row["id"], email=row["email"], plan=row["plan"], created_at=row["created_at"])
+                return self._row_to_user(row)
         finally:
             conn.close()
 
@@ -447,3 +578,6 @@ class AuthStore:
             return [dict(r) for r in rows]
         finally:
             conn.close()
+
+
+AuthStore = UserStore

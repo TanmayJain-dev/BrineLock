@@ -38,7 +38,7 @@ class VibeSession:
         auto_shadow: bool = True,
         shield_secrets: bool = True,
         default_undo_window: float = 10.0,
-        policy_profile_id: str = "delhi_police_cyber_hq",
+        policy_profile_id: str = "personal_default",
     ):
         self.workspace = os.path.abspath(workspace)
         self.subject = subject
@@ -225,7 +225,7 @@ def guard(
     subject: str = "vibe_agent",
     allowed_tools: Optional[list[str]] = None,
     shield_secrets: bool = True,
-    policy_profile_id: str = "delhi_police_cyber_hq",
+    policy_profile_id: str = "personal_default",
 ):
     session = VibeSession(
         workspace=workspace,

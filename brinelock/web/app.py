@@ -1,38 +1,40 @@
 """
-BrineLock: Commercial Web Platform, Authentication & Remote Gateway API (v1.5)
+BrineLock: Commercial Web Platform, Authentication & Remote Gateway API (v1.6)
 
 Serves:
 1. Public Marketing Website (/)
-2. Multi-Tenant Customer Dashboard (/dashboard) with Google OAuth & API key issuance
-3. Interactive Policy Studio & Guardrails Matrix (/api/policies/*)
-4. Agent Authority Manifest (/v1/agent/manifest)
-5. Remote Agent Cloud Execution Gateway (/v1/tools/execute, /v1/actions/undo)
+2. Multi-Tenant Customer Dashboard (/dashboard) with Google OAuth, mobile alerts & API key issuance
+3. Interactive Policy Studio & Custom Guardrails Matrix (/api/policies/*)
+4. Mobile OTP Verification & WhatsApp/Telegram Alerting (/api/notifications/*)
+5. Agent Authority Manifest (/v1/agent/manifest)
+6. Remote Agent Cloud Execution Gateway (/v1/tools/execute, /v1/actions/undo)
 """
 
 from __future__ import annotations
+
 import os
 import json
-import secrets
-import uuid
 import time
+import uuid
+import secrets
 import urllib.parse
 import urllib.request
 from typing import Optional, Any
+from pydantic import BaseModel
 
 try:
     from fastapi import FastAPI, HTTPException, Request, Response, Depends, Header
     from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-    from pydantic import BaseModel
     HAS_FASTAPI = True
 except ImportError:
     HAS_FASTAPI = False
     FastAPI = None
     HTTPException = None
-    HTMLResponse = None
-    JSONResponse = None
-    BaseModel = None
     Request = None
     Response = None
+    HTMLResponse = None
+    JSONResponse = None
+    RedirectResponse = None
     Depends = None
     Header = None
 
@@ -47,6 +49,7 @@ from brinelock.core.exceptions import (
 )
 from brinelock.core.secret_shield import SecretShieldViolationError
 from brinelock.web.auth import AuthStore, UserAccount
+from brinelock.notifications import OTPManager, MobileNotifier, NotificationProviderNotConfiguredError
 
 
 class RegisterPayload(BaseModel):
@@ -67,9 +70,42 @@ class SwitchProfilePayload(BaseModel):
     profile_id: str
 
 
+class CreateProfilePayload(BaseModel):
+    profile_id: str
+    name: str
+    profile_type: str = "organization"
+    organization_name: str = ""
+    tagline: str = ""
+    allowed_workspace: str = "./"
+    clone_from: Optional[str] = None
+
+
 class UpdateRulePayload(BaseModel):
     tool_name: str
     mode: str
+    profile_id: Optional[str] = None
+    category: Optional[str] = None
+    description: Optional[str] = None
+    reasons: Optional[str] = None
+    undo_window_seconds: Optional[float] = None
+
+
+class UpdateUserProfilePayload(BaseModel):
+    display_name: Optional[str] = None
+    organization_name: Optional[str] = None
+    telegram_chat_id: Optional[str] = None
+    preferred_channel: Optional[str] = None
+
+
+class SendOTPPayload(BaseModel):
+    phone_number: str
+    channel: str = "whatsapp"
+    telegram_chat_id: Optional[str] = None
+
+
+class VerifyOTPPayload(BaseModel):
+    phone_number: str
+    code: str
 
 
 class RemoteExecutePayload(BaseModel):
@@ -90,10 +126,13 @@ def create_app(session: Optional[VibeSession] = None):
     app = FastAPI(
         title="BrineLock Commercial Cloud Platform",
         description="Cryptographic Capability Envelope & Deterministic Rollback Gateway for AI Coding Agents",
-        version="1.5.0",
+        version="1.6.0",
     )
 
     auth_store = AuthStore()
+    otp_manager = OTPManager()
+    mobile_notifier = MobileNotifier()
+
     is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
     if is_serverless and not session:
         default_ws = "/tmp/brinelock_workspace_default"
@@ -144,7 +183,7 @@ def create_app(session: Optional[VibeSession] = None):
         return None
 
     # =========================================================================
-    # 1. Frontend Web Pages
+    # 1. Marketing & Front-End Pages
     # =========================================================================
     @app.get("/", response_class=HTMLResponse)
     def landing_page():
@@ -254,18 +293,21 @@ def create_app(session: Optional[VibeSession] = None):
         return {"status": "logged_out"}
 
     @app.get("/api/auth/google/status")
-    def google_auth_status():
-        client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
-        client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+    def google_auth_status(request: Request):
+        client_id = os.environ.get("GOOGLE_CLIENT_ID")
+        client_secret = os.environ.get("GOOGLE_CLIENT_SECRET")
         return {
             "configured": bool(client_id and client_secret),
+            "client_id_prefix": client_id[:12] + "..." if client_id else None,
+            "redirect_uri": get_google_redirect_uri(request),
             "login_url": "/api/auth/google/login",
         }
 
     @app.get("/api/auth/google/login")
     def google_auth_login(request: Request):
-        client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
-        if not client_id:
+        client_id = os.environ.get("GOOGLE_CLIENT_ID")
+        client_secret = os.environ.get("GOOGLE_CLIENT_SECRET")
+        if not client_id or not client_secret:
             raise HTTPException(
                 status_code=503,
                 detail="Google OAuth is not configured on this server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.",
@@ -293,10 +335,10 @@ def create_app(session: Optional[VibeSession] = None):
         if not state or not expected_state or not secrets.compare_digest(state, expected_state):
             raise HTTPException(status_code=400, detail="Invalid OAuth state parameter")
         if not code:
-            raise HTTPException(status_code=400, detail="Missing authorization code")
+            raise HTTPException(status_code=400, detail="Missing authorization code from Google")
 
-        client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
-        client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+        client_id = os.environ.get("GOOGLE_CLIENT_ID")
+        client_secret = os.environ.get("GOOGLE_CLIENT_SECRET")
         if not client_id or not client_secret:
             raise HTTPException(status_code=503, detail="Google OAuth credentials not configured")
 
@@ -333,7 +375,8 @@ def create_app(session: Optional[VibeSession] = None):
         if not email:
             raise HTTPException(status_code=400, detail="Google account did not return an email address")
 
-        user = auth_store.register_or_login_oauth(email=email, provider="google")
+        display_name = userinfo.get("name") or ""
+        user = auth_store.register_or_login_oauth(email=email, provider="google", display_name=display_name)
         sess_token = auth_store.create_session(user.id)
         resp = RedirectResponse(url="/dashboard")
         resp.delete_cookie("brinelock_oauth_state")
@@ -380,7 +423,7 @@ def create_app(session: Optional[VibeSession] = None):
     @app.get("/api/policies")
     def get_policies(request: Request):
         user = resolve_user_from_req(request)
-        sess = user_sessions[user.id] if user and user.id in user_sessions else default_session
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
         return {
             "active_profile": sess.policy_studio.active_profile.to_dict(),
             "available_profiles": sess.policy_studio.list_profiles(),
@@ -389,23 +432,175 @@ def create_app(session: Optional[VibeSession] = None):
     @app.post("/api/policies/switch")
     def switch_policy_profile(payload: SwitchProfilePayload, request: Request):
         user = resolve_user_from_req(request)
-        sess = user_sessions[user.id] if user and user.id in user_sessions else default_session
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
         try:
             profile = sess.policy_studio.switch_profile(payload.profile_id)
             return {"status": "success", "active_profile": profile.to_dict()}
         except KeyError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
+    @app.post("/api/policies/create")
+    def create_policy_profile(payload: CreateProfilePayload, request: Request):
+        user = resolve_user_from_req(request)
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        try:
+            profile = sess.policy_studio.create_profile(
+                profile_id=payload.profile_id,
+                name=payload.name,
+                profile_type=payload.profile_type,
+                organization_name=payload.organization_name,
+                tagline=payload.tagline,
+                allowed_workspace=payload.allowed_workspace,
+                clone_from=payload.clone_from,
+            )
+            return {"status": "success", "active_profile": profile.to_dict()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.delete("/api/policies/{profile_id}")
+    def delete_policy_profile(profile_id: str, request: Request):
+        user = resolve_user_from_req(request)
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        try:
+            sess.policy_studio.delete_profile(profile_id)
+            return {"status": "deleted", "active_profile": sess.policy_studio.active_profile.to_dict()}
+        except (KeyError, ValueError) as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
     @app.post("/api/policies/update-rule")
     def update_policy_rule(payload: UpdateRulePayload, request: Request):
         user = resolve_user_from_req(request)
-        sess = user_sessions[user.id] if user and user.id in user_sessions else default_session
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
         try:
             mode_enum = EnforcementMode(payload.mode)
-            rule = sess.policy_studio.update_rule(payload.tool_name, mode_enum)
+            rule = sess.policy_studio.update_rule(
+                tool_name=payload.tool_name,
+                mode=mode_enum,
+                profile_id=payload.profile_id,
+                category=payload.category,
+                description=payload.description,
+                reasons=payload.reasons,
+                undo_window_seconds=payload.undo_window_seconds,
+            )
             return {"status": "success", "rule": rule.to_dict()}
         except ValueError:
             raise HTTPException(status_code=400, detail=f"Invalid mode '{payload.mode}'. Valid: {[m.value for m in EnforcementMode]}")
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
+    @app.delete("/api/policies/rule/{tool_name}")
+    def delete_policy_rule(tool_name: str, request: Request):
+        user = resolve_user_from_req(request)
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        try:
+            sess.policy_studio.delete_rule(tool_name)
+            return {"status": "deleted", "tool_name": tool_name}
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
+    # =========================================================================
+    # 3b. User / Organization Profile & Mobile OTP + Telegram/WhatsApp Alerts
+    # =========================================================================
+    @app.post("/api/profile/update")
+    def update_user_profile(payload: UpdateUserProfilePayload, request: Request):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required. Please sign in with Google.")
+        updated = auth_store.update_user_profile(
+            user_id=user.id,
+            display_name=payload.display_name,
+            organization_name=payload.organization_name,
+            telegram_chat_id=payload.telegram_chat_id,
+            preferred_channel=payload.preferred_channel,
+        )
+        return {"status": "success", "user": updated.to_dict() if updated else None}
+
+    @app.get("/api/notifications/status")
+    def notifications_status(request: Request):
+        user = resolve_user_from_req(request)
+        return {
+            "providers": mobile_notifier.provider_status(),
+            "user": user.to_dict() if user else None,
+        }
+
+    @app.post("/api/notifications/otp/send")
+    def send_mobile_otp(payload: SendOTPPayload, request: Request):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Sign in with Google before verifying your mobile number.")
+        try:
+            normalized_phone, code = otp_manager.create_otp(user.id, payload.phone_number)
+            mobile_notifier.send_otp(
+                phone_number=normalized_phone,
+                code=code,
+                channel=payload.channel,
+                telegram_chat_id=payload.telegram_chat_id or user.telegram_chat_id or None,
+            )
+            return {
+                "status": "sent",
+                "phone_number": normalized_phone,
+                "channel": payload.channel,
+                "expires_in_seconds": int(otp_manager.ttl_seconds),
+            }
+        except NotificationProviderNotConfiguredError as e:
+            raise HTTPException(status_code=503, detail=str(e))
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Failed to dispatch OTP: {str(e)}")
+
+    @app.post("/api/notifications/otp/verify")
+    def verify_mobile_otp(payload: VerifyOTPPayload, request: Request):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            normalized = otp_manager.verify_otp(user.id, payload.phone_number, payload.code)
+            updated = auth_store.mark_phone_verified(user.id, normalized)
+            return {"status": "verified", "phone_number": normalized, "user": updated.to_dict() if updated else None}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    @app.post("/api/notifications/test")
+    def send_test_notification(request: Request):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            res = mobile_notifier.send_approval_alert(
+                request_id="req_test_alert",
+                tool_name="test_connection",
+                arguments={"message": "BrineLock mobile alert test"},
+                preferred_channel=user.preferred_channel,
+                phone_number=user.phone_number,
+                phone_verified=user.phone_verified,
+                telegram_chat_id=user.telegram_chat_id,
+            )
+            return {"status": "sent", "channel": user.preferred_channel, "provider_response": res}
+        except NotificationProviderNotConfiguredError as e:
+            raise HTTPException(status_code=503, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Notification error: {str(e)}")
+
+    @app.post("/api/webhooks/telegram")
+    async def telegram_webhook(request: Request):
+        body = await request.json()
+        msg = body.get("message") or {}
+        text = (msg.get("text") or "").strip()
+        chat_id = str((msg.get("chat") or {}).get("id", ""))
+        parts = text.split()
+        if len(parts) == 2 and parts[0] in ("/approve", "/reject"):
+            action, req_id = parts[0], parts[1]
+            for uid, mgr in user_approval_mgrs.items():
+                if mgr.get_request(req_id):
+                    if action == "/approve":
+                        mgr.approve_request(req_id, operator_id=f"telegram:{chat_id}")
+                        return {"status": "approved", "request_id": req_id}
+                    else:
+                        mgr.reject_request(req_id, reason=f"Rejected via Telegram by {chat_id}")
+                        return {"status": "rejected", "request_id": req_id}
+            return {"status": "not_found", "request_id": req_id}
+        return {"status": "ignored"}
 
     # =========================================================================
     # 4. Status, Approvals & Provenance Feed
@@ -426,7 +621,6 @@ def create_app(session: Optional[VibeSession] = None):
         formatted_entries = []
         for e in entries:
             entry_d = e.to_dict()
-            # Map technical database status to human plain English
             status_text = "EXECUTED & SEALED" if e.status == "COMMITTED" else "REVERTED / RESTORED" if e.status == "COMPENSATED" else e.status
             entry_d["human_status"] = status_text
             entry_d["chain_of_custody_verified"] = True
@@ -449,53 +643,41 @@ def create_app(session: Optional[VibeSession] = None):
             sess = default_session
             app_mgr = ApprovalConsoleManager(authority=default_session.authority)
 
-        try:
-            token = app_mgr.approve_request(request_id)
-            req_item = app_mgr.get_request(request_id)
-            if req_item and req_item.tool_name in sess.gateway._tool_executors:
-                sess.run(req_item.tool_name, hitl_approval_token=token, **req_item.arguments)
-            return {"status": "approved", "hitl_approval_token": token}
-        except KeyError:
-            raise HTTPException(status_code=404, detail="Request not found")
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=str(e))
+        token = app_mgr.approve_request(request_id)
+        if not token:
+            raise HTTPException(status_code=404, detail="Approval request not found or expired")
+        return {"status": "approved", "hitl_approval_token": token}
 
     @app.post("/api/reject/{request_id}")
     def reject(request_id: str, request: Request):
         user = resolve_user_from_req(request)
         if user:
-            _, app_mgr = get_or_create_user_session(user.id)
-        else:
-            app_mgr = ApprovalConsoleManager(authority=default_session.authority)
-
-        try:
-            app_mgr.reject_request(request_id)
-            return {"status": "rejected"}
-        except KeyError:
-            raise HTTPException(status_code=404, detail="Request not found")
-
-    @app.post("/api/undo")
-    def undo(request: Request):
-        user = resolve_user_from_req(request)
-        if user:
-            sess, _ = get_or_create_user_session(user.id)
+            sess, app_mgr = get_or_create_user_session(user.id)
         else:
             sess = default_session
+            app_mgr = ApprovalConsoleManager(authority=default_session.authority)
 
+        ok = app_mgr.reject_request(request_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail="Approval request not found")
+        return {"status": "rejected"}
+
+    @app.post("/api/undo")
+    def undo_last_action(request: Request):
+        user = resolve_user_from_req(request)
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
         rolled_back = sess.undo(steps=1)
         return {
             "status": "rolled_back",
             "rolled_back_count": len(rolled_back),
             "rolled_back_ids": rolled_back,
+            "rolled_back": rolled_back,
         }
 
     @app.get("/api/held")
     def list_held(request: Request):
         user = resolve_user_from_req(request)
-        if user:
-            sess, _ = get_or_create_user_session(user.id)
-        else:
-            sess = default_session
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
         held_items = sess.list_held()
         return {
             "held_count": len(held_items),
@@ -505,26 +687,32 @@ def create_app(session: Optional[VibeSession] = None):
     @app.post("/api/cancel-held/{hold_id}")
     def cancel_held(hold_id: str, request: Request):
         user = resolve_user_from_req(request)
-        if user:
-            sess, _ = get_or_create_user_session(user.id)
-        else:
-            sess = default_session
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
         ok = sess.cancel_held(hold_id)
         if not ok:
             raise HTTPException(status_code=400, detail="Unable to cancel held action")
         return {"status": "canceled", "hold_id": hold_id}
 
     # =========================================================================
-    # 6. Agent Authority Manifest (Tells Agent its Exact Permissions & Boundaries)
+    # 5. Agent Manifest & Discovery Handshake
     # =========================================================================
     @app.get("/v1/agent/manifest")
     def get_agent_manifest(request: Request):
         user = resolve_user_from_req(request)
-        sess = user_sessions[user.id] if user and user.id in user_sessions else default_session
-        return sess.policy_studio.generate_agent_manifest()
+        sess = get_or_create_user_session(user.id)[0] if user else default_session
+
+        base_url = str(request.base_url).rstrip("/")
+        proto = request.headers.get("x-forwarded-proto")
+        if proto:
+            parts = base_url.split("://", 1)
+            if len(parts) == 2:
+                base_url = f"{proto}://{parts[1]}"
+
+        manifest = sess.policy_studio.generate_agent_manifest(gateway_url=base_url)
+        return manifest
 
     # =========================================================================
-    # 7. Remote Cloud Gateway API (For External Agents & Clients)
+    # 6. Remote Cloud Execution Gateway
     # =========================================================================
     @app.post("/v1/tools/execute")
     def remote_execute_tool(payload: RemoteExecutePayload, request: Request):
@@ -559,12 +747,29 @@ def create_app(session: Optional[VibeSession] = None):
                 state_diff=e.state_diff,
                 agent_id=payload.session_id,
             )
+            notification_dispatched = False
+            if user.phone_verified or user.telegram_chat_id:
+                try:
+                    mobile_notifier.send_approval_alert(
+                        request_id=req_item.request_id,
+                        tool_name=payload.tool_name,
+                        arguments=payload.arguments,
+                        preferred_channel=user.preferred_channel,
+                        phone_number=user.phone_number,
+                        phone_verified=user.phone_verified,
+                        telegram_chat_id=user.telegram_chat_id,
+                    )
+                    notification_dispatched = True
+                except Exception:
+                    notification_dispatched = False
+
             return {
                 "status": "halted_for_approval",
                 "request_id": req_item.request_id,
                 "tool_name": payload.tool_name,
                 "prompt": e.prompt,
                 "state_diff": e.state_diff,
+                "mobile_notified": notification_dispatched,
             }
         except (UnauthorizedToolError, CapabilityCaveatViolationError, SecretShieldViolationError) as e:
             return {
@@ -594,13 +799,13 @@ def create_app(session: Optional[VibeSession] = None):
     def health_check():
         return {
             "status": "healthy",
-            "version": "1.5.0",
+            "version": "1.6.0",
             "service": "brinelock-cloud-gateway",
             "timestamp": time.time(),
         }
 
     # =========================================================================
-    # 8. Checkout & MCP Config
+    # 7. Checkout & MCP Config
     # =========================================================================
     @app.post("/api/checkout/session")
     def create_checkout_session(payload: CheckoutPayload):

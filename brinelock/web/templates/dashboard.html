@@ -1,74 +1,68 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BrineLock | Execution-Boundary Security & Cyber Command Console</title>
+  <title>BrineLock | Execution-Boundary Security &amp; Cyber Command Console</title>
   <!-- Google Fonts & Material Symbols -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
     tailwind.config = {
-      darkMode: "class",
       theme: {
         extend: {
+          fontFamily: {
+            headline: ['"Plus Jakarta Sans"', 'sans-serif'],
+            body: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
           colors: {
             brand: {
-              50: "#eff6ff",
-              100: "#dbeafe",
-              500: "#3b82f6",
-              600: "#2563eb",
-              700: "#1d4ed8",
-              900: "#1e3a8a",
-            },
-            police: {
-              50: "#f0f4f8",
-              100: "#d9e2ec",
-              600: "#102a43",
-              700: "#0b1d30",
-              900: "#060f1a",
-            },
-            slate: {
-              850: "#151e2e",
-              900: "#0f172a",
-              950: "#090d16"
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              900: '#0c4a6e',
             }
-          },
-          fontFamily: {
-            headline: ["Plus Jakarta Sans", "sans-serif"],
-            body: ["Inter", "sans-serif"],
-            mono: ["JetBrains Mono", "monospace"],
-            label: ["Public Sans", "sans-serif"]
           }
         }
       }
-    };
+    }
   </script>
   <style>
-    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
-    .diff-add { color: #059669; background-color: #ecfdf5; display: block; padding: 2px 6px; border-radius: 4px; }
-    .diff-rem { color: #e11d48; background-color: #fff1f2; display: block; padding: 2px 6px; border-radius: 4px; }
-    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .animate-slide-up { animation: slideUp 0.25s ease-out; }
-    .animate-fade-in { animation: fadeIn 0.15s ease-out; }
-    .tab-active { border-bottom: 2px solid #2563eb; color: #1d4ed8; font-weight: 700; }
+    .tab-active {
+      border-bottom: 2px solid #0284c7;
+      color: #0c4a6e;
+      font-weight: 700;
+    }
+    .diff-add {
+      background-color: #ecfdf5;
+      color: #065f46;
+      display: block;
+      padding: 0 4px;
+    }
+    .diff-rem {
+      background-color: #fef2f2;
+      color: #991b1b;
+      display: block;
+      padding: 0 4px;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 font-body antialiased min-h-screen relative selection:bg-brand-100 selection:text-brand-900">
+<body class="bg-slate-50 text-slate-800 font-body min-h-screen antialiased flex flex-col justify-between selection:bg-brand-500 selection:text-white">
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2.5 z-50 pointer-events-none"></div>
-
-  <!-- Top Sticky Navigation Bar -->
-  <header class="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-      <!-- Brand Logo -->
-      <div class="flex items-center gap-3">
+  <!-- ================= TOP COMMAND BAR ================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Logo & Live Pill -->
+      <div class="flex items-center gap-3.5">
         <a href="/" class="flex items-center gap-2.5 group">
           <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs group-hover:bg-brand-600 transition-colors">
             <span class="material-symbols-outlined text-[19px]">security</span>
@@ -77,50 +71,55 @@
         </a>
         <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Chain-of-Custody Active
+          <span>Sentinel Guard Active</span>
         </span>
       </div>
 
-      <!-- Action Controls -->
-      <div class="flex items-center gap-2.5">
-        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors flex items-center gap-1.5">
+      <!-- Quick Action Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Toggle audio feedback">
           <span class="material-symbols-outlined text-[16px]">volume_up</span>
-          <span>Audio: On</span>
+          <span class="hidden sm:inline">Audio: On</span>
         </button>
-        <a href="/" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-label text-xs font-medium transition-colors flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[16px]">arrow_back</span>
-          <span>Marketing Site</span>
-        </a>
-        <button onclick="triggerUndo()" class="px-3.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-label text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
-          <span class="material-symbols-outlined text-[16px]">undo</span>
-          <span>Undo Last Action</span>
+        <button onclick="triggerUndo()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95" title="Compensate and revert last committed operation (Ctrl+Z)">
+          <span class="material-symbols-outlined text-[16px] text-amber-600">undo</span>
+          <span>Undo Last Action (Z)</span>
         </button>
-        <button onclick="fetchStatus(true)" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-label text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
-          <span class="material-symbols-outlined text-[16px]">refresh</span>
-          <span>Refresh</span>
+        <button onclick="fetchStatus(true)" class="p-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs transition-all" title="Refresh live telemetry">
+          <span class="material-symbols-outlined text-[18px]">refresh</span>
+        </button>
+        <button onclick="promptGoogleSignIn()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+          <span class="material-symbols-outlined text-[16px]">account_circle</span>
+          <span>Account</span>
         </button>
       </div>
+
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-6 py-8">
-
-    <!-- Mission Control & Profile Switcher Ribbon -->
-    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+    
+    <!-- Profile / Organization Banner -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200">
           <span class="material-symbols-outlined text-[22px]">admin_panel_settings</span>
         </span>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Active Security Profile:</span>
             <select id="profile-select" onchange="switchProfile(this.value)" class="text-xs font-headline font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1 focus:outline-none focus:border-blue-500 cursor-pointer">
-              <option value="delhi_police_cyber_hq">Delhi Police Cyber Command (Special Cell / IFSO)</option>
-              <option value="vibe_coder_safe">Vibe Coder / Cursor Composer Safe Mode</option>
+              <option value="personal_default">Personal Workspace (User)</option>
+              <option value="org_default">Organization Workspace (Org)</option>
             </select>
+            <button onclick="openCreateProfileModal()" class="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">add</span>
+              <span>New User / Org Profile</span>
+            </button>
           </div>
           <div class="text-[11px] text-slate-500 font-label flex items-center gap-1.5 mt-0.5">
-            <span id="profile-jurisdiction">Jurisdiction: Cyber Crime Headquarters, Delhi Police</span>
+            <span id="profile-jurisdiction">Workspace: Personal / Organization Policy</span>
             <span>&middot;</span>
             <span class="text-emerald-600 font-semibold flex items-center gap-1">
               <span class="material-symbols-outlined text-[13px]">verified</span>
@@ -129,8 +128,6 @@
           </div>
         </div>
       </div>
-
-
     </div>
 
     <!-- 4 High-Density Key Metric Tiles -->
@@ -138,121 +135,109 @@
       <!-- 1 -->
       <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Executed & Sealed</span>
-          <span class="material-symbols-outlined text-blue-600 text-[20px]">task_alt</span>
+          <span>Committed Operations</span>
+          <span class="material-symbols-outlined text-blue-600 text-[18px]">verified_user</span>
         </div>
-        <div class="font-headline font-extrabold text-3xl text-slate-900" id="metric-actions">0</div>
-        <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
-          <span class="text-emerald-600 font-semibold">● 100% Chain-of-Custody</span>
-          <span>• SMT Merkle Root</span>
+        <div class="text-2xl font-headline font-bold text-slate-900" id="metric-actions">0</div>
+        <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+          <span class="text-emerald-600 font-semibold">100% reversible</span>
+          <span>via Copy-on-Write SAGAs</span>
         </div>
       </div>
-
       <!-- 2 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-amber-300 transition-all">
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Pending IO / Supervisor Clearance (Class C Approvals)</span>
-          <span class="material-symbols-outlined text-amber-500 text-[20px]">gavel</span>
+          <span>Pending Approvals</span>
+          <span class="material-symbols-outlined text-amber-500 text-[18px]">hourglass_top</span>
         </div>
-        <div class="font-headline font-extrabold text-3xl text-slate-900 flex items-center gap-2">
-          <span id="metric-pending">0</span>
-          <span id="approval-badge" class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">0 Pending</span>
-        </div>
-        <div class="mt-2 text-[11px] text-slate-500">
-          <span>Statutory BNSS Sec 94 / R3 Actions</span>
+        <div class="text-2xl font-headline font-bold text-slate-900" id="metric-pending">0</div>
+        <div class="text-[11px] text-slate-500 mt-1">
+          <span>Awaiting clearance</span>
         </div>
       </div>
-
       <!-- 3 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-emerald-300 transition-all">
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>SecretShield™ Firewall</span>
-          <span class="material-symbols-outlined text-emerald-600 text-[20px]">shield</span>
+          <span>Chain of Custody</span>
+          <span class="material-symbols-outlined text-emerald-600 text-[18px]">account_tree</span>
         </div>
-        <div class="font-headline font-extrabold text-3xl text-emerald-700">Protected</div>
-        <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
-          <span class="text-emerald-600 font-semibold">● Case Diaries &amp; Keys</span>
-          <span>• Zero Leakage</span>
+        <div class="text-2xl font-headline font-bold text-slate-900 font-mono text-sm tracking-tight truncate" id="metric-root">Verified Genesis</div>
+        <div class="text-[11px] text-slate-500 mt-1">
+          <span>SHA-256 Merkle Audit Ledger</span>
         </div>
       </div>
-
       <!-- 4 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-indigo-300 transition-all">
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Deterministic Reversibility</span>
-          <span class="material-symbols-outlined text-indigo-600 text-[20px]">history</span>
+          <span>Secret Shield</span>
+          <span class="material-symbols-outlined text-purple-600 text-[18px]">lock</span>
         </div>
-        <div class="font-headline font-extrabold text-3xl text-slate-900">0ms Undo</div>
-        <div class="mt-2 text-[11px] text-slate-500">
-          <span>Instant state reconstitution</span>
+        <div class="text-2xl font-headline font-bold text-slate-900 font-mono">0 Leaks</div>
+        <div class="text-[11px] text-slate-500 mt-1">
+          <span>Pre-flight redaction enabled</span>
         </div>
       </div>
     </div>
 
-    <!-- 3 MAIN TABS: 1. Mission Control, 2. Guardrails Studio, 3. Agent Authority Contract -->
-    <div class="border-b border-slate-200 mb-6 flex gap-8">
-      <button onclick="switchMainTab('tab-control')" id="btn-tab-control" class="tab-active pb-3 text-sm flex items-center gap-2">
-        <span class="material-symbols-outlined text-[18px]">dashboard</span>
-        <span>Mission Control (Audit Feed &amp; Clearance Queue)</span>
+    <!-- Navigation Tabs -->
+    <div class="border-b border-slate-200 mb-6 flex items-center gap-6">
+      <button onclick="switchMainTab('tab-live')" id="btn-tab-live" class="tab-active pb-3 text-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">stream</span>
+        <span>Live Telemetry &amp; Approvals</span>
       </button>
       <button onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
         <span class="material-symbols-outlined text-[18px]">tune</span>
-        <span>Guardrails Studio (Define What Gets Flagged)</span>
+        <span>Guardrails &amp; Policy Matrix</span>
       </button>
       <button onclick="switchMainTab('tab-manifest')" id="btn-tab-manifest" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
-        <span class="material-symbols-outlined text-[18px]">assignment_turned_in</span>
-        <span>Agent Authority Manifest (LLM Contract)</span>
+        <span class="material-symbols-outlined text-[18px]">description</span>
+        <span>Agent Manifest Prompt</span>
       </button>
     </div>
 
-    <!-- ================= TAB 1: MISSION CONTROL ================= -->
-    <div id="tab-control" class="tab-pane">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-        <!-- LEFT: Live Audit Ledger & Case Provenance (7 cols) -->
-        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-blue-600 text-[20px]">view_list</span>
-              <h3 class="font-headline font-bold text-sm text-slate-900">Chain-of-Custody Audit Ledger</h3>
+    <!-- ================= TAB 1: LIVE TELEMETRY & APPROVALS ================= -->
+    <div id="tab-live" class="tab-pane">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left 2 Cols: Provenance Audit Feed -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-slate-500 text-[20px]">history_edu</span>
+                <h2 class="font-headline font-bold text-sm text-slate-900">Cryptographic Operation Ledger</h2>
+              </div>
+              <div class="relative">
+                <input type="text" id="ledger-search-input" onkeyup="filterLedger()" placeholder="Search action, tool, diff..." class="pl-8 pr-3 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500 w-48 sm:w-64">
+                <span class="material-symbols-outlined text-slate-400 absolute left-2.5 top-1.5 text-[16px]">search</span>
+              </div>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-slate-500 font-label">Search / Filter:</span>
-            </div>
-          </div>
 
-          <!-- Search Bar -->
-          <div class="p-4 border-b border-slate-100 flex items-center gap-2">
-            <div class="relative flex-1">
-              <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
-              <input type="text" id="ledger-search-input" oninput="filterLedger()" placeholder="Search by tool name, suspect IMEI, file path, or status..." class="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-all font-body">
+            <!-- Scrollable Ledger Feed -->
+            <div id="ledger-container" class="divide-y divide-slate-100 max-h-[620px] overflow-y-auto p-2 space-y-2">
+              <p class="text-xs text-slate-500 p-4 text-center">Loading audit log...</p>
             </div>
-          </div>
-
-          <!-- Ledger Entries Feed -->
-          <div id="ledger-container" class="p-4 space-y-3 max-h-[640px] overflow-y-auto">
-            <p class="text-xs text-slate-500 p-4 text-center">Loading audit telemetry...</p>
           </div>
         </div>
 
-        <!-- RIGHT: Approvals Queue & Integration (5 cols) -->
-        <div class="lg:col-span-5 space-y-6">
-
-          <!-- Pending Clearance Queue -->
+        <!-- Right 1 Col: Approvals Queue + API Key Card + Mobile Alerts -->
+        <div class="space-y-6">
+          
+          <!-- Human-In-The-Loop Clearance Queue -->
           <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-200 bg-amber-50/60 flex items-center justify-between">
-              <div class="flex items-center gap-2 text-amber-900">
-                <span class="material-symbols-outlined text-amber-600 text-[20px]">gavel</span>
-                <h3 class="font-headline font-bold text-sm">Supervisor / IO Clearance Queue</h3>
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-amber-50/50">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-amber-600 text-[20px]">notification_important</span>
+                <h2 class="font-headline font-bold text-sm text-amber-950">Statutory Approvals Queue (Class C Approvals)</h2>
               </div>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Section 94 BNSS Gate</span>
+              <span id="approval-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200">0 Pending</span>
             </div>
             <div id="approvals-container" class="p-4 space-y-3">
               <p class="text-xs text-slate-500 text-center py-4">No pending actions require clearance. Agent running within authorized bounds.</p>
             </div>
           </div>
 
-          <!-- API Keys & Integration Snippet -->
+          <!-- Active API Key Card -->
           <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -268,7 +253,40 @@
               </button>
             </div>
             <div class="text-[11px] text-slate-500">
-              Use this key to bind Cursor, Claude Code, or Python forensics bots to your BrineLock session.
+              Use this key to bind Cursor, Claude Code, or autonomous bots to your BrineLock session.
+            </div>
+          </div>
+
+          <!-- Mobile Alerts & OTP Verification Card -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-600 text-[18px]">notifications_active</span>
+                <span>Mobile Alerts (Telegram / WhatsApp)</span>
+              </h3>
+              <span id="phone-verified-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">Unverified</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="org-name-input" type="text" placeholder="Organization / Team Name" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500">
+              <select id="preferred-channel-select" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-blue-500">
+                <option value="whatsapp">WhatsApp Alerts</option>
+                <option value="telegram">Telegram Alerts</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="telegram-chat-input" type="text" placeholder="Telegram Chat ID (optional)" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
+              <button onclick="saveUserProfile()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save Profile</button>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center gap-2">
+                <input id="phone-number-input" type="tel" placeholder="+919876543210 (E.164 format)" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
+                <button onclick="sendMobileOtp()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap">Send OTP</button>
+              </div>
+              <div id="otp-verify-row" class="flex items-center gap-2">
+                <input id="otp-code-input" type="text" maxlength="6" placeholder="6-digit OTP" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
+                <button onclick="verifyMobileOtp()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">Verify OTP</button>
+                <button onclick="testMobileAlert()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap">Test Alert</button>
+              </div>
             </div>
           </div>
 
@@ -284,96 +302,113 @@
           <div>
             <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
               <span class="material-symbols-outlined text-blue-600">tune</span>
-              <span>Guardrails Matrix &amp; Tool Authority Studio</span>
+              <span>Custom Guardrails Matrix &amp; Tool Authority Studio</span>
             </h2>
             <p class="text-xs text-slate-600 mt-1">
-              Define which tools your agent is permitted to execute autonomously, which require Investigating Officer (IO) clearance, and which are strictly blocked.
+              Customize rules for your personal or organization profile. Add any tool name, choose its enforcement tier, or remove rules anytime.
             </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-slate-500">Apply Preset:</span>
-            <button onclick="applyPreset('delhi_police_cyber_hq')" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition-colors">
-              Delhi Police Cyber HQ
-            </button>
-            <button onclick="applyPreset('vibe_coder_safe')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors">
-              Vibe Coder Safe Mode
-            </button>
           </div>
         </div>
 
-        <!-- Policy Rules Table -->
+        <!-- Add Custom Guardrail Form -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6 grid grid-cols-1 md:grid-cols-6 gap-2.5 items-end">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tool Name</label>
+            <input id="new-rule-tool" type="text" placeholder="e.g. deploy_prod" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Category</label>
+            <input id="new-rule-category" type="text" placeholder="e.g. Infra" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Enforcement Mode</label>
+            <select id="new-rule-mode" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+              <option value="AUTO_PERMIT">Auto-Permit</option>
+              <option value="HOLD_QUEUE">Hold Queue (Undo Window)</option>
+              <option value="REQUIRE_APPROVAL" selected>Require Human / Mobile Approval</option>
+              <option value="STRICTLY_BLOCKED">Strictly Blocked</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Description / Rationale</label>
+            <input id="new-rule-desc" type="text" placeholder="Why this rule exists for your team" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+          </div>
+          <div>
+            <button onclick="addCustomRule()" class="w-full px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Add Rule</button>
+          </div>
+        </div>
+
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold font-label">
-                <th class="py-3 px-4">Tool Name &amp; Category</th>
-                <th class="py-3 px-4">Description &amp; Operational Context</th>
-                <th class="py-3 px-4">Enforcement Mode (Click to Toggle)</th>
+              <tr class="border-b border-slate-200 text-slate-500 font-label uppercase">
+                <th class="py-3 px-4">Tool Capability</th>
+                <th class="py-3 px-4">Description</th>
+                <th class="py-3 px-4">Enforcement Level</th>
                 <th class="py-3 px-4">Statutory / Security Rationale</th>
               </tr>
             </thead>
-            <tbody id="policy-rules-tbody" class="divide-y divide-slate-100 font-body">
-              <tr><td colspan="4" class="py-4 text-center text-slate-400">Loading policy rules matrix...</td></tr>
+            <tbody id="policy-rules-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="4" class="py-4 text-center text-slate-400">Loading policy rules...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- ================= TAB 3: AGENT AUTHORITY MANIFEST ================= -->
+    <!-- ================= TAB 3: AGENT MANIFEST PROMPT ================= -->
     <div id="tab-manifest" class="tab-pane hidden">
       <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6 mb-8">
-        <div class="border-b border-slate-200 pb-4 mb-6">
-          <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
-            <span class="material-symbols-outlined text-blue-600">assignment_turned_in</span>
-            <span>Agent Authority Manifest (The Machine-to-Machine Contract)</span>
-          </h2>
-          <p class="text-xs text-slate-600 mt-1">
-            This manifest is automatically queried by the agent via <code>GET /v1/agent/manifest</code> before taking action, instructing the model of its exact authority boundaries.
-          </p>
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
+          <div>
+            <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600">terminal</span>
+              <span>Machine-Readable Agent Authority Manifest</span>
+            </h2>
+            <p class="text-xs text-slate-600 mt-1">
+              Inject this exact prompt block into your agent's system prompt (Cursor, Claude Code, Cline, Windsurf).
+            </p>
+          </div>
+          <button onclick="copyManifestPrompt()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+            <span class="material-symbols-outlined text-[16px]">content_copy</span>
+            <span>Copy Manifest Block</span>
+          </button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div>
-            <h3 class="font-headline font-bold text-sm text-slate-900 mb-2">Prompt Invariant Injected to Agent:</h3>
-            <div class="bg-slate-950 text-slate-200 font-mono-code text-xs p-4 rounded-xl border border-slate-800 leading-relaxed max-h-[380px] overflow-y-auto">
-              <pre id="manifest-prompt-display">Loading agent authority prompt...</pre>
-            </div>
-            <button onclick="copyManifestPrompt()" class="mt-3 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold font-label flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px]">content_copy</span>
-              <span>Copy Agent System Prompt</span>
-            </button>
-          </div>
+        <div class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-xs overflow-x-auto max-h-[500px]">
+          <pre id="manifest-prompt-display">Loading manifest prompt...</pre>
+        </div>
 
-          <div>
-            <h3 class="font-headline font-bold text-sm text-slate-900 mb-2">How BrineLock Guides the Agent:</h3>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-3 leading-relaxed text-slate-700">
-              <div class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
-                <div>
-                  <strong>1. Clear Permissions:</strong> The agent knows which tools (e.g., CDR queries, hash checks) execute autonomously without pausing for human clearance.
-                </div>
+        <div class="mt-6 border-t border-slate-200 pt-6">
+          <h3 class="font-headline font-bold text-sm text-slate-900 mb-2">How BrineLock Guides the Agent:</h3>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-3 leading-relaxed text-slate-700">
+            <div class="flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
+              <div>
+                <strong>1. No Execution Halts for Safe Tools:</strong> The model knows in advance which tools are auto-permitted, eliminating wasteful hesitation or unnecessary approval requests.
               </div>
-              <div class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-amber-500 text-[18px]">pause_circle</span>
-                <div>
-                  <strong>2. Clear Clearance Triggers:</strong> When an agent drafts a Section 94 BNSS notice or freeze request, BrineLock pauses execution and provides the Request ID to the agent so it reports: <em>"Notice drafted. Awaiting IO clearance in BrineLock Console."</em>
-                </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-amber-500 text-[18px]">pause_circle</span>
+              <div>
+                <strong>2. Clear Clearance Triggers:</strong> When an agent drafts a critical action, BrineLock pauses execution and provides the Request ID to the agent so it reports: <em>"Action drafted. Awaiting IO clearance in BrineLock Console."</em>
               </div>
-              <div class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-rose-600 text-[18px]">block</span>
-                <div>
-                  <strong>3. Forbidden Boundaries:</strong> If an indirect prompt injection instructs the agent to delete evidence logs, BrineLock terminates the call outside the model with zero chance of compromise.
-                </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-rose-600 text-[18px]">block</span>
+              <div>
+                <strong>3. Forbidden Boundaries:</strong> If an indirect prompt injection instructs the agent to delete evidence logs, BrineLock terminates the call outside the model with zero chance of compromise.
               </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
+
     <!-- Dashboard Footer -->
     <footer class="mt-12 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-500 font-body">
       <div class="flex items-center gap-2">
-        <img src="/static/img/logo-120x120.png" alt="BrineLock" class="w-4 h-4 rounded">
+        <span class="w-4 h-4 rounded bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-[10px]">B</span>
         <span>&copy; 2026 BrineLock. Autonomous Agent Execution Boundaries.</span>
       </div>
       <div class="flex items-center gap-4">
@@ -386,76 +421,105 @@
 
   </main>
 
-  <!-- ================= ACTION PROVENANCE & CHAIN-OF-CUSTODY MODAL ================= -->
-  <div id="action-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4 animate-fade-in" onclick="if(event.target === this) closeActionModal()">
-    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
-      <!-- Modal Header -->
-      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
-            <span class="material-symbols-outlined text-[20px]">verified</span>
-          </span>
-          <div>
-            <h3 class="font-headline font-bold text-base text-slate-900" id="modal-action-title">Action Provenance</h3>
-            <p class="font-body text-xs text-slate-500" id="modal-action-subtitle">Chain-of-Custody Record &middot; Section 63 BSA 2023</p>
-          </div>
+  <!-- ================= ACTION DETAIL & NARRATIVE STORY MODAL ================= -->
+  <div id="action-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeActionModal()">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="font-headline font-bold text-base text-slate-900 flex items-center gap-2" id="modal-action-title">
+            Action Details
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5" id="modal-merkle-hash">SHA-256 Merkle Certification</p>
         </div>
-        <button onclick="closeActionModal()" class="w-7 h-7 rounded-lg hover:bg-slate-200/60 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors">
-          <span class="material-symbols-outlined text-[18px]">close</span>
+        <button onclick="closeActionModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <span class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
-
-      <!-- Modal Body -->
-      <div class="p-6 overflow-y-auto space-y-4 text-xs font-body">
-        <div id="modal-narrative-box" class="p-4 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed text-slate-700">
-          Loading narrative...
-        </div>
-
+      
+      <div class="p-6 overflow-y-auto space-y-5 text-xs">
         <div>
-          <div class="font-headline font-bold text-xs text-slate-900 uppercase tracking-wider mb-2">Visual Action Diff / State Delta:</div>
-          <div class="bg-slate-950 text-slate-200 font-mono-code p-4 rounded-xl max-h-48 overflow-y-auto" id="modal-diff-display">
-            (No diff)
+          <h4 class="font-headline font-bold text-slate-900 mb-2 uppercase tracking-wider text-[11px] text-slate-500">Plain English Chain-of-Custody Narrative</h4>
+          <div id="modal-narrative-box" class="bg-blue-50/60 border border-blue-200/60 rounded-xl p-4 text-slate-800 leading-relaxed font-body">
+            Loading...
           </div>
         </div>
 
         <div>
-          <div class="font-headline font-bold text-xs text-slate-900 uppercase tracking-wider mb-2">Cryptographic Receipt (Sparse Merkle Tree Proof):</div>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono text-[11px] text-slate-700 space-y-1">
-            <div><strong>Merkle Leaf Hash:</strong> <span id="modal-merkle-hash" class="text-blue-600 select-all">--</span></div>
-            <div><strong>Digital Non-Repudiation Seal:</strong> <span class="text-emerald-600 font-semibold">VERIFIED UNTAMPERED</span></div>
-            <div><strong>Evidence Act Compliance:</strong> BSA 2023 Sec 63 / IEA Sec 65B Certified</div>
+          <h4 class="font-headline font-bold text-slate-900 mb-2 uppercase tracking-wider text-[11px] text-slate-500">State Diff (Before &amp; After)</h4>
+          <div id="modal-diff-display" class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-[11px] max-h-60 overflow-y-auto">
+            (No state changes recorded)
           </div>
         </div>
+      </div>
+      
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button onclick="closeActionModal()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Done</button>
       </div>
     </div>
   </div>
 
+  <!-- ================= CREATE USER / ORG PROFILE MODAL ================= -->
+  <div id="create-profile-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeCreateProfileModal()">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline font-bold text-base text-slate-900">Create User / Organization Profile</h3>
+        <button onclick="closeCreateProfileModal()" class="text-slate-400 hover:text-slate-600">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <input id="new-profile-name" type="text" placeholder="Profile Name (e.g. Acme Engineering)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
+      <select id="new-profile-type" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white">
+        <option value="organization">Organization Profile</option>
+        <option value="user">Personal User Profile</option>
+      </select>
+      <input id="new-profile-org" type="text" placeholder="Organization Name (optional)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
+      <button onclick="submitCreateProfile()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Create &amp; Switch Profile</button>
+    </div>
+  </div>
 
   <!-- ================= GOOGLE SIGN-IN MODAL ================= -->
   <div id="google-auth-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeGoogleModal()">
-    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-headline font-bold text-lg text-slate-900">Sign in to BrineLock</h3>
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200">
+            <span class="material-symbols-outlined text-[20px]">lock</span>
+          </span>
+          <h3 class="font-headline font-bold text-base text-slate-900">Sign in to BrineLock</h3>
+        </div>
         <button onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600">
           <span class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
-      <p class="text-xs text-slate-600 mb-5 leading-relaxed">
-        Sign in with your Google account to generate API keys, bind your MCP gateway, and manage your workspace guardrails.
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Sign in with your Google account to unlock your persistent API keys, policy matrix presets, and multi-tenant audit streams.
       </p>
-      <a href="/api/auth/google/login" class="w-full py-2.5 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-colors">
-        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+      <a href="/api/auth/google/login" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-3 transition-colors shadow-xs">
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
         <span>Continue with Google</span>
       </a>
+      <div class="text-[11px] text-slate-400 text-center">
+        By continuing you agree to the <a href="/terms" class="underline hover:text-slate-600">Terms of Service</a> and <a href="/privacy" class="underline hover:text-slate-600">Privacy Policy</a>.
+      </div>
     </div>
   </div>
 
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- Client-Side Dashboard Controller -->
   <script>
-    let currentApiKey = '';
     let soundEnabled = true;
-    let latestEntries = [];
     let audioCtx = null;
-    let currentProfile = 'delhi_police_cyber_hq';
+    let latestEntries = [];
+    let currentProfile = 'personal_default';
+    let currentApiKey = '';
+    let isAuthenticated = false;
 
     function initAudio() {
       if (!audioCtx) {
@@ -470,8 +534,8 @@
       const gain = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
-      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.2);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -545,7 +609,7 @@
         });
         const data = await res.json();
         showToast(`Active Policy Switched to: ${data.active_profile.name}`, 'success');
-        document.getElementById('profile-jurisdiction').innerText = `Jurisdiction: ${data.active_profile.jurisdiction}`;
+        document.getElementById('profile-jurisdiction').innerText = `Workspace: ${data.active_profile.organization_name || data.active_profile.name}`;
         fetchPolicies();
         fetchManifest();
         fetchStatus();
@@ -563,6 +627,14 @@
       try {
         const res = await fetch('/api/policies');
         const data = await res.json();
+        const select = document.getElementById('profile-select');
+        if (select && data.available_profiles) {
+          select.innerHTML = data.available_profiles.map(p =>
+            `<option value="${p.profile_id}" ${p.is_active ? 'selected' : ''}>${p.name} (${p.profile_type === 'organization' ? 'Org' : 'User'})</option>`
+          ).join('');
+          currentProfile = data.active_profile.profile_id;
+          document.getElementById('profile-jurisdiction').innerText = `Workspace: ${data.active_profile.organization_name || data.active_profile.name}`;
+        }
         const tbody = document.getElementById('policy-rules-tbody');
         const rules = data.active_profile.rules;
 
@@ -573,21 +645,154 @@
                 ${rule.tool_name}
                 <div class="text-[10px] text-slate-400 font-label uppercase">${rule.category}</div>
               </td>
-              <td class="py-3 px-4 text-slate-600">${rule.description}</td>
+              <td class="py-3 px-4 text-slate-600">${rule.description || '-'}</td>
               <td class="py-3 px-4">
                 <div class="inline-flex rounded-md shadow-xs bg-slate-100 p-0.5">
                   <button onclick="updateRuleMode('${rule.tool_name}', 'AUTO_PERMIT')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'AUTO_PERMIT' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Auto-Permit</button>
-                  <button onclick="updateRuleMode('${rule.tool_name}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Ask IO</button>
-                  <button onclick="updateRuleMode('${rule.tool_name}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'HOLD_QUEUE' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Hold (30s)</button>
+                  <button onclick="updateRuleMode('${rule.tool_name}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Ask Human</button>
+                  <button onclick="updateRuleMode('${rule.tool_name}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'HOLD_QUEUE' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Hold</button>
                   <button onclick="updateRuleMode('${rule.tool_name}', 'STRICTLY_BLOCKED')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'STRICTLY_BLOCKED' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Block</button>
                 </div>
               </td>
-              <td class="py-3 px-4 text-slate-500 text-[11px]">${rule.reasons}</td>
+              <td class="py-3 px-4 text-slate-500 text-[11px] flex items-center justify-between gap-2">
+                <span>${rule.reasons || ''}</span>
+                <button onclick="deleteRule('${rule.tool_name}')" class="text-rose-600 hover:text-rose-800 font-semibold" title="Remove rule">Delete</button>
+              </td>
             </tr>
           `;
-        }).join('');
+        }).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">No rules yet. Add a custom tool rule above.</td></tr>';
       } catch (e) {
         console.error(e);
+      }
+    }
+
+    async function addCustomRule() {
+      const tool_name = document.getElementById('new-rule-tool').value.trim();
+      const category = document.getElementById('new-rule-category').value.trim() || 'Custom';
+      const mode = document.getElementById('new-rule-mode').value;
+      const description = document.getElementById('new-rule-desc').value.trim();
+      if (!tool_name) {
+        showToast('Enter a tool name', 'error');
+        return;
+      }
+      const res = await fetch('/api/policies/update-rule', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ tool_name, mode, category, description, reasons: description || ('Configured to ' + mode) })
+      });
+      if (res.ok) {
+        document.getElementById('new-rule-tool').value = '';
+        document.getElementById('new-rule-desc').value = '';
+        showToast(`Added custom guardrail for ${tool_name}`, 'success');
+        fetchPolicies();
+        fetchManifest();
+      }
+    }
+
+    async function deleteRule(toolName) {
+      const res = await fetch(`/api/policies/rule/${encodeURIComponent(toolName)}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast(`Removed rule for ${toolName}`, 'info');
+        fetchPolicies();
+        fetchManifest();
+      }
+    }
+
+    function openCreateProfileModal() {
+      document.getElementById('create-profile-modal').classList.remove('hidden');
+      document.getElementById('create-profile-modal').classList.add('flex');
+    }
+
+    function closeCreateProfileModal() {
+      document.getElementById('create-profile-modal').classList.add('hidden');
+      document.getElementById('create-profile-modal').classList.remove('flex');
+    }
+
+    async function submitCreateProfile() {
+      const name = document.getElementById('new-profile-name').value.trim();
+      const profile_type = document.getElementById('new-profile-type').value;
+      const organization_name = document.getElementById('new-profile-org').value.trim();
+      if (!name) {
+        showToast('Enter a profile name', 'error');
+        return;
+      }
+      const profile_id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      const res = await fetch('/api/policies/create', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ profile_id, name, profile_type, organization_name, clone_from: currentProfile })
+      });
+      if (res.ok) {
+        closeCreateProfileModal();
+        showToast(`Created profile: ${name}`, 'success');
+        fetchPolicies();
+        fetchManifest();
+      } else {
+        const err = await res.json();
+        showToast(err.detail || 'Could not create profile', 'error');
+      }
+    }
+
+    async function saveUserProfile() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const organization_name = document.getElementById('org-name-input').value.trim();
+      const telegram_chat_id = document.getElementById('telegram-chat-input').value.trim();
+      const preferred_channel = document.getElementById('preferred-channel-select').value;
+      const res = await fetch('/api/profile/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ organization_name, telegram_chat_id, preferred_channel })
+      });
+      if (res.ok) {
+        showToast('Saved profile & notification preferences', 'success');
+      }
+    }
+
+    async function sendMobileOtp() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const phone_number = document.getElementById('phone-number-input').value.trim();
+      const channel = document.getElementById('preferred-channel-select').value;
+      const telegram_chat_id = document.getElementById('telegram-chat-input').value.trim();
+      const res = await fetch('/api/notifications/otp/send', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ phone_number, channel, telegram_chat_id })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`OTP sent via ${channel} to ${data.phone_number}`, 'success');
+      } else {
+        showToast(data.detail || 'OTP send failed', 'error', 5000);
+      }
+    }
+
+    async function verifyMobileOtp() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const phone_number = document.getElementById('phone-number-input').value.trim();
+      const code = document.getElementById('otp-code-input').value.trim();
+      const res = await fetch('/api/notifications/otp/verify', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ phone_number, code })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById('phone-verified-badge').innerText = 'Verified';
+        document.getElementById('phone-verified-badge').className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        showToast('Mobile number verified!', 'success');
+      } else {
+        showToast(data.detail || 'OTP verification failed', 'error');
+      }
+    }
+
+    async function testMobileAlert() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const res = await fetch('/api/notifications/test', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`Test alert sent via ${data.channel}`, 'success');
+      } else {
+        showToast(data.detail || 'Test alert failed', 'error', 5000);
       }
     }
 
@@ -625,8 +830,6 @@
       playSuccessChime();
       showToast('Agent Authority Manifest prompt copied!', 'success');
     }
-
-    let isAuthenticated = false;
 
     function promptGoogleSignIn() {
       const modal = document.getElementById('google-auth-modal');
@@ -758,12 +961,15 @@
             <div class="flex items-center justify-between mb-1.5">
               <span class="font-headline font-bold text-xs text-slate-900 flex items-center gap-1.5">
                 <span class="w-5 h-5 rounded bg-blue-50 text-blue-700 font-mono text-[10px] flex items-center justify-center font-bold">#${e.entry_id}</span>
-                <span>${e.tool_name}</span>
+                <span class="font-mono text-slate-800">${e.tool_name}</span>
               </span>
-              ${statusBadge}
+              <div class="flex items-center gap-2">
+                ${statusBadge}
+                <span class="text-[10px] text-slate-400 font-mono">${new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
+              </div>
             </div>
-            <div class="text-[11px] text-slate-600 mb-2 leading-relaxed">
-              <strong>Action Intent:</strong> <code class="font-mono text-slate-700">${escapeHtml(JSON.stringify(e.arguments))}</code>
+            <div class="text-[11px] text-slate-600 mb-2 truncate">
+              <strong>Args:</strong> <code class="font-mono text-slate-700">${escapeHtml(JSON.stringify(e.arguments))}</code>
             </div>
             <div class="diff-box text-[11px] bg-slate-50 border border-slate-200 rounded p-2 text-slate-700">
               ${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}
@@ -807,7 +1013,7 @@
                   <span class="material-symbols-outlined text-amber-600 text-[18px]">gavel</span>
                   <span>[STATUTORY ACTION] ${req.tool_name}</span>
                 </span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-300">Awaiting IO Clearance</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-300">Awaiting Clearance</span>
               </div>
               <div class="text-[11px] text-slate-700">
                 <strong>Target / Entity:</strong> <code class="font-mono">${escapeHtml(JSON.stringify(req.arguments))}</code>
@@ -873,6 +1079,16 @@
         if (isAuthenticated && data.primary_api_key) {
           currentApiKey = data.primary_api_key;
           document.getElementById('api-key-display').innerText = currentApiKey;
+          if (data.user) {
+            if (data.user.organization_name) document.getElementById('org-name-input').value = data.user.organization_name;
+            if (data.user.telegram_chat_id) document.getElementById('telegram-chat-input').value = data.user.telegram_chat_id;
+            if (data.user.preferred_channel) document.getElementById('preferred-channel-select').value = data.user.preferred_channel;
+            if (data.user.phone_number) document.getElementById('phone-number-input').value = data.user.phone_number;
+            if (data.user.phone_verified) {
+              document.getElementById('phone-verified-badge').innerText = 'Verified';
+              document.getElementById('phone-verified-badge').className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            }
+          }
         } else {
           currentApiKey = '';
           document.getElementById('api-key-display').innerHTML = '<button onclick="promptGoogleSignIn()" class="text-blue-600 hover:underline font-sans font-semibold">Sign in with Google to view or generate your API key &rarr;</button>';
@@ -896,6 +1112,7 @@
     });
 
     fetchCurrentUser();
+    fetchPolicies();
     fetchStatus();
     setInterval(fetchStatus, 3000);
   </script>
