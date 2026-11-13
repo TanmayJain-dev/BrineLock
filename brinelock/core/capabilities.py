@@ -106,10 +106,10 @@ class Caveat:
         if ctype == "path_prefix":
             if not isinstance(arg_val, str):
                 return False, f"Parameter '{param_name}' must be a string path"
-            target_norm = os.path.normpath(arg_val)
-            prefix_norm = os.path.normpath(constraint)
-            # Prevent directory traversal attacks
-            if not (target_norm == prefix_norm or target_norm.startswith(prefix_norm + os.sep) or target_norm.startswith(prefix_norm)):
+            target_norm = os.path.abspath(arg_val)
+            prefix_norm = os.path.abspath(constraint)
+            # Prevent directory traversal attacks and partial folder name matches
+            if not (target_norm == prefix_norm or target_norm.startswith(prefix_norm + os.sep)):
                 return False, f"Path '{target_norm}' is outside permitted prefix '{prefix_norm}'"
             return True, ""
 

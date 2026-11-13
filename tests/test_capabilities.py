@@ -43,6 +43,16 @@ class TestCapabilities(unittest.TestCase):
         )
         self.assertTrue(valid)
 
+    def test_path_prefix_rejects_sibling_folder_spoofing(self):
+        # /tmp/agent_workspace_secrets must not match /tmp/agent_workspace
+        with self.assertRaises(CapabilityCaveatViolationError):
+            self.authority.verify_token(
+                token=self.root_token,
+                tool_name="read_file",
+                arguments={"path": "/tmp/agent_workspace_secrets/keys.txt"},
+                invocation_count=1,
+            )
+
     def test_unauthorized_tool_blocked(self):
         with self.assertRaises(UnauthorizedToolError) as ctx:
             self.authority.verify_token(
