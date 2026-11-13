@@ -57,6 +57,16 @@ class TestCowFilesystem(unittest.TestCase):
         self.assertFalse(diff.has_changes)
         self.assertFalse(os.path.exists(os.path.join(self.lower_dir, "malicious.sh")))
 
+    def test_path_traversal_prevention(self):
+        with self.assertRaises(PermissionError):
+            self.cow.read_file("../../etc/passwd")
+
+        with self.assertRaises(PermissionError):
+            self.cow.write_file("../outside.txt", "evil")
+
+        with self.assertRaises(PermissionError):
+            self.cow.delete_file("../outside.txt")
+
 
 if __name__ == "__main__":
     unittest.main()
