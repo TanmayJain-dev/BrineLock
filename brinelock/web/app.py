@@ -513,6 +513,11 @@ def create_app(session: Optional[VibeSession] = None):
             telegram_chat_id=payload.telegram_chat_id,
             preferred_channel=payload.preferred_channel,
         )
+        if updated and updated.organization_name:
+            sess, _ = get_or_create_user_session(user.id)
+            if "org_default" in sess.policy_studio._profiles:
+                sess.policy_studio._profiles["org_default"].organization_name = updated.organization_name
+                sess.policy_studio._profiles["org_default"].name = f"{updated.organization_name} Workspace"
         return {"status": "success", "user": updated.to_dict() if updated else None}
 
     @app.get("/api/notifications/status")
@@ -582,24 +587,124 @@ def create_app(session: Optional[VibeSession] = None):
         except Exception as e:
             raise HTTPException(status_code=502, detail=f"Notification error: {str(e)}")
 
+    @app.get("/api/notifications/telegram/link")
+    def get_telegram_link(request: Request):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Sign in with Google first to link Telegram.")
+        token = mobile_notifier.generate_telegram_link_token(user.id)
+        bot_username = os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
+        deep_link = f"https://t.me/{bot_username}?start=link_{token}" if bot_username else None
+        return {
+            "link_token": token,
+            "bot_username": bot_username or None,
+            "deep_link": deep_link,
+            "manual_command": f"/start link_{token}",
+        }
+
+    def _process_mobile_decision(action: str, req_id: str, actor: str) -> Optional[str]:
+        for mgr in user_approval_mgrs.values():
+            if mgr.get_request(req_id):
+                if action == "approve":
+                    mgr.approve_request(req_id, operator_id=actor)
+                    return "approved"
+                elif action == "reject":
+                    mgr.reject_request(req_id, reason=f"Rejected via {actor}")
+                    return "rejected"
+        return None
+
     @app.post("/api/webhooks/telegram")
     async def telegram_webhook(request: Request):
         body = await request.json()
+
+        cb = body.get("callback_query")
+        if cb:
+            cb_id = cb.get("id", "")
+            data_str = cb.get("data", "")
+            msg_obj = cb.get("message") or {}
+            chat_id = str((msg_obj.get("chat") or {}).get("id", ""))
+            message_id = msg_obj.get("message_id")
+            if ":" in data_str:
+                action, req_id = data_str.split(":", 1)
+                outcome = _process_mobile_decision(action, req_id, f"telegram:{chat_id}")
+                try:
+                    if outcome == "approved":
+                        mobile_notifier.answer_telegram_callback(cb_id, f"Approved {req_id}")
+                        if chat_id and message_id:
+                            mobile_notifier.edit_telegram_message(chat_id, message_id, f"✅ *Approved* `{req_id}` via Telegram.")
+                    elif outcome == "rejected":
+                        mobile_notifier.answer_telegram_callback(cb_id, f"Rejected {req_id}")
+                        if chat_id and message_id:
+                            mobile_notifier.edit_telegram_message(chat_id, message_id, f"❌ *Rejected* `{req_id}` via Telegram.")
+                    else:
+                        mobile_notifier.answer_telegram_callback(cb_id, "Request not found or already resolved")
+                except Exception:
+                    pass
+                return {"status": outcome or "not_found", "request_id": req_id}
+            return {"status": "ignored"}
+
         msg = body.get("message") or {}
         text = (msg.get("text") or "").strip()
         chat_id = str((msg.get("chat") or {}).get("id", ""))
         parts = text.split()
+
+        if len(parts) == 2 and parts[0] == "/start" and parts[1].startswith("link_"):
+            link_tok = parts[1][len("link_"):]
+            uid = mobile_notifier.consume_telegram_link_token(link_tok)
+            if uid and chat_id:
+                auth_store.update_user_profile(uid, telegram_chat_id=chat_id, preferred_channel="telegram")
+                try:
+                    mobile_notifier.send_telegram_message(
+                        chat_id,
+                        "✅ *BrineLock Telegram Linked!* You will now receive 1-tap approval alerts here.",
+                    )
+                except Exception:
+                    pass
+                return {"status": "linked", "user_id": uid, "chat_id": chat_id}
+            return {"status": "invalid_or_expired_link"}
+
         if len(parts) == 2 and parts[0] in ("/approve", "/reject"):
-            action, req_id = parts[0], parts[1]
-            for uid, mgr in user_approval_mgrs.items():
-                if mgr.get_request(req_id):
-                    if action == "/approve":
-                        mgr.approve_request(req_id, operator_id=f"telegram:{chat_id}")
-                        return {"status": "approved", "request_id": req_id}
-                    else:
-                        mgr.reject_request(req_id, reason=f"Rejected via Telegram by {chat_id}")
-                        return {"status": "rejected", "request_id": req_id}
-            return {"status": "not_found", "request_id": req_id}
+            action = "approve" if parts[0] == "/approve" else "reject"
+            req_id = parts[1]
+            outcome = _process_mobile_decision(action, req_id, f"telegram:{chat_id}")
+            return {"status": outcome or "not_found", "request_id": req_id}
+
+        return {"status": "ignored"}
+
+    @app.get("/api/webhooks/whatsapp")
+    def whatsapp_webhook_verify(request: Request):
+        mode = request.query_params.get("hub.mode")
+        token = request.query_params.get("hub.verify_token")
+        challenge = request.query_params.get("hub.challenge", "")
+        expected = os.environ.get("WHATSAPP_VERIFY_TOKEN", "").strip()
+        if mode == "subscribe" and expected and token == expected:
+            return Response(content=challenge, media_type="text/plain")
+        raise HTTPException(status_code=403, detail="Webhook verification failed")
+
+    @app.post("/api/webhooks/whatsapp")
+    async def whatsapp_webhook(request: Request):
+        ctype = request.headers.get("content-type", "")
+        sender = ""
+        text = ""
+        if "application/json" in ctype:
+            body = await request.json()
+            for entry in body.get("entry", []):
+                for change in entry.get("changes", []):
+                    val = change.get("value") or {}
+                    for m in val.get("messages", []):
+                        sender = m.get("from", "")
+                        text = ((m.get("text") or {}).get("body") or "").strip()
+        else:
+            form = await request.form()
+            sender = str(form.get("From", ""))
+            text = str(form.get("Body", "")).strip()
+
+        parts = text.lower().split()
+        if len(parts) == 2 and parts[0] in ("approve", "/approve", "reject", "/reject"):
+            action = "approve" if "approve" in parts[0] else "reject"
+            req_id = text.split()[1]
+            outcome = _process_mobile_decision(action, req_id, f"whatsapp:{sender}")
+            return {"status": outcome or "not_found", "request_id": req_id}
         return {"status": "ignored"}
 
     # =========================================================================

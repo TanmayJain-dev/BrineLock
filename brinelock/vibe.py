@@ -1,8 +1,8 @@
 """
-Agent-Sentinel: Vibe Coder & Cyber Command Zero-Config API (v1.4 Standard)
+BrineLock: Execution-Boundary Security & Zero-Config Session API
 
 Ultra-simple, developer-friendly interface designed for rapid prototyping with LLMs
-and mission-critical digital evidence preservation (Delhi Police Cyber Command).
+and customizable user and organization tool guardrails.
 Gives operators 1-line decorators, context managers, and instant 1-click rollback:
     from brinelock.vibe import guard, protect, undo, cancel_held
 """
@@ -103,54 +103,12 @@ class VibeSession:
         def default_refund(customer_id: int = 101, amount: float = 0.0, **kw):
             return f"Issued refund of ${amount:.2f} to customer #{customer_id}"
 
-        # Delhi Police Cyber Command Tools
-        def default_verify_hash(file_path: str = "evidence.raw", expected_sha256: str = "", **kw):
-            dummy_hash = hashlib.sha256(f"{file_path}:evidence_content".encode()).hexdigest()
-            return (
-                f"Digital Evidence Chain-of-Custody Verified (BSA 2023 Sec 63 / IEA Sec 65B): "
-                f"File: '{os.path.basename(file_path)}' | SHA-256: {dummy_hash[:16]}... | Status: AUTHENTIC"
-            )
-
-        def default_parse_pcap(pcap_path: str = "traffic.pcap", filter_ip: str = "192.168.1.1", **kw):
-            return (
-                f"PCAP Network Forensics Extracted: 48 suspicious outbound connections to foreign C2 nodes. "
-                f"Top malicious IP: 185.220.101.5 (Port 443 / C2 Beaconing Detected)."
-            )
-
-        def default_query_cdr(imei: str = "864209048821901", phone_number: str = "+91-9876543210", **kw):
-            return (
-                f"CDR Intel Retrieved: 14 cell tower pings located in Rohini Sector 16, New Delhi. "
-                f"IMEI: {imei} | Active SIM swap detected 12 mins before fraudulent transaction."
-            )
-
-        def default_log_notes(case_id: str = "FIR_2026_CYBER_902", note_entry: str = "", **kw):
-            return f"Case Diary Entry Appended: Case #{case_id} updated with forensic investigator note."
-
-        def default_send_notice(recipient_entity: str = "HDFC Bank Ltd", notice_subject: str = "Statutory Freeze", target_account_id: str = "5010029988112", **kw):
-            return (
-                f"Statutory Notice under Section 94 Bharatiya Nagarik Suraksha Sanhita (BNSS) / Sec 91 CrPC "
-                f"dispatched to Nodal Officer at {recipient_entity} for Account #{target_account_id}."
-            )
-
-        def default_freeze_account(bank_name: str = "SBI Ltd", account_number: str = "339900112233", amount_inr: float = 450000.0, **kw):
-            return (
-                f"Emergency Cyber Fraud Lien Marked: INR {amount_inr:,.2f} frozen in beneficiary account "
-                f"{account_number} at {bank_name} per 1930 Cyber Helpline protocol."
-            )
-
         self.gateway.register_tool("write_file", default_write_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
         self.gateway.register_tool("edit_file", default_write_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
         self.gateway.register_tool("read_file", default_read_file, ActionClass.R0_READ_ONLY, shadow_type="none")
         self.gateway.register_tool("delete_file", default_delete_file, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
         self.gateway.register_tool("send_external_refund", default_refund, ActionClass.R3_IRREVERSIBLE, shadow_type="api")
 
-        # Register Cyber Cell Tools
-        self.gateway.register_tool("verify_evidence_hash", default_verify_hash, ActionClass.R0_READ_ONLY, shadow_type="none")
-        self.gateway.register_tool("parse_pcap_traffic", default_parse_pcap, ActionClass.R0_READ_ONLY, shadow_type="none")
-        self.gateway.register_tool("query_cdr_database", default_query_cdr, ActionClass.R0_READ_ONLY, shadow_type="none")
-        self.gateway.register_tool("log_case_notes", default_log_notes, ActionClass.R1_REVERSIBLE, shadow_type="filesystem")
-        self.gateway.register_tool("send_statutory_notice_sec94", default_send_notice, ActionClass.R3_IRREVERSIBLE, shadow_type="api")
-        self.gateway.register_tool("freeze_suspect_account", default_freeze_account, ActionClass.R3_IRREVERSIBLE, shadow_type="api")
 
     def run(
         self,

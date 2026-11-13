@@ -1,10 +1,11 @@
 """
-BrineLock: Mobile Number OTP Verification & Telegram/WhatsApp Notifier (v1.6)
+BrineLock: Mobile Number OTP Verification & Telegram/WhatsApp Notifier
 
 Supports:
 1. E.164 phone number validation & cryptographically secure 6-digit OTP verification
-2. Real-time approval alerts via Telegram Bot API and WhatsApp (Meta Cloud API / Twilio)
-3. Zero external dependencies (uses Python stdlib urllib, hmac, hashlib, secrets)
+2. One-tap Telegram inline approval buttons (Approve / Reject) & 1-click bot deep-link
+3. WhatsApp notifications via Meta WhatsApp Cloud API or Twilio WhatsApp/SMS
+4. Zero external dependencies (uses Python stdlib urllib, hmac, hashlib, secrets)
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ class OTPManager:
         self.ttl_seconds = ttl_seconds
         self.max_attempts = max_attempts
         self.resend_cooldown = resend_cooldown
-        self._records: dict[int, OTPRecord] = {}  # user_id -> OTPRecord
+        self._records: dict[int, OTPRecord] = {}
 
     @staticmethod
     def validate_phone(phone_number: str) -> str:
@@ -66,10 +67,6 @@ class OTPManager:
         return hashlib.sha256(f"{salt}:{code}".encode("utf-8")).hexdigest()
 
     def create_otp(self, user_id: int, phone_number: str) -> tuple[str, str]:
-        """
-        Generates a 6-digit OTP for the user's phone number.
-        Returns (normalized_phone, plaintext_code) for immediate dispatch.
-        """
         normalized = self.validate_phone(phone_number)
         now = time.time()
         existing = self._records.get(user_id)
@@ -89,9 +86,6 @@ class OTPManager:
         return normalized, code
 
     def verify_otp(self, user_id: int, phone_number: str, code: str) -> str:
-        """
-        Verifies a 6-digit OTP. Returns normalized phone number on success, else raises ValueError.
-        """
         normalized = self.validate_phone(phone_number)
         rec = self._records.get(user_id)
         if not rec or rec.phone_number != normalized:
@@ -115,12 +109,16 @@ class OTPManager:
 
 class MobileNotifier:
     """
-    Sends OTPs and real-time BrineLock approval alerts via Telegram & WhatsApp.
+    Sends OTPs and interactive approval alerts via Telegram & WhatsApp.
     """
 
+    def __init__(self):
+        self._telegram_link_tokens: dict[str, tuple[int, float]] = {}  # token -> (user_id, expires_at)
+
     @staticmethod
-    def provider_status() -> dict[str, bool]:
+    def provider_status() -> dict[str, Any]:
         telegram_ok = bool(os.environ.get("TELEGRAM_BOT_TOKEN", "").strip())
+        telegram_username = os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@")
         whatsapp_cloud_ok = bool(
             os.environ.get("WHATSAPP_ACCESS_TOKEN", "").strip()
             and os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
@@ -132,34 +130,71 @@ class MobileNotifier:
         )
         return {
             "telegram": telegram_ok,
+            "telegram_bot_username": telegram_username,
             "whatsapp": whatsapp_cloud_ok or twilio_ok,
             "whatsapp_cloud": whatsapp_cloud_ok,
             "twilio": twilio_ok,
         }
 
-    def send_telegram_message(self, chat_id: str, text: str) -> dict[str, Any]:
+    def generate_telegram_link_token(self, user_id: int, ttl_seconds: float = 600.0) -> str:
+        token = secrets.token_urlsafe(16)
+        self._telegram_link_tokens[token] = (user_id, time.time() + ttl_seconds)
+        return token
+
+    def consume_telegram_link_token(self, token: str) -> Optional[int]:
+        entry = self._telegram_link_tokens.pop(token, None)
+        if not entry:
+            return None
+        user_id, expires_at = entry
+        if time.time() > expires_at:
+            return None
+        return user_id
+
+    def _telegram_api(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
         bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
         if not bot_token:
             raise NotificationProviderNotConfiguredError(
                 "Telegram integration is not configured. Set TELEGRAM_BOT_TOKEN environment variable."
             )
-        url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-        payload = json.dumps({
-            "chat_id": chat_id,
-            "text": text,
-            "parse_mode": "Markdown",
-        }).encode("utf-8")
+        url = f"https://api.telegram.org/bot{bot_token}/{method}"
+        data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url,
-            data=payload,
+            data=data,
             headers={"Content-Type": "application/json"},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
+    def send_telegram_message(
+        self,
+        chat_id: str,
+        text: str,
+        reply_markup: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "Markdown",
+        }
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
+        return self._telegram_api("sendMessage", payload)
+
+    def answer_telegram_callback(self, callback_query_id: str, text: str) -> dict[str, Any]:
+        return self._telegram_api(
+            "answerCallbackQuery",
+            {"callback_query_id": callback_query_id, "text": text, "show_alert": False},
+        )
+
+    def edit_telegram_message(self, chat_id: str, message_id: int, text: str) -> dict[str, Any]:
+        return self._telegram_api(
+            "editMessageText",
+            {"chat_id": chat_id, "message_id": message_id, "text": text, "parse_mode": "Markdown"},
+        )
+
     def send_whatsapp_message(self, to_phone: str, text: str) -> dict[str, Any]:
-        # Option 1: Meta WhatsApp Cloud API
         wa_token = os.environ.get("WHATSAPP_ACCESS_TOKEN", "").strip()
         wa_phone_id = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
         if wa_token and wa_phone_id:
@@ -182,7 +217,6 @@ class MobileNotifier:
             with urllib.request.urlopen(req, timeout=10) as resp:
                 return json.loads(resp.read().decode("utf-8"))
 
-        # Option 2: Twilio WhatsApp / SMS
         tw_sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
         tw_token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
         tw_wa_from = os.environ.get("TWILIO_WHATSAPP_FROM", "").strip()
@@ -211,12 +245,12 @@ class MobileNotifier:
         )
 
     def send_otp(self, phone_number: str, code: str, channel: str = "whatsapp", telegram_chat_id: Optional[str] = None) -> dict[str, Any]:
-        msg = f"Your BrineLock verification code is: {code}. It expires in 5 minutes."
+        msg = f"Your BrineLock verification code is: *{code}*. It expires in 5 minutes."
         if channel == "telegram":
             if not telegram_chat_id:
-                raise ValueError("Provide your Telegram Chat ID to receive OTP via Telegram.")
+                raise ValueError("Link your Telegram account or provide your Telegram Chat ID first.")
             return self.send_telegram_message(telegram_chat_id, msg)
-        return self.send_whatsapp_message(phone_number, msg)
+        return self.send_whatsapp_message(phone_number, f"Your BrineLock verification code is: {code}. It expires in 5 minutes.")
 
     def send_approval_alert(
         self,
@@ -229,17 +263,32 @@ class MobileNotifier:
         telegram_chat_id: Optional[str] = None,
     ) -> dict[str, Any]:
         args_preview = json.dumps(arguments)[:300]
-        text = (
-            f"BrineLock Approval Required\n"
-            f"Request ID: {request_id}\n"
-            f"Tool: {tool_name}\n"
-            f"Arguments: {args_preview}\n\n"
-            f"Reply `/approve {request_id}` or `/reject {request_id}` or review in your Dashboard."
-        )
         if preferred_channel == "telegram" and telegram_chat_id:
-            return self.send_telegram_message(telegram_chat_id, text)
+            text = (
+                f"*BrineLock Approval Required*\n"
+                f"• *Request:* `{request_id}`\n"
+                f"• *Tool:* `{tool_name}`\n"
+                f"• *Args:* `{args_preview}`\n\n"
+                f"Tap a button below to approve or reject."
+            )
+            reply_markup = {
+                "inline_keyboard": [[
+                    {"text": "✅ Approve", "callback_data": f"approve:{request_id}"},
+                    {"text": "❌ Reject", "callback_data": f"reject:{request_id}"},
+                ]]
+            }
+            return self.send_telegram_message(telegram_chat_id, text, reply_markup=reply_markup)
+
         if phone_number and phone_verified:
-            return self.send_whatsapp_message(phone_number, text)
+            wa_text = (
+                f"BrineLock Approval Required\n"
+                f"Request ID: {request_id}\n"
+                f"Tool: {tool_name}\n"
+                f"Arguments: {args_preview}\n\n"
+                f"Reply 'approve {request_id}' or 'reject {request_id}' or review in your Dashboard."
+            )
+            return self.send_whatsapp_message(phone_number, wa_text)
+
         raise NotificationProviderNotConfiguredError(
             "No verified mobile number or linked Telegram chat configured for this user."
         )

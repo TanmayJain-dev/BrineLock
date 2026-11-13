@@ -3,7 +3,7 @@ Agent-Sentinel: Gateway Middleware & Policy Enforcement Shim (v1.4 Standard)
 
 The deterministic core gateway intercepting every autonomous AI agent tool call.
 Enforces:
-1. Dynamic Policy Studio & Guardrails evaluation (Delhi Police & Vibe Coder profiles)
+1. Dynamic Policy Studio & Guardrails evaluation (User & Organization profiles)
 2. Cryptographic O-Cap verification & caveat attenuation
 3. Shadow-world virtual dry-run state diff generation
 4. Action classification (R0-R3) & mandatory Human-In-The-Loop gate for R3 / Restricted Tools

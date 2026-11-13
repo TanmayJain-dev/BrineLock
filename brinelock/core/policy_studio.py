@@ -178,66 +178,13 @@ class PolicyStudio:
             chain_of_custody_enabled=True,
         )
 
-        # Backwards compatibility profiles
-        cyber_rules = dict(org_rules)
-        cyber_rules["verify_evidence_hash"] = ToolPolicyRule(
-            tool_name="verify_evidence_hash",
-            mode=EnforcementMode.AUTO_PERMIT,
-            category="Forensics",
-            description="Verify SHA-256 integrity hash",
-            reasons="Forensic integrity check auto-permitted.",
-        )
-        cyber_rules["send_statutory_notice_sec94"] = ToolPolicyRule(
-            tool_name="send_statutory_notice_sec94",
-            mode=EnforcementMode.REQUIRE_APPROVAL,
-            category="Legal",
-            description="Issue Section 94 BNSS statutory notice",
-            reasons="Statutory notice requires Investigating Officer sign-off.",
-        )
-        cyber_rules["delete_evidence_log"] = ToolPolicyRule(
-            tool_name="delete_evidence_log",
-            mode=EnforcementMode.STRICTLY_BLOCKED,
-            category="Security",
-            description="Delete forensic chain-of-custody logs",
-            reasons="Destruction of digital evidence is strictly forbidden.",
-        )
-        cyber_profile = PolicyProfile(
-            profile_id="delhi_police_cyber_hq",
-            name="Delhi Police Cyber Crime Command",
-            profile_type="organization",
-            organization_name="Delhi Police Cyber Cell",
-            tagline="Digital Forensics & Chain-of-Custody",
-            jurisdiction="Section 63 BSA 2023 / Section 65B IEA",
-            allowed_workspace="./",
-            rules=cyber_rules,
-            chain_of_custody_enabled=True,
-        )
-        self._profiles["delhi_police_cyber_hq"] = cyber_profile
-        self._profiles["delhi_police_cyber"] = cyber_profile
-        self._profiles["vibe_coder_safe"] = self._profiles["personal_default"]
-        self._profiles["custom"] = PolicyProfile(
-            profile_id="custom",
-            name="Custom Sandbox Policy",
-            profile_type="user",
-            organization_name="Custom",
-            tagline="Custom policies",
-            allowed_workspace="./",
-            rules=dict(personal_rules),
-            chain_of_custody_enabled=True,
-        )
-
     @property
     def active_profile(self) -> PolicyProfile:
         return self._profiles[self.active_profile_id]
 
     def list_profiles(self) -> list[dict[str, Any]]:
-        # Deduplicate aliased profiles in listing
-        seen = set()
         out = []
         for p in self._profiles.values():
-            if p.profile_id in seen:
-                continue
-            seen.add(p.profile_id)
             out.append({
                 "profile_id": p.profile_id,
                 "name": p.name,

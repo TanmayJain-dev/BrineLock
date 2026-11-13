@@ -61,5 +61,13 @@ class TestMobileNotifications(unittest.TestCase):
             self.assertEqual(verified.phone_number, "+919876543210")
 
 
+
+    def test_telegram_link_token_and_inline_payload(self):
+        notifier = MobileNotifier()
+        tok = notifier.generate_telegram_link_token(user_id=42)
+        self.assertEqual(notifier.consume_telegram_link_token(tok), 42)
+        # One-time use
+        self.assertIsNone(notifier.consume_telegram_link_token(tok))
+
 if __name__ == "__main__":
     unittest.main()
