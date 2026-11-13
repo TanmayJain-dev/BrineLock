@@ -55,4 +55,3 @@ tmp/
 *.db
 *.sqlite*
 remote_app.py
-.env*

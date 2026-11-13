@@ -48,11 +48,19 @@ class CowFilesystem:
         self._whiteouts: set[str] = set()  # set of relative paths marked as deleted
 
     def _rel(self, path: str) -> str:
-        if os.path.isabs(path):
-            if path.startswith(self.lower_dir):
-                return os.path.relpath(path, self.lower_dir)
-            return os.path.basename(path)
-        return os.path.normpath(path)
+        norm = os.path.normpath(path)
+        if os.path.isabs(norm):
+            try:
+                rel = os.path.relpath(norm, self.lower_dir)
+            except ValueError:
+                raise PermissionError(f"Access denied: path outside workspace: {path}")
+        else:
+            rel = norm
+
+        # Prevent directory traversal attacks escaping workspace
+        if rel.startswith("..") or rel.startswith(f"..{os.sep}") or os.path.isabs(rel):
+            raise PermissionError(f"Access denied: directory traversal detected: {path}")
+        return rel
 
     def read_file(self, path: str) -> str:
         rel = self._rel(path)

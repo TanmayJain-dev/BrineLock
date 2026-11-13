@@ -69,5 +69,28 @@ class TestMobileNotifications(unittest.TestCase):
         # One-time use
         self.assertIsNone(notifier.consume_telegram_link_token(tok))
 
+    def test_telegram_webhook_secret_enforcement(self):
+        from brinelock.web.app import create_app
+        from fastapi.testclient import TestClient
+
+        os.environ["TELEGRAM_WEBHOOK_SECRET"] = "super_telegram_secret_999"
+        try:
+            app = create_app()
+            client = TestClient(app)
+
+            # Missing secret header -> 403 Forbidden
+            res1 = client.post("/api/webhooks/telegram", json={"message": {"text": "/approve req_1"}})
+            self.assertEqual(res1.status_code, 403)
+
+            # Valid secret header -> 200
+            res2 = client.post(
+                "/api/webhooks/telegram",
+                headers={"x-telegram-bot-api-secret-token": "super_telegram_secret_999"},
+                json={"message": {"text": "hello"}},
+            )
+            self.assertEqual(res2.status_code, 200)
+        finally:
+            os.environ.pop("TELEGRAM_WEBHOOK_SECRET", None)
+
 if __name__ == "__main__":
     unittest.main()
