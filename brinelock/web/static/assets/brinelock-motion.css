@@ -1,10 +1,10 @@
 /*
  * BrineLock Motion & Typography Design System
- * Token-driven design floor: 6 color tokens, 2 font tokens, composited transforms & opacity only.
+ * Buttery-smooth damped scroll physics, ambient canvas backdrop, and animated request conduit.
  */
 :root {
   --bl-canvas: #09090B;
-  --bl-surface: #121317;
+  --bl-surface: #111216;
   --bl-ink: #F4F4F5;
   --bl-ink-soft: #A1A1AA;
   --bl-accent: #84CC16;
@@ -33,7 +33,28 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-/* Typography Floor: 2 families max, tracking tightens with size, 45-75ch measure */
+/* Fixed Ambient Background Canvas + Subtle Atmospheric Radial Glows */
+#bl-ambient-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.85;
+}
+
+.bl-atmo-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(650px circle at 18% 22%, rgba(132, 204, 22, 0.065), transparent 70%),
+    radial-gradient(750px circle at 82% 68%, rgba(244, 244, 245, 0.04), transparent 72%);
+}
+
+/* Typography Floor */
 .bl-display {
   font-family: var(--bl-font-display);
   font-weight: 800;
@@ -41,27 +62,27 @@ html {
 }
 
 .bl-display--xl {
-  font-size: clamp(2.5rem, 5.4vw + 0.8rem, 4.75rem);
-  line-height: 1.04;
-  letter-spacing: -0.036em;
+  font-size: clamp(2.5rem, 5.2vw + 0.8rem, 4.65rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 
 .bl-display--lg {
-  font-size: clamp(2rem, 3.8vw + 0.6rem, 3.4rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.95rem, 3.5vw + 0.6rem, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.028em;
 }
 
 .bl-display--md {
-  font-size: clamp(1.5rem, 2.4vw + 0.5rem, 2.25rem);
-  line-height: 1.14;
+  font-size: clamp(1.45rem, 2.2vw + 0.5rem, 2.2rem);
+  line-height: 1.15;
   letter-spacing: -0.022em;
 }
 
 .bl-body {
   font-family: var(--bl-font-text);
   font-size: clamp(1rem, 0.35vw + 0.92rem, 1.125rem);
-  line-height: 1.62;
+  line-height: 1.65;
   max-width: 64ch;
   color: var(--bl-ink-soft);
 }
@@ -82,19 +103,20 @@ html {
   justify-content: center;
   gap: 0.5rem;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, box-shadow 0.35s ease;
   will-change: transform;
 }
 
 .bl-cta-primary:hover {
-  opacity: 0.94;
+  opacity: 0.95;
+  box-shadow: 0 8px 28px -6px rgba(132, 204, 22, 0.38);
 }
 
-/* Scroll Acts: Pinned & Horizontal Pan */
+/* Scroll Acts: Pinned & Horizontal Pan with generous spans for smooth pacing */
 [data-bl-act="pin"],
 [data-bl-act="pan"] {
   position: relative;
-  height: calc(var(--bl-span, 2.6) * 100vh);
+  height: calc(var(--bl-span, 3.2) * 100vh);
 }
 
 [data-bl-stage] {
@@ -117,6 +139,7 @@ html {
 /* Cue Contract */
 [data-bl-cue] {
   will-change: transform, opacity;
+  transition: opacity 0.12s linear;
 }
 
 /* Pan Rail */
@@ -130,13 +153,54 @@ html {
 /* Flow Entry (IntersectionObserver) */
 [data-bl-in] > * {
   opacity: 0;
-  transform: translate3d(0, 22px, 0);
-  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-bl-in].bl-in-visible > * {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+}
+
+/* Request Flow Pipeline Cards & Conduit */
+.flow-node-card {
+  background: rgba(17, 18, 22, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(63, 63, 70, 0.55);
+  border-radius: 1rem;
+  transition:
+    border-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flow-node-card.flow-node-active {
+  border-color: rgba(244, 244, 245, 0.85);
+  background: rgba(24, 25, 32, 0.96);
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(244, 244, 245, 0.12);
+}
+
+.flow-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #27272A;
+  border: 2px solid #52525B;
+  transition: background-color 0.45s ease, border-color 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+}
+
+.flow-dot.flow-dot-active {
+  background: #F4F4F5;
+  border-color: #FFFFFF;
+  transform: scale(1.28);
+  box-shadow: 0 0 16px rgba(244, 244, 245, 0.65);
+}
+
+/* Smooth cross-fade for Inspector text updates */
+.insp-fade-transition {
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Spotlight surface */
@@ -150,19 +214,19 @@ html {
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    520px circle at var(--bl-mx, 50%) var(--bl-my, 50%),
+    560px circle at var(--bl-mx, 50%) var(--bl-my, 50%),
     rgba(244, 244, 245, 0.055),
-    transparent 65%
+    transparent 68%
   );
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.35s ease;
 }
 
 [data-bl-spotlight]:hover::before {
   opacity: 1;
 }
 
-/* Reduced Motion Contract: static depth, zero extra pinned space */
+/* Reduced Motion Contract */
 @media (prefers-reduced-motion: reduce) {
   [data-bl-act="pin"],
   [data-bl-act="pan"] {

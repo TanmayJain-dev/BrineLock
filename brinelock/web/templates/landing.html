@@ -16,23 +16,29 @@
   <link rel="stylesheet" href="/static/assets/brinelock-motion.css"/>
   <style>
     .font-mono-code { font-family: var(--bl-font-mono); }
-    .merkle-grid {
-      background-image:
-        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
-      background-size: 48px 48px;
-    }
     .stage-pill-active {
       border-color: #F4F4F5 !important;
       background-color: #18181B !important;
       color: #FFFFFF !important;
+      box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.65);
+    }
+    @keyframes packetPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 0 16px 3px rgba(244, 244, 245, 0.75); }
+      50% { transform: translate(-50%, -50%) scale(1.25); box-shadow: 0 0 24px 6px rgba(244, 244, 245, 0.95); }
+    }
+    .packet-orb {
+      animation: packetPulse 2.2s infinite ease-in-out;
     }
   </style>
 </head>
-<body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden">
+<body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden relative">
+
+  <!-- Interactive Ambient Background Topology Canvas & Radial Light Pools -->
+  <canvas id="bl-ambient-canvas" aria-hidden="true"></canvas>
+  <div class="bl-atmo-glow" aria-hidden="true"></div>
 
   <!-- ================= STICKY TOP BAR ================= -->
-  <header class="sticky top-0 z-50 w-full bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800/80">
+  <header class="sticky top-0 z-50 w-full bg-[#09090B]/85 backdrop-blur-xl border-b border-zinc-800/80">
     <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-4">
         <a class="font-bold tracking-tight text-white flex items-center gap-2.5 text-lg" href="/" style="font-family: var(--bl-font-display);">
@@ -52,6 +58,7 @@
           <span class="material-symbols-outlined text-[16px]">dashboard</span>
           <span>Console</span>
         </a>
+        <a class="hover:text-white transition-colors" href="#request-flow-pipeline">Request Flow</a>
         <a class="hover:text-white transition-colors" href="#inspector">Live Gate</a>
         <a class="hover:text-white transition-colors" href="#subsystems">Architecture</a>
         <a class="hover:text-white transition-colors" href="#sdk">SDK &amp; MCP</a>
@@ -61,25 +68,22 @@
         <button onclick="openGoogleAuthModal()" class="hidden sm:inline-block text-sm font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
           Sign In
         </button>
-        <button onclick="openGoogleAuthModal()" data-bl-magnet="0.22" class="bl-cta-primary px-4 py-2 text-sm shadow-sm cursor-pointer">
+        <button onclick="openGoogleAuthModal()" data-bl-magnet="0.2" class="bl-cta-primary px-4 py-2 text-sm shadow-sm cursor-pointer">
           <span>Get API Key</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main>
+  <main class="relative z-10">
     <!-- ================= ACT 1: DIMENSIONAL MULTI-PLANE HERO ================= -->
-    <section class="relative min-h-[92vh] py-20 lg:py-28 overflow-hidden border-b border-zinc-800/80 flex items-center" data-bl-spotlight>
-      <!-- Plane 1: Background Architectural Grid (Parallax -1.2) -->
-      <div class="merkle-grid absolute inset-0 pointer-events-none opacity-80" data-bl-parallax="-1.2"></div>
-
+    <section class="relative min-h-[92vh] py-20 lg:py-28 overflow-hidden border-b border-zinc-800/70 flex items-center" data-bl-spotlight>
       <div class="max-w-7xl mx-auto px-6 w-full relative z-10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
 
-          <!-- Plane 2: Lead Editorial Column (7 Cols) -->
+          <!-- Lead Editorial Column (7 Cols) -->
           <div class="lg:col-span-7 text-left space-y-6">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-zinc-300">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-zinc-300">
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
               <span>THE SAFETY SWITCH FOR AUTONOMOUS AI AGENTS</span>
             </div>
@@ -94,7 +98,7 @@
             </p>
 
             <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-              <button id="hero-auth-cta" onclick="openGoogleAuthModal()" data-bl-magnet="0.25" class="bl-cta-primary px-7 py-3.5 text-sm shadow-sm cursor-pointer">
+              <button id="hero-auth-cta" onclick="openGoogleAuthModal()" data-bl-magnet="0.22" class="bl-cta-primary px-7 py-3.5 text-sm shadow-sm cursor-pointer">
                 <span>Sign in with Google for API Key</span>
                 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
@@ -114,21 +118,37 @@
             </div>
           </div>
 
-          <!-- Plane 3: Foreground Dimensional Subject Card (Parallax +0.35 & Pointer Tilt) -->
-          <div class="lg:col-span-5" data-bl-parallax="0.35">
-            <div data-bl-tilt="6" class="bg-[#121317] border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-4">
+          <!-- Foreground Dimensional Subject Card (Parallax +0.28 & Damped Pointer Tilt) -->
+          <div class="lg:col-span-5" data-bl-parallax="0.28">
+            <div data-bl-tilt="4.5" class="bg-[#111216]/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-4">
               <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5">
                 <div class="flex items-center gap-2.5">
                   <img src="/static/assets/brinelock-icon.svg" alt="BrineLock Gate" class="w-6 h-6"/>
-                  <span class="font-mono-code text-xs font-semibold text-white">EXECUTION BOUNDARY GATE</span>
+                  <span class="font-mono-code text-xs font-semibold text-white">LIVE INTERCEPTION STREAM</span>
                 </div>
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono-code font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
                   R3 &middot; HALTED FOR CLEARANCE
                 </span>
               </div>
 
+              <!-- Animated Mini Flow Bar inside Hero Card -->
+              <div class="grid grid-cols-3 gap-2 text-[10px] font-mono-code text-center">
+                <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-800 text-zinc-300">
+                  <div class="text-zinc-500">1. PROMPT</div>
+                  <div class="font-semibold text-white mt-0.5">"Refund #9812"</div>
+                </div>
+                <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-700 text-zinc-200">
+                  <div class="text-zinc-500">2. AGENT TOOL</div>
+                  <div class="font-semibold text-white mt-0.5">stripe_refund</div>
+                </div>
+                <div class="p-2 rounded-lg bg-zinc-900 border border-amber-500/40 text-amber-300">
+                  <div class="text-amber-400/80">3. BRINELOCK</div>
+                  <div class="font-semibold mt-0.5">Gate Paused</div>
+                </div>
+              </div>
+
               <div class="bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-2">
-                <div class="text-zinc-500">// Incoming tool invocation intercepted outside LLM</div>
+                <div class="text-zinc-500">// Tool call intercepted outside LLM runtime</div>
                 <div><span class="text-zinc-400">tool:</span> <span class="text-white font-semibold">"stripe_issue_refund"</span></div>
                 <div><span class="text-zinc-400">args:</span> <span class="text-zinc-300">{"customer": "cus_9812", "amount_usd": 4500.00}</span></div>
                 <div><span class="text-zinc-400">ai_classifier:</span> <span class="text-amber-300">REQUIRE_APPROVAL (Financial R3)</span></div>
@@ -153,62 +173,148 @@
       </div>
     </section>
 
-    <!-- ================= ACT 2: PINNED ARCHITECTURAL TURN ================= -->
-    <section data-bl-act="pin" data-bl-span="2.4" class="border-b border-zinc-800/80 bg-[#09090B]">
-      <div data-bl-stage class="px-6">
-        <div class="max-w-4xl mx-auto w-full relative min-h-[320px] flex items-center">
+    <!-- ================= ACT 2: SCROLL-SYNCED END-TO-END REQUEST FLOW PIPELINE ================= -->
+    <section id="request-flow-pipeline" class="py-24 lg:py-32 border-b border-zinc-800/70 relative">
+      <div class="max-w-6xl mx-auto px-6">
+        <div class="max-w-2xl mb-16" data-bl-in data-bl-stagger="75">
+          <div class="font-mono-code text-xs uppercase tracking-wider text-zinc-400 mb-2">End-to-End Request Lifecycle</div>
+          <h2 class="bl-display bl-display--lg mb-3">
+            Follow a single request from user prompt to cryptographic seal.
+          </h2>
+          <p class="bl-body">
+            As you scroll down, watch how BrineLock intercepts an autonomous agent's tool call in flight, separates safe local work from high-risk actions, and verifies mobile approval before execution.
+          </p>
+        </div>
 
-          <div data-bl-cue="0.0 0.36" class="absolute inset-0 flex flex-col justify-center">
-            <h2 class="bl-display bl-display--lg mb-4">
-              System prompts are polite requests, not security boundaries.
-            </h2>
-            <p class="bl-body">
-              A single indirect prompt injection buried inside an email, document, or webhook payload can convince an autonomous agent to ignore its instructions and invoke destructive tools with your credentials.
-            </p>
+        <!-- Vertical Conduit Spine + 5 Progressive Flow Nodes -->
+        <div class="relative pl-8 sm:pl-14">
+          <!-- Background Track Line -->
+          <div class="absolute left-3 sm:left-5 top-3 bottom-3 w-[2px] bg-zinc-800 rounded-full overflow-visible">
+            <!-- Scroll-Driven Glowing Conduit Fill -->
+            <div id="flow-conduit-fill" class="w-full bg-white rounded-full" style="height: 0%;"></div>
+            <!-- Travelling Luminous Packet Orb -->
+            <div id="flow-packet-orb" class="packet-orb absolute left-1/2 w-3.5 h-3.5 rounded-full bg-white" style="top: 0%;"></div>
           </div>
 
-          <div data-bl-cue="0.33 0.68" class="absolute inset-0 flex flex-col justify-center">
-            <h2 class="bl-display bl-display--lg mb-4">
-              Different agents use different tool names. You should not hardcode them.
-            </h2>
-            <p class="bl-body">
-              Whether your agent runs on Claude, Cursor, LangGraph, or a custom script, BrineLock's AI Classifier inspects every unseen tool call on arrival, assigns its risk tier (`R0` to `R3`), and records it in your guardrail matrix automatically.
-            </p>
-          </div>
+          <div class="space-y-8">
+            <!-- Step 1: User Prompt -->
+            <div data-flow-step="0" class="flow-node-card p-6 relative">
+              <div data-flow-dot="0" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 space-y-1.5">
+                  <div class="font-mono-code text-xs text-zinc-400">STEP 1 &middot; USER PROMPT</div>
+                  <h3 class="font-bold text-lg text-white">User assigns a multi-step task</h3>
+                  <p class="text-sm text-zinc-400 leading-relaxed">
+                    A developer or support operator prompts their agent to update a local configuration file and refund a customer order.
+                  </p>
+                </div>
+                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs text-zinc-300">
+                  <div class="text-zinc-500 mb-1">// Incoming user instruction</div>
+                  <div>"Update <span class="text-white">config/billing.json</span> to disable retries and issue a $4,500 refund to customer <span class="text-white">cus_9812</span>."</div>
+                </div>
+              </div>
+            </div>
 
-          <div data-bl-cue="0.65" class="absolute inset-0 flex flex-col justify-center">
-            <h2 class="bl-display bl-display--lg mb-4">
-              Reversible work runs at full speed. Irreversible work waits for your thumb.
-            </h2>
-            <p class="bl-body">
-              Read-only queries and Copy-on-Write file edits execute without friction because BrineLock can roll them back in one click. Destructive or financial calls pause at the gate and ping your verified WhatsApp or Telegram.
-            </p>
-          </div>
+            <!-- Step 2: Autonomous Agent Tool Dispatch -->
+            <div data-flow-step="1" class="flow-node-card p-6 relative">
+              <div data-flow-dot="1" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 space-y-1.5">
+                  <div class="font-mono-code text-xs text-zinc-400">STEP 2 &middot; AGENT TOOL INVOCATION</div>
+                  <h3 class="font-bold text-lg text-white">Agent translates intent into tool calls</h3>
+                  <p class="text-sm text-zinc-400 leading-relaxed">
+                    Instead of executing directly against your filesystem or Stripe API, the agent routes its tool calls through `POST /v1/tools/execute`.
+                  </p>
+                </div>
+                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs text-zinc-300 space-y-1">
+                  <div class="text-zinc-500">// Dispatched to BrineLock Gateway</div>
+                  <div>1. <span class="text-white">write_file</span>({"path": "config/billing.json", "content": "{\\"retries\\": 0}"})</div>
+                  <div>2. <span class="text-white">stripe_issue_refund</span>({"customer": "cus_9812", "amount_usd": 4500.00})</div>
+                </div>
+              </div>
+            </div>
 
+            <!-- Step 3: BrineLock Gateway, SecretShield & AI Classifier -->
+            <div data-flow-step="2" class="flow-node-card p-6 relative">
+              <div data-flow-dot="2" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 space-y-1.5">
+                  <div class="font-mono-code text-xs text-zinc-400">STEP 3 &middot; AI CLASSIFIER &amp; SHADOW DIFF</div>
+                  <h3 class="font-bold text-lg text-white">Auto-discovery &amp; pre-flight diffing</h3>
+                  <p class="text-sm text-zinc-400 leading-relaxed">
+                    BrineLock classifies unseen tools on the spot. `write_file` (`R1`) runs with a Copy-on-Write diff snapshot; `stripe_issue_refund` (`R3`) is held at the gate.
+                  </p>
+                </div>
+                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-1.5">
+                  <div class="text-emerald-400">✔ write_file -&gt; R1 Reversible (Auto-Permitted with CoW Snapshot)</div>
+                  <div class="text-amber-300">⏸ stripe_issue_refund -&gt; R3 Financial (Halted: Requires Approval)</div>
+                  <div class="text-zinc-400">SecretShield Scan: 0 leaked .env or API secrets</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 4: WhatsApp & Telegram Mobile Clearance -->
+            <div data-flow-step="3" class="flow-node-card p-6 relative">
+              <div data-flow-dot="3" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 space-y-1.5">
+                  <div class="font-mono-code text-xs text-zinc-400">STEP 4 &middot; OUT-OF-BAND MOBILE SIGN-OFF</div>
+                  <h3 class="font-bold text-lg text-white">1-tap approval from WhatsApp or Telegram</h3>
+                  <p class="text-sm text-zinc-400 leading-relaxed">
+                    Even if you are away from your laptop, your phone receives the exact tool name and arguments. One tap mints a signed `hitl_approval_token`.
+                  </p>
+                </div>
+                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-2">
+                  <div class="text-zinc-300">Telegram / WhatsApp Alert -&gt; Request <span class="text-white">req_8f92a1c4e9102b31</span></div>
+                  <div class="flex items-center gap-3 pt-1">
+                    <span class="px-2.5 py-1 rounded bg-zinc-800 text-emerald-400 border border-zinc-700">[Approve &amp; Sign]</span>
+                    <span class="px-2.5 py-1 rounded bg-zinc-900 text-rose-400 border border-zinc-800">[Reject]</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 5: Execution, Saga Undo & Sparse Merkle Seal -->
+            <div data-flow-step="4" class="flow-node-card p-6 relative">
+              <div data-flow-dot="4" class="flow-dot absolute -left-[27px] sm:-left-[43px] top-7"></div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 space-y-1.5">
+                  <div class="font-mono-code text-xs text-zinc-400">STEP 5 &middot; EXECUTION &amp; MERKLE SEAL</div>
+                  <h3 class="font-bold text-lg text-white">Verified execution &amp; 1-click rollback</h3>
+                  <p class="text-sm text-zinc-400 leading-relaxed">
+                    With the Ed25519 signature verified, the tool executes and its RFC 8785 digest is sealed into the Sparse Merkle Tree. Reversible actions stay 1-click undoable.
+                  </p>
+                </div>
+                <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-1">
+                  <div class="text-emerald-400">Status: EXECUTED &amp; SEALED</div>
+                  <div class="text-zinc-400">RFC 8785 Action Digest: <span class="text-zinc-200">0x94c1e8b2f04d...77a1</span></div>
+                  <div class="text-zinc-400">Merkle Root Integrity: <span class="text-zinc-200">VERIFIED (Ed25519 Signed)</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ================= ACT 3: THE ENGINEERED PEAK (BESPOKE SIGNATURE INSPECTOR) ================= -->
-    <section id="inspector" data-bl-act="pin" data-bl-span="3.2" data-bl-signature class="border-b border-zinc-800/80 bg-[#09090B]">
+    <section id="inspector" data-bl-act="pin" data-bl-span="3.6" data-bl-signature class="border-b border-zinc-800/70 bg-[#09090B]/90">
       <div data-bl-stage class="px-6">
         <div class="max-w-6xl mx-auto w-full">
           <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
             <div>
-              <h2 class="bl-display bl-display--md">Interactive Execution Boundary Inspector</h2>
-              <p class="text-sm text-zinc-400 mt-1">
-                Scroll to scrub a live tool call through the four gateway stages, or click any payload below to inspect how BrineLock handles it.
-              </p>
+              <div class="font-mono-code text-xs uppercase tracking-wider text-zinc-400 mb-1.5">Interactive Gateway Telemetry</div>
+              <h2 class="bl-display bl-display--md">Scrub or click any tool payload to inspect the gate</h2>
             </div>
             <!-- Payload Switcher -->
             <div class="flex flex-wrap gap-2">
-              <button onclick="selectInspectorPayload(0)" id="payload-btn-0" class="px-3 py-1.5 rounded-lg border border-white bg-zinc-900 text-white font-mono-code text-xs cursor-pointer">
+              <button onclick="selectInspectorPayload(0)" id="payload-btn-0" class="px-3 py-1.5 rounded-lg border border-white bg-zinc-900 text-white font-mono-code text-xs cursor-pointer transition-colors">
                 stripe_issue_refund (R3)
               </button>
-              <button onclick="selectInspectorPayload(1)" id="payload-btn-1" class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer">
+              <button onclick="selectInspectorPayload(1)" id="payload-btn-1" class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer transition-colors">
                 write_app_config (R1)
               </button>
-              <button onclick="selectInspectorPayload(2)" id="payload-btn-2" class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer">
+              <button onclick="selectInspectorPayload(2)" id="payload-btn-2" class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer transition-colors">
                 dispatch_customer_email (R2)
               </button>
             </div>
@@ -216,26 +322,26 @@
 
           <!-- 4-Stage Pipeline Bar -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-            <button onclick="setInspectorStage(0)" id="stage-pill-0" class="stage-pill-active text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+            <button onclick="setInspectorStage(0)" id="stage-pill-0" class="stage-pill-active text-left p-4 rounded-xl border border-zinc-800 bg-[#111216] transition-all duration-300 cursor-pointer">
               <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 1</div>
               <div class="font-bold text-sm text-white">AI Tool Discovery</div>
             </button>
-            <button onclick="setInspectorStage(1)" id="stage-pill-1" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+            <button onclick="setInspectorStage(1)" id="stage-pill-1" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#111216] transition-all duration-300 cursor-pointer">
               <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 2</div>
               <div class="font-bold text-sm text-white">Shadow State Diff</div>
             </button>
-            <button onclick="setInspectorStage(2)" id="stage-pill-2" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+            <button onclick="setInspectorStage(2)" id="stage-pill-2" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#111216] transition-all duration-300 cursor-pointer">
               <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 3</div>
               <div class="font-bold text-sm text-white">Policy &amp; Mobile Gate</div>
             </button>
-            <button onclick="setInspectorStage(3)" id="stage-pill-3" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+            <button onclick="setInspectorStage(3)" id="stage-pill-3" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#111216] transition-all duration-300 cursor-pointer">
               <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 4</div>
               <div class="font-bold text-sm text-white">Merkle Proof &amp; Saga</div>
             </button>
           </div>
 
           <!-- Inspector Live Display Surface -->
-          <div class="bg-[#121317] border border-zinc-800 rounded-2xl p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div id="insp-panel" class="insp-fade-transition bg-[#111216]/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div class="lg:col-span-5 space-y-3">
               <span id="insp-badge" class="inline-block px-2.5 py-0.5 rounded text-xs font-mono-code font-semibold bg-zinc-800 text-zinc-200">
                 STAGE 1 &middot; AI CLASSIFIER
@@ -257,16 +363,16 @@
     </section>
 
     <!-- ================= ACT 4: HORIZONTAL PAN RAIL (ARCHITECTURAL SUBSYSTEMS) ================= -->
-    <section id="subsystems" data-bl-act="pan" data-bl-span="2.4" class="border-b border-zinc-800/80 bg-[#09090B]">
+    <section id="subsystems" data-bl-act="pan" data-bl-span="2.8" class="border-b border-zinc-800/70 bg-[#09090B]/85">
       <div data-bl-stage class="px-6">
         <div class="w-full max-w-7xl mx-auto">
           <div class="mb-8">
             <h2 class="bl-display bl-display--md">Four Subsystems. Zero Prompt Wishful Thinking.</h2>
-            <p class="text-sm text-zinc-400 mt-1">Scroll to traverse the runtime layers protecting every tool invocation.</p>
+            <p class="text-sm text-zinc-400 mt-1">Scroll smoothly across the runtime layers protecting every tool invocation.</p>
           </div>
 
           <div data-bl-pan="0.08" class="pb-4">
-            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#111216]/95 border border-zinc-800 rounded-2xl p-6 space-y-3">
               <div class="font-mono-code text-xs text-zinc-400">LAYER A &middot; ZERO-CONFIG DISCOVERY</div>
               <h3 class="font-bold text-lg text-white">AI-Assisted Tool Classifier</h3>
               <p class="text-sm text-zinc-400 leading-relaxed">
@@ -274,7 +380,7 @@
               </p>
             </article>
 
-            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#111216]/95 border border-zinc-800 rounded-2xl p-6 space-y-3">
               <div class="font-mono-code text-xs text-zinc-400">LAYER B &middot; SHADOW EXECUTION</div>
               <h3 class="font-bold text-lg text-white">Copy-on-Write &amp; SQL Savepoints</h3>
               <p class="text-sm text-zinc-400 leading-relaxed">
@@ -282,7 +388,7 @@
               </p>
             </article>
 
-            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#111216]/95 border border-zinc-800 rounded-2xl p-6 space-y-3">
               <div class="font-mono-code text-xs text-zinc-400">LAYER C &middot; OUT-OF-BAND CLEARANCE</div>
               <h3 class="font-bold text-lg text-white">WhatsApp &amp; Telegram Sign-Off</h3>
               <p class="text-sm text-zinc-400 leading-relaxed">
@@ -290,7 +396,7 @@
               </p>
             </article>
 
-            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#111216]/95 border border-zinc-800 rounded-2xl p-6 space-y-3">
               <div class="font-mono-code text-xs text-zinc-400">LAYER D &middot; CRYPTOGRAPHIC PROVENANCE</div>
               <h3 class="font-bold text-lg text-white">Ed25519 Sparse Merkle Ledger</h3>
               <p class="text-sm text-zinc-400 leading-relaxed">
@@ -303,8 +409,8 @@
     </section>
 
     <!-- ================= ACT 5: HARD-CUT LIGHT EDITORIAL & SDK SECTION ================= -->
-    <section id="sdk" class="section--light py-24 border-b border-zinc-200">
-      <div class="max-w-7xl mx-auto px-6" data-bl-in data-bl-stagger="70">
+    <section id="sdk" class="section--light py-24 border-b border-zinc-200 relative z-10">
+      <div class="max-w-7xl mx-auto px-6" data-bl-in data-bl-stagger="75">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
 
           <div class="lg:col-span-5 space-y-4">
@@ -345,8 +451,8 @@ with guard(subject="prod_ops_agent") as session:
     </section>
 
     <!-- ================= ACT 6: COMMITMENT CLOSE ================= -->
-    <section class="py-28 bg-[#09090B] text-white text-center border-b border-zinc-800">
-      <div class="max-w-3xl mx-auto px-6" data-bl-in data-bl-stagger="65">
+    <section class="py-28 bg-[#09090B]/90 text-white text-center border-b border-zinc-800">
+      <div class="max-w-3xl mx-auto px-6" data-bl-in data-bl-stagger="70">
         <h2 class="bl-display bl-display--lg mb-5">
           Put a real lock between your agents and production.
         </h2>
@@ -354,7 +460,7 @@ with guard(subject="prod_ops_agent") as session:
           Sign in with Google to get your API key, connect WhatsApp or Telegram in Settings, and watch your agent's tool calls live.
         </p>
         <div class="flex items-center justify-center">
-          <button id="bottom-auth-cta" onclick="openGoogleAuthModal()" data-bl-magnet="0.24" class="bl-cta-primary px-8 py-4 text-sm shadow-sm cursor-pointer">
+          <button id="bottom-auth-cta" onclick="openGoogleAuthModal()" data-bl-magnet="0.22" class="bl-cta-primary px-8 py-4 text-sm shadow-sm cursor-pointer">
             <span>Sign in with Google to Get API Key</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
@@ -364,7 +470,7 @@ with guard(subject="prod_ops_agent") as session:
   </main>
 
   <!-- ================= FOOTER ================= -->
-  <footer class="w-full bg-[#09090B] text-zinc-400 py-10">
+  <footer class="w-full bg-[#09090B] text-zinc-400 py-10 relative z-10">
     <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-6 text-xs">
       <div class="flex items-center gap-3">
         <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-6 h-6"/>
@@ -386,7 +492,7 @@ with guard(subject="prod_ops_agent") as session:
 
   <!-- ================= GOOGLE SIGN-IN MODAL ================= -->
   <div class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4" id="google-auth-modal" onclick="if(event.target === this) closeGoogleAuthModal()">
-    <div class="bg-[#121317] border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-white">
+    <div class="bg-[#111216] border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-lg" style="font-family: var(--bl-font-display);">Sign in to BrineLock</h3>
         <button class="text-zinc-400 hover:text-white" onclick="closeGoogleAuthModal()">
@@ -431,7 +537,7 @@ with guard(subject="prod_ops_agent") as session:
       setTimeout(() => { icon.innerText = 'content_copy'; }, 1800);
     }
 
-    // Bespoke Signature Inspector Data & Scroll-Sync
+    // Smoothly cross-dissolving Execution Boundary Inspector
     const inspectorPayloads = [
       {
         name: "stripe_issue_refund",
@@ -526,41 +632,56 @@ with guard(subject="prod_ops_agent") as session:
     let activeStageIdx = 0;
     let manualStageOverrideUntil = 0;
 
-    function renderInspector() {
-      const p = inspectorPayloads[activePayloadIdx];
-      const s = p.stages[activeStageIdx];
-      document.getElementById('insp-badge').innerText = s.badge;
-      document.getElementById('insp-title').innerText = s.title;
-      document.getElementById('insp-desc').innerText = s.desc;
-      document.getElementById('insp-code').innerText = s.code;
+    function renderInspector(animateTransition = false) {
+      const panel = document.getElementById('insp-panel');
+      const applyContent = () => {
+        const p = inspectorPayloads[activePayloadIdx];
+        const s = p.stages[activeStageIdx];
+        document.getElementById('insp-badge').innerText = s.badge;
+        document.getElementById('insp-title').innerText = s.title;
+        document.getElementById('insp-desc').innerText = s.desc;
+        document.getElementById('insp-code').innerText = s.code;
 
-      for (let i = 0; i < 4; i++) {
-        const pill = document.getElementById('stage-pill-' + i);
-        if (pill) {
-          if (i === activeStageIdx) pill.classList.add('stage-pill-active');
-          else pill.classList.remove('stage-pill-active');
+        for (let i = 0; i < 4; i++) {
+          const pill = document.getElementById('stage-pill-' + i);
+          if (pill) {
+            if (i === activeStageIdx) pill.classList.add('stage-pill-active');
+            else pill.classList.remove('stage-pill-active');
+          }
         }
-      }
-      for (let i = 0; i < 3; i++) {
-        const btn = document.getElementById('payload-btn-' + i);
-        if (btn) {
-          btn.className = i === activePayloadIdx
-            ? 'px-3 py-1.5 rounded-lg border border-white bg-zinc-900 text-white font-mono-code text-xs cursor-pointer'
-            : 'px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer';
+        for (let i = 0; i < 3; i++) {
+          const btn = document.getElementById('payload-btn-' + i);
+          if (btn) {
+            btn.className = i === activePayloadIdx
+              ? 'px-3 py-1.5 rounded-lg border border-white bg-zinc-900 text-white font-mono-code text-xs cursor-pointer transition-colors'
+              : 'px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer transition-colors';
+          }
         }
+      };
+
+      if (animateTransition && panel) {
+        panel.style.opacity = '0.45';
+        panel.style.transform = 'translate3d(0, 4px, 0)';
+        setTimeout(() => {
+          applyContent();
+          panel.style.opacity = '1';
+          panel.style.transform = 'translate3d(0, 0, 0)';
+        }, 120);
+      } else {
+        applyContent();
       }
     }
 
     function selectInspectorPayload(idx) {
       activePayloadIdx = idx;
-      manualStageOverrideUntil = Date.now() + 4000;
-      renderInspector();
+      manualStageOverrideUntil = Date.now() + 4500;
+      renderInspector(true);
     }
 
     function setInspectorStage(idx) {
       activeStageIdx = idx;
-      manualStageOverrideUntil = Date.now() + 6000;
-      renderInspector();
+      manualStageOverrideUntil = Date.now() + 6500;
+      renderInspector(true);
     }
 
     const inspSection = document.getElementById('inspector');
@@ -568,14 +689,15 @@ with guard(subject="prod_ops_agent") as session:
       inspSection.addEventListener('bl:act-progress', function (e) {
         if (Date.now() < manualStageOverrideUntil) return;
         const p = e.detail.progress;
-        const stage = Math.min(3, Math.floor(p * 4));
+        // Hysteresis margin prevents flickering at stage boundaries
+        const stage = Math.min(3, Math.floor(p * 3.92));
         if (stage !== activeStageIdx) {
           activeStageIdx = stage;
-          renderInspector();
+          renderInspector(true);
         }
       });
     }
-    renderInspector();
+    renderInspector(false);
 
     async function loadPublicStats() {
       try {
