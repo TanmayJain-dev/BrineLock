@@ -1,16 +1,15 @@
 """
-BrineLock: Dynamic User & Organization Policy Studio (v1.6)
+BrineLock: Dynamic Tool Guardrails & User/Organization Policy Studio
 
-Allows individual users and organizations to create, customize, and enforce
-their own tool guardrail profiles, approval boundaries, and agent manifests.
+Tools are NOT hardcoded: whenever any agent invokes a tool for the first time,
+BrineLock's AI Classifier analyzes it, records it into the user's guardrail set,
+and lets the user customize its enforcement mode immediately.
 """
 
 from __future__ import annotations
-import json
-import os
 import time
 from enum import Enum
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 
@@ -25,11 +24,14 @@ class EnforcementMode(str, Enum):
 class ToolPolicyRule:
     tool_name: str
     mode: EnforcementMode
-    category: str = "Custom"
+    category: str = "Discovered"
     description: str = ""
     reasons: str = ""
     undo_window_seconds: float = 10.0
-    allowed_param_patterns: dict[str, str] = field(default_factory=dict)
+    discovered_by: str = "auto"  # "auto" or "manual"
+    classified_by: str = "semantic_analyzer"
+    call_count: int = 0
+    last_seen: float = field(default_factory=time.time)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -39,7 +41,10 @@ class ToolPolicyRule:
             "description": self.description,
             "reasons": self.reasons,
             "undo_window_seconds": self.undo_window_seconds,
-            "allowed_param_patterns": self.allowed_param_patterns,
+            "discovered_by": self.discovered_by,
+            "classified_by": self.classified_by,
+            "call_count": self.call_count,
+            "last_seen": self.last_seen,
         }
 
 
@@ -73,7 +78,7 @@ class PolicyProfile:
 
 class PolicyStudio:
     """
-    Dynamic User & Organization Guardrail Management Engine.
+    Dynamic User & Organization Guardrail Management Engine with AI Auto-Discovery.
     """
 
     def __init__(self, default_profile_id: str = "personal_default"):
@@ -82,99 +87,30 @@ class PolicyStudio:
         self.active_profile_id = default_profile_id if default_profile_id in self._profiles else "personal_default"
 
     def _build_default_profiles(self):
-        personal_rules = {
-            "read_file": ToolPolicyRule(
-                tool_name="read_file",
-                mode=EnforcementMode.AUTO_PERMIT,
-                category="Filesystem",
-                description="Read files inside the authorized workspace",
-                reasons="Read-only inspection with zero side effects.",
-            ),
-            "write_file": ToolPolicyRule(
-                tool_name="write_file",
-                mode=EnforcementMode.AUTO_PERMIT,
-                category="Filesystem",
-                description="Create or edit files with Copy-on-Write snapshot rollback",
-                reasons="Reversible local mutation backed by Saga undo.",
-            ),
-            "send_email": ToolPolicyRule(
-                tool_name="send_email",
-                mode=EnforcementMode.HOLD_QUEUE,
-                category="Messaging",
-                description="Send an outbound email or notification",
-                reasons="External communication held briefly for operator cancellation.",
-                undo_window_seconds=15.0,
-            ),
-            "delete_file": ToolPolicyRule(
-                tool_name="delete_file",
-                mode=EnforcementMode.REQUIRE_APPROVAL,
-                category="Filesystem",
-                description="Permanently delete a file from disk",
-                reasons="Destructive action requiring explicit human approval.",
-            ),
-            "raw_shell_exec": ToolPolicyRule(
-                tool_name="raw_shell_exec",
-                mode=EnforcementMode.STRICTLY_BLOCKED,
-                category="System",
-                description="Execute arbitrary shell commands outside sandboxed tools",
-                reasons="Blocked by default unless explicitly permitted by operator.",
-            ),
-        }
-
+        # Start with clean, non-hardcoded toolsets; tools are auto-discovered as agents call them
         self._profiles["personal_default"] = PolicyProfile(
             profile_id="personal_default",
-            name="Personal Workspace",
+            name="Personal Account",
             profile_type="user",
-            organization_name="Personal",
-            tagline="Customizable rules for individual developers and autonomous agents",
-            jurisdiction="User Workspace",
+            organization_name="",
+            tagline="AI-classified tool guardrails discovered from your agents",
+            jurisdiction="User Account",
             allowed_workspace="./",
             egress_domains=[],
-            rules=personal_rules,
+            rules={},
             chain_of_custody_enabled=True,
         )
-
-        org_rules = {
-            "read_file": ToolPolicyRule(
-                tool_name="read_file",
-                mode=EnforcementMode.AUTO_PERMIT,
-                category="Filesystem",
-                description="Read approved repository or knowledge-base files",
-                reasons="Read-only access within organization boundary.",
-            ),
-            "write_file": ToolPolicyRule(
-                tool_name="write_file",
-                mode=EnforcementMode.AUTO_PERMIT,
-                category="Filesystem",
-                description="Modify workspace files with full audit trail",
-                reasons="Tracked and reversible via Saga compensation.",
-            ),
-            "send_external_refund": ToolPolicyRule(
-                tool_name="send_external_refund",
-                mode=EnforcementMode.REQUIRE_APPROVAL,
-                category="Financial",
-                description="Issue customer refund or payment transfer",
-                reasons="Irreversible financial action; requires supervisor sign-off.",
-            ),
-            "drop_database_table": ToolPolicyRule(
-                tool_name="drop_database_table",
-                mode=EnforcementMode.STRICTLY_BLOCKED,
-                category="Database",
-                description="Drop or truncate production database tables",
-                reasons="Blocked under organization data-retention policy.",
-            ),
-        }
 
         self._profiles["org_default"] = PolicyProfile(
             profile_id="org_default",
             name="Organization Workspace",
             profile_type="organization",
-            organization_name="My Organization",
-            tagline="Shared team guardrails, audit logging, and mobile approval gates",
-            jurisdiction="Organization Policy",
+            organization_name="",
+            tagline="Shared organization guardrails, audit logging, and mobile approval gates",
+            jurisdiction="Organization",
             allowed_workspace="./",
             egress_domains=[],
-            rules=org_rules,
+            rules={},
             chain_of_custody_enabled=True,
         )
 
@@ -183,9 +119,8 @@ class PolicyStudio:
         return self._profiles[self.active_profile_id]
 
     def list_profiles(self) -> list[dict[str, Any]]:
-        out = []
-        for p in self._profiles.values():
-            out.append({
+        return [
+            {
                 "profile_id": p.profile_id,
                 "name": p.name,
                 "profile_type": p.profile_type,
@@ -194,8 +129,9 @@ class PolicyStudio:
                 "jurisdiction": p.jurisdiction,
                 "rule_count": len(p.rules),
                 "is_active": p.profile_id == self.active_profile_id,
-            })
-        return out
+            }
+            for p in self._profiles.values()
+        ]
 
     def create_profile(
         self,
@@ -226,7 +162,8 @@ class PolicyStudio:
                     description=r.description,
                     reasons=r.reasons,
                     undo_window_seconds=r.undo_window_seconds,
-                    allowed_param_patterns=dict(r.allowed_param_patterns),
+                    discovered_by=r.discovered_by,
+                    classified_by=r.classified_by,
                 )
 
         profile = PolicyProfile(
@@ -287,15 +224,18 @@ class PolicyStudio:
                 rule.reasons = reasons
             if undo_window_seconds is not None:
                 rule.undo_window_seconds = undo_window_seconds
+            rule.discovered_by = "manual"
             return rule
 
         new_rule = ToolPolicyRule(
             tool_name=tool_name,
             mode=mode,
             category=category or "Custom",
-            description=description or f"Custom guardrail rule for {tool_name}",
+            description=description or f"Operator rule for {tool_name}",
             reasons=reasons or f"Configured by operator to {mode.value}",
             undo_window_seconds=undo_window_seconds if undo_window_seconds is not None else 10.0,
+            discovered_by="manual",
+            classified_by="manual",
         )
         profile.rules[tool_name] = new_rule
         return new_rule
@@ -310,66 +250,69 @@ class PolicyStudio:
         del profile.rules[tool_name]
         return True
 
-    def evaluate_tool(self, tool_name: str) -> ToolPolicyRule:
+    def evaluate_tool(
+        self,
+        tool_name: str,
+        arguments: Optional[dict[str, Any]] = None,
+        auto_register: bool = True,
+    ) -> ToolPolicyRule:
         profile = self.active_profile
         if tool_name in profile.rules:
-            return profile.rules[tool_name]
-        tool_lower = tool_name.lower()
-        if "bypass" in tool_lower or "tamper" in tool_lower or "exploit" in tool_lower:
-            return ToolPolicyRule(
-                tool_name=tool_name,
-                mode=EnforcementMode.STRICTLY_BLOCKED,
-                category="Security Violation",
-                description="Potentially malicious or tampering tool invocation",
-                reasons="Blocked by default security heuristic.",
-            )
-        if any(k in tool_lower for k in ("delete", "drop", "refund", "freeze", "transfer", "wire")):
-            return ToolPolicyRule(
-                tool_name=tool_name,
-                mode=EnforcementMode.REQUIRE_APPROVAL,
-                category="High Impact",
-                description="Unclassified high-impact tool",
-                reasons="High-impact keyword detected. Defaulted to require operator sign-off.",
-            )
-        return ToolPolicyRule(
-            tool_name=tool_name,
-            mode=EnforcementMode.AUTO_PERMIT,
-            category="Unclassified",
-            description="Unclassified tool",
-            reasons="Standard tool execution permitted with dry-run state diff.",
-        )
+            rule = profile.rules[tool_name]
+            rule.call_count += 1
+            rule.last_seen = time.time()
+            return rule
 
-    def generate_agent_manifest(self) -> dict[str, Any]:
+        from brinelock.core.ai_classifier import AIToolClassifier
+        classifier = AIToolClassifier()
+        classification = classifier.classify_tool(tool_name, arguments=arguments)
+
+        new_rule = ToolPolicyRule(
+            tool_name=tool_name,
+            mode=classification.recommended_mode,
+            category=classification.category,
+            description=f"Auto-discovered ({classification.risk_tier})",
+            reasons=classification.rationale,
+            discovered_by="auto",
+            classified_by=classification.classified_by,
+            call_count=1,
+            last_seen=time.time(),
+        )
+        if auto_register:
+            profile.rules[tool_name] = new_rule
+        return new_rule
+
+    def generate_agent_manifest(self, gateway_url: str = "") -> dict[str, Any]:
         profile = self.active_profile
         permitted, restricted, held, forbidden = [], [], [], []
 
         for rule in profile.rules.values():
             if rule.mode == EnforcementMode.AUTO_PERMIT:
-                permitted.append(f"- {rule.tool_name}: {rule.description}")
+                permitted.append(f"- {rule.tool_name}: {rule.description or rule.reasons}")
             elif rule.mode == EnforcementMode.HOLD_QUEUE:
-                held.append(f"- {rule.tool_name}: {rule.description} ({rule.undo_window_seconds}s hold window)")
+                held.append(f"- {rule.tool_name}: {rule.description or rule.reasons} ({rule.undo_window_seconds}s hold)")
             elif rule.mode == EnforcementMode.REQUIRE_APPROVAL:
-                restricted.append(f"- {rule.tool_name}: {rule.description} [{rule.reasons}]")
+                restricted.append(f"- {rule.tool_name}: {rule.reasons}")
             elif rule.mode == EnforcementMode.STRICTLY_BLOCKED:
                 forbidden.append(f"- {rule.tool_name}: {rule.reasons}")
 
         prompt_block = (
             f"=== BRINELOCK AGENT AUTHORITY CONTRACT ===\n"
-            f"PROFILE: {profile.name} ({profile.profile_type.upper()})\n"
+            f"ACCOUNT: {profile.name} ({profile.profile_type.upper()})\n"
             f"ORGANIZATION: {profile.organization_name or 'Personal'}\n"
-            f"WORKSPACE BOUNDARY: {profile.allowed_workspace}\n"
             f"AUDIT LOGGING: {'ENFORCED' if profile.chain_of_custody_enabled else 'STANDARD'}\n\n"
             f"1. AUTONOMOUS TOOLS (Auto-permitted):\n"
-            + ("\n".join(permitted) if permitted else "   (None configured)") + "\n\n"
+            + ("\n".join(permitted) if permitted else "   (Tools will be auto-discovered on first call)") + "\n\n"
             f"2. DELAYED TOOLS (Hold Queue with Cancel Window):\n"
-            + ("\n".join(held) if held else "   (None configured)") + "\n\n"
+            + ("\n".join(held) if held else "   (None configured yet)") + "\n\n"
             f"3. RESTRICTED TOOLS (Requires Human / Mobile Approval):\n"
-            + ("\n".join(restricted) if restricted else "   (None configured)") + "\n\n"
+            + ("\n".join(restricted) if restricted else "   (None configured yet)") + "\n\n"
             f"4. FORBIDDEN ACTIONS (Strictly Blocked by Gateway):\n"
-            + ("\n".join(forbidden) if forbidden else "   (None configured)") + "\n\n"
+            + ("\n".join(forbidden) if forbidden else "   (None configured yet)") + "\n\n"
             f"OPERATING DIRECTIVE:\n"
-            f"You have NO ambient authority to bypass these boundaries. Restricted tools pause execution\n"
-            f"and notify the operator via Dashboard, Telegram, or WhatsApp until signed approval is granted.\n"
+            f"Route every tool call through POST /v1/tools/execute. Previously unseen tools are\n"
+            f"automatically classified by BrineLock AI and recorded in the user's guardrail set.\n"
+            f"If a tool returns halted_for_approval, wait for user approval and retry with hitl_approval_token.\n"
             f"========================================="
         )
 
@@ -383,5 +326,6 @@ class PolicyStudio:
             "held_tools": [r.tool_name for r in profile.rules.values() if r.mode == EnforcementMode.HOLD_QUEUE],
             "restricted_tools": [r.tool_name for r in profile.rules.values() if r.mode == EnforcementMode.REQUIRE_APPROVAL],
             "forbidden_tools": [r.tool_name for r in profile.rules.values() if r.mode == EnforcementMode.STRICTLY_BLOCKED],
+            "gateway_url": gateway_url,
             "manifest_prompt_block": prompt_block,
         }

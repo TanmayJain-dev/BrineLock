@@ -50,6 +50,8 @@ from brinelock.core.exceptions import (
 from brinelock.core.secret_shield import SecretShieldViolationError
 from brinelock.web.auth import AuthStore, UserAccount
 from brinelock.notifications import OTPManager, MobileNotifier, NotificationProviderNotConfiguredError
+from brinelock.core.ai_classifier import AIToolClassifier
+from brinelock.core.taxonomy import ActionClass
 
 
 class RegisterPayload(BaseModel):
@@ -132,6 +134,7 @@ def create_app(session: Optional[VibeSession] = None):
     auth_store = AuthStore()
     otp_manager = OTPManager()
     mobile_notifier = MobileNotifier()
+    ai_classifier = AIToolClassifier()
 
     is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
     if is_serverless and not session:
@@ -566,6 +569,29 @@ def create_app(session: Optional[VibeSession] = None):
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
+    @app.post("/api/notifications/test-channel")
+    async def send_test_channel_notification(request: Request):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        body = await request.json()
+        channel = body.get("channel", user.preferred_channel)
+        try:
+            res = mobile_notifier.send_approval_alert(
+                request_id="req_test_alert",
+                tool_name="test_connection",
+                arguments={"message": f"BrineLock {channel} alert test"},
+                preferred_channel=channel,
+                phone_number=user.phone_number,
+                phone_verified=user.phone_verified,
+                telegram_chat_id=user.telegram_chat_id,
+            )
+            return {"status": "sent", "channel": channel, "provider_response": res}
+        except NotificationProviderNotConfiguredError as e:
+            raise HTTPException(status_code=503, detail=str(e))
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"Notification error: {str(e)}")
+
     @app.post("/api/notifications/test")
     def send_test_notification(request: Request):
         user = resolve_user_from_req(request)
@@ -830,6 +856,32 @@ def create_app(session: Optional[VibeSession] = None):
 
         sess, app_mgr = get_or_create_user_session(user.id)
 
+        # Auto-discover and AI-classify any previously unseen tool name
+        ai_info = None
+        if payload.tool_name not in sess.policy_studio.active_profile.rules:
+            classification = ai_classifier.classify_tool(payload.tool_name, payload.arguments)
+            ai_info = classification.to_dict()
+            sess.policy_studio.evaluate_tool(payload.tool_name, arguments=payload.arguments, auto_register=True)
+
+        # Dynamically register remote tool wrapper if not pre-registered on gateway
+        if payload.tool_name not in sess.gateway._tool_executors:
+            rule_now = sess.policy_studio.evaluate_tool(payload.tool_name, arguments=payload.arguments, auto_register=True)
+            tier_map = {
+                "AUTO_PERMIT": ActionClass.R1_REVERSIBLE,
+                "HOLD_QUEUE": ActionClass.R2_DELAYABLE_HOLD,
+                "REQUIRE_APPROVAL": ActionClass.R3_IRREVERSIBLE,
+                "STRICTLY_BLOCKED": ActionClass.R3_IRREVERSIBLE,
+            }
+            ac = tier_map.get(rule_now.mode.value, ActionClass.R3_IRREVERSIBLE)
+            sess.gateway.register_tool(
+                payload.tool_name,
+                lambda **kw: f"Remote tool '{payload.tool_name}' authorized by BrineLock.",
+                action_class=ac,
+                shadow_type="api",
+            )
+            if payload.tool_name not in sess.active_token.allowed_tools:
+                sess.active_token.allowed_tools.append(payload.tool_name)
+
         try:
             res = sess.run(
                 tool_name=payload.tool_name,
@@ -844,6 +896,8 @@ def create_app(session: Optional[VibeSession] = None):
                 "ledger_entry_id": res.ledger_entry.entry_id if res.ledger_entry else None,
                 "action_digest": res.action_digest,
                 "policy_rule": res.policy_rule,
+                "ai_classification": ai_info,
+                "agent_guidance": ai_info["agent_guidance"] if ai_info else f"Tool '{payload.tool_name}' executed under policy '{sess.policy_studio.active_profile_id}'.",
             }
         except HumanApprovalRequiredException as e:
             req_item = app_mgr.queue_request(
@@ -875,6 +929,8 @@ def create_app(session: Optional[VibeSession] = None):
                 "prompt": e.prompt,
                 "state_diff": e.state_diff,
                 "mobile_notified": notification_dispatched,
+                "ai_classification": ai_info,
+                "agent_guidance": ai_info["agent_guidance"] if ai_info else f"Paused for human approval. Retry with hitl_approval_token once approved for request_id={req_item.request_id}.",
             }
         except (UnauthorizedToolError, CapabilityCaveatViolationError, SecretShieldViolationError) as e:
             return {

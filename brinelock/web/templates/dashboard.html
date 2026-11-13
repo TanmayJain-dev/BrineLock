@@ -88,10 +88,23 @@
         <button onclick="fetchStatus(true)" class="p-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs transition-all" title="Refresh live telemetry">
           <span class="material-symbols-outlined text-[18px]">refresh</span>
         </button>
-        <button id="user-account-pill" onclick="promptGoogleSignIn()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
-          <span class="material-symbols-outlined text-[16px]">account_circle</span>
-          <span>Sign in with Google</span>
-        </button>
+        <div class="relative" id="profile-menu-wrapper">
+          <button id="user-account-pill" onclick="handleAccountClick()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+            <span class="material-symbols-outlined text-[16px]">account_circle</span>
+            <span>Sign in with Google</span>
+          </button>
+          <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
+            <button onclick="openSettingsTab()" class="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium">
+              <span class="material-symbols-outlined text-[16px] text-slate-500">manage_accounts</span>
+              <span>Profile &amp; Settings</span>
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button onclick="logoutUser()" class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-semibold">
+              <span class="material-symbols-outlined text-[16px]">logout</span>
+              <span>Log Out</span>
+            </button>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -100,36 +113,6 @@
   <!-- ================= MAIN CONTAINER ================= -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
     
-    <!-- Profile / Organization Banner -->
-    <div class="bg-white border border-slate-200 rounded-xl p-4 mb-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <span class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200">
-          <span class="material-symbols-outlined text-[22px]">admin_panel_settings</span>
-        </span>
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Active Security Profile:</span>
-            <select id="profile-select" onchange="switchProfile(this.value)" class="text-xs font-headline font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1 focus:outline-none focus:border-blue-500 cursor-pointer">
-              <option value="personal_default">Personal Workspace (User)</option>
-              <option value="org_default">Organization Workspace (Org)</option>
-            </select>
-            <button onclick="openCreateProfileModal()" class="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold flex items-center gap-1">
-              <span class="material-symbols-outlined text-[14px]">add</span>
-              <span>New User / Org Profile</span>
-            </button>
-          </div>
-          <div class="text-[11px] text-slate-500 font-label flex items-center gap-1.5 mt-0.5">
-            <span id="profile-jurisdiction">Workspace: Personal / Organization Policy</span>
-            <span>&middot;</span>
-            <span class="text-emerald-600 font-semibold flex items-center gap-1">
-              <span class="material-symbols-outlined text-[13px]">verified</span>
-              Section 63 BSA 2023 / Section 65B IEA Non-Repudiation Enforced
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- 4 High-Density Key Metric Tiles -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       <!-- 1 -->
@@ -191,7 +174,11 @@
       </button>
       <button onclick="switchMainTab('tab-manifest')" id="btn-tab-manifest" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
         <span class="material-symbols-outlined text-[18px]">description</span>
-        <span>Agent Manifest Prompt</span>
+        <span>Agent Contract</span>
+      </button>
+      <button onclick="switchMainTab('tab-settings')" id="btn-tab-settings" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
+        <span class="material-symbols-outlined text-[18px]">settings</span>
+        <span>Profile &amp; Settings</span>
       </button>
     </div>
 
@@ -257,40 +244,6 @@
             </div>
           </div>
 
-          <!-- Mobile Alerts & OTP Verification Card -->
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
-                <span class="material-symbols-outlined text-emerald-600 text-[18px]">notifications_active</span>
-                <span>Mobile Alerts (Telegram / WhatsApp)</span>
-              </h3>
-              <span id="phone-verified-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">Unverified</span>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input id="org-name-input" type="text" placeholder="Organization / Team Name" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500">
-              <select id="preferred-channel-select" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-blue-500">
-                <option value="whatsapp">WhatsApp Alerts</option>
-                <option value="telegram">Telegram Alerts</option>
-              </select>
-            </div>
-            <div class="flex items-center gap-2">
-              <input id="telegram-chat-input" type="text" placeholder="Telegram Chat ID" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-              <button onclick="linkTelegramBot()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold whitespace-nowrap">Link Telegram</button>
-              <button onclick="saveUserProfile()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap">Save</button>
-            </div>
-            <div id="provider-status-line" class="text-[10px] text-slate-500 font-mono">Checking Telegram / WhatsApp provider status...</div>
-            <div class="pt-2 border-t border-slate-100 space-y-2">
-              <div class="flex items-center gap-2">
-                <input id="phone-number-input" type="tel" placeholder="+919876543210 (E.164 format)" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="sendMobileOtp()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap">Send OTP</button>
-              </div>
-              <div id="otp-verify-row" class="flex items-center gap-2">
-                <input id="otp-code-input" type="text" maxlength="6" placeholder="6-digit OTP" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="verifyMobileOtp()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">Verify OTP</button>
-                <button onclick="testMobileAlert()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap">Test Alert</button>
-              </div>
-            </div>
-          </div>
 
         </div>
 
@@ -420,6 +373,124 @@
         <a href="mailto:jainptanmay@gmail.com" class="hover:text-slate-800 transition-colors">Support</a>
       </div>
     </footer>
+
+
+    <!-- ================= TAB 4: PROFILE & SETTINGS ================= -->
+    <div id="tab-settings" class="tab-pane hidden space-y-6 mb-8">
+
+      <!-- Section 1: Account & Organization -->
+      <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="font-headline font-bold text-base text-slate-900 flex items-center gap-2">
+              <span class="material-symbols-outlined text-blue-600 text-[20px]">manage_accounts</span>
+              <span>Account &amp; Organization</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Configure your personal account or set up an organization workspace.</p>
+          </div>
+          <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[15px]">logout</span>
+            <span>Log Out</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Display Name</label>
+            <input id="display-name-input" type="text" placeholder="Your name" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Workspace Mode</label>
+            <select id="profile-select" onchange="switchProfile(this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-blue-500">
+              <option value="personal_default">Personal Account</option>
+              <option value="org_default">Organization Workspace</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Organization Name (optional)</label>
+            <input id="org-name-input" type="text" placeholder="e.g. Acme Corp" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <span id="profile-jurisdiction" class="text-[11px] text-slate-500">Workspace: Personal Account</span>
+          <button onclick="saveUserProfile()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save Account &amp; Organization</button>
+        </div>
+      </div>
+
+      <!-- Section 2 & 3: Separate WhatsApp & Telegram Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- WhatsApp Alerts Section -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-600 text-[19px]">chat</span>
+                <span>WhatsApp Alerts</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Verify your mobile number to receive approval alerts from BrineLock's WhatsApp service.</p>
+            </div>
+            <span id="phone-verified-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">Unverified</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Your WhatsApp Number (E.164 format)</label>
+              <div class="flex items-center gap-2">
+                <input id="phone-number-input" type="tel" placeholder="+919876543210" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
+                <button onclick="sendMobileOtp()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap">Send OTP</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Enter 6-Digit OTP</label>
+              <div class="flex items-center gap-2">
+                <input id="otp-code-input" type="text" maxlength="6" placeholder="123456" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
+                <button onclick="verifyMobileOtp()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">Verify Number</button>
+              </div>
+            </div>
+            <div class="pt-2 flex items-center justify-between">
+              <span id="wa-provider-status" class="text-[11px] text-slate-500 font-mono">Checking WhatsApp status...</span>
+              <button onclick="testChannelAlert('whatsapp')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Test WhatsApp Alert</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telegram Alerts Section -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
+                <span class="material-symbols-outlined text-sky-600 text-[19px]">send</span>
+                <span>Telegram Alerts</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Connect your Telegram in 1 click to approve or reject agent actions with one tap.</p>
+            </div>
+            <span id="tg-linked-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">Not Linked</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <button onclick="linkTelegramBot()" class="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs">
+                <span class="material-symbols-outlined text-[17px]">link</span>
+                <span>Connect with BrineLock Telegram Bot (1-Click)</span>
+              </button>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Or Enter Telegram Chat ID Manually</label>
+              <div class="flex items-center gap-2">
+                <input id="telegram-chat-input" type="text" placeholder="e.g. 123456789" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
+                <button onclick="saveTelegramChat()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save</button>
+              </div>
+            </div>
+            <div class="pt-2 flex items-center justify-between">
+              <span id="tg-provider-status" class="text-[11px] text-slate-500 font-mono">Checking Telegram status...</span>
+              <button onclick="testChannelAlert('telegram')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Test Telegram Alert</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
 
   </main>
 
@@ -737,24 +808,24 @@
 
     async function saveUserProfile() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const display_name = document.getElementById('display-name-input').value.trim();
       const organization_name = document.getElementById('org-name-input').value.trim();
-      const telegram_chat_id = document.getElementById('telegram-chat-input').value.trim();
-      const preferred_channel = document.getElementById('preferred-channel-select').value;
       const res = await fetch('/api/profile/update', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ organization_name, telegram_chat_id, preferred_channel })
+        body: JSON.stringify({ display_name, organization_name })
       });
       if (res.ok) {
-        showToast('Saved profile & notification preferences', 'success');
+        showToast('Saved account & organization settings', 'success');
+        fetchPolicies();
       }
     }
 
     async function sendMobileOtp() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const phone_number = document.getElementById('phone-number-input').value.trim();
-      const channel = document.getElementById('preferred-channel-select').value;
-      const telegram_chat_id = document.getElementById('telegram-chat-input').value.trim();
+      const channel = 'whatsapp';
+      const telegram_chat_id = '';
       const res = await fetch('/api/notifications/otp/send', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -1092,10 +1163,17 @@
           currentApiKey = data.primary_api_key;
           document.getElementById('api-key-display').innerText = currentApiKey;
           if (data.user) {
+            if (data.user.display_name) document.getElementById('display-name-input').value = data.user.display_name;
             if (data.user.organization_name) document.getElementById('org-name-input').value = data.user.organization_name;
-            if (data.user.telegram_chat_id) document.getElementById('telegram-chat-input').value = data.user.telegram_chat_id;
-            if (data.user.preferred_channel) document.getElementById('preferred-channel-select').value = data.user.preferred_channel;
-            if (data.user.phone_number) document.getElementById('phone-number-input').value = data.user.phone_number;
+            if (data.user.telegram_chat_id) {
+              document.getElementById('telegram-chat-input').value = data.user.telegram_chat_id;
+              const tgB = document.getElementById('tg-linked-badge');
+              if (tgB) {
+                tgB.innerText = 'Linked';
+                tgB.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+              }
+            }
+                        if (data.user.phone_number) document.getElementById('phone-number-input').value = data.user.phone_number;
             if (data.user.phone_verified) {
               document.getElementById('phone-verified-badge').innerText = 'Verified';
               document.getElementById('phone-verified-badge').className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
@@ -1124,6 +1202,60 @@
     });
 
 
+
+    function handleAccountClick() {
+      if (!isAuthenticated) {
+        promptGoogleSignIn();
+        return;
+      }
+      const dd = document.getElementById('profile-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    function openSettingsTab() {
+      const dd = document.getElementById('profile-dropdown');
+      if (dd) dd.classList.add('hidden');
+      switchMainTab('tab-settings');
+    }
+
+    async function logoutUser() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    }
+
+    async function saveTelegramChat() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const telegram_chat_id = document.getElementById('telegram-chat-input').value.trim();
+      const res = await fetch('/api/profile/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ telegram_chat_id, preferred_channel: 'telegram' })
+      });
+      if (res.ok) {
+        const badge = document.getElementById('tg-linked-badge');
+        if (badge && telegram_chat_id) {
+          badge.innerText = 'Linked';
+          badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        }
+        showToast('Telegram Chat ID saved!', 'success');
+      }
+    }
+
+    async function testChannelAlert(channel) {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const res = await fetch('/api/notifications/test-channel', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ channel })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`Test ${channel} alert sent!`, 'success');
+      } else {
+        showToast(data.detail || `Failed to send ${channel} test`, 'error', 5000);
+      }
+    }
+
     async function linkTelegramBot() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const res = await fetch('/api/notifications/telegram/link');
@@ -1145,11 +1277,11 @@
       try {
         const res = await fetch('/api/notifications/status');
         const data = await res.json();
-        const el = document.getElementById('provider-status-line');
-        if (el && data.providers) {
-          const tg = data.providers.telegram ? 'Telegram: Ready' : 'Telegram: Set TELEGRAM_BOT_TOKEN';
-          const wa = data.providers.whatsapp ? 'WhatsApp: Ready' : 'WhatsApp: Set Meta/Twilio keys';
-          el.innerText = `${tg} · ${wa}`;
+        if (data.providers) {
+          const waEl = document.getElementById('wa-provider-status');
+          const tgEl = document.getElementById('tg-provider-status');
+          if (waEl) waEl.innerText = data.providers.whatsapp ? 'WhatsApp Service: Online' : 'WhatsApp Service: Offline on server';
+          if (tgEl) tgEl.innerText = data.providers.telegram ? 'Telegram Bot: Online' : 'Telegram Bot: Offline on server';
         }
       } catch (e) {}
     }

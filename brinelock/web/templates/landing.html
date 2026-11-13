@@ -12,7 +12,49 @@
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <!-- Tailwind CSS -->
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries">
+    async function syncLandingAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (data.authenticated && data.user) {
+          const nav = document.getElementById('nav-auth-actions');
+          if (nav) {
+            nav.innerHTML = `
+              <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant/50 text-xs font-medium text-on-surface">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>${data.user.email}</span>
+              </span>
+              <a href="/dashboard" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-colors shadow-sm">
+                Open Console
+              </a>
+              <button onclick="logoutUser()" class="px-3 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer">
+                Log Out
+              </button>
+            `;
+          }
+          const heroBtn = document.getElementById('hero-auth-cta');
+          if (heroBtn) {
+            heroBtn.onclick = () => { window.location.href = '/dashboard'; };
+            heroBtn.querySelector('span').innerText = 'Open Console & API Key';
+          }
+          const bottomBtn = document.getElementById('bottom-auth-cta');
+          if (bottomBtn) {
+            bottomBtn.onclick = () => { window.location.href = '/dashboard'; };
+            bottomBtn.querySelector('span').innerText = 'Open Console & API Key';
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function logoutUser() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.reload();
+    }
+
+    syncLandingAuth();
+
+</script>
 <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -136,7 +178,7 @@
 <a class="text-secondary hover:text-on-surface transition-colors duration-150" href="#comparison">Pricing</a>
 </nav>
 <!-- Trailing Actions -->
-<div class="flex items-center gap-4">
+<div id="nav-auth-actions" class="flex items-center gap-3">
 <button onclick="openGoogleAuthModal()" class="hidden sm:inline-block font-label text-sm font-medium text-secondary hover:text-on-surface transition-colors duration-150 cursor-pointer">
           Sign In
         </button>
@@ -171,7 +213,7 @@
         </p>
 <!-- CTA Cluster & CLI Command -->
 <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
-<button onclick="openGoogleAuthModal()" class="w-full sm:w-auto px-7 py-3.5 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+<button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="w-full sm:w-auto px-7 py-3.5 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
 <span>Sign in with Google for API Key</span>
 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
 </button>
@@ -472,7 +514,7 @@ sentinel = Sentinel(
         </p>
 <!-- Direct Action Form -->
 <div class="flex items-center justify-center gap-3 max-w-md mx-auto mb-6">
-<button onclick="openGoogleAuthModal()" class="px-7 py-3.5 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap shadow-sm flex items-center gap-2 cursor-pointer">
+<button id="bottom-auth-cta" onclick="openGoogleAuthModal()" class="px-7 py-3.5 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap shadow-sm flex items-center gap-2 cursor-pointer">
             <span>Sign in with Google to Get API Key</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
@@ -504,7 +546,7 @@ sentinel = Sentinel(
 <a class="hover:text-on-surface transition-colors duration-150" href="#">Security &amp; Compliance</a>
 <a class="hover:text-on-surface transition-colors duration-150" href="/privacy">Privacy Policy</a>
 <a class="hover:text-on-surface transition-colors duration-150" href="/terms">Terms of Service</a>
-<a class="flex items-center gap-1.5 text-tertiary hover:text-on-surface transition-colors duration-150 font-medium" href="#">
+<a class="flex items-center gap-1.5 text-tertiary hover:text-on-surface transition-colors duration-150 font-medium" href="/v1/health">
 <span class="w-2 h-2 rounded-full bg-tertiary"></span> Status
         </a>
 </div>

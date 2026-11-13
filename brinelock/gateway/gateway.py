@@ -152,7 +152,17 @@ class SentinelGateway:
         hold_r2: bool = False,
     ) -> GatewayExecutionResult:
         tool_meta = self.taxonomy.classify_or_default(tool_name)
-        policy_rule = self.policy_studio.evaluate_tool(tool_name)
+        registered_meta = self.taxonomy.get(tool_name)
+        if registered_meta and tool_name not in self.policy_studio.active_profile.rules:
+            if registered_meta.action_class in (ActionClass.R0_READ_ONLY, ActionClass.R1_REVERSIBLE):
+                self.policy_studio.update_rule(
+                    tool_name=tool_name,
+                    mode=EnforcementMode.AUTO_PERMIT,
+                    category="Registered Tool",
+                    description=registered_meta.description or f"Registered {registered_meta.action_class.value} tool",
+                    reasons=f"Registered as {registered_meta.action_class.value} on gateway.",
+                )
+        policy_rule = self.policy_studio.evaluate_tool(tool_name, arguments=arguments, auto_register=True)
 
         # Check Policy Studio enforcement mode
         if policy_rule.mode == EnforcementMode.STRICTLY_BLOCKED:
