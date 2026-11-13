@@ -656,6 +656,12 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/webhooks/telegram")
     async def telegram_webhook(request: Request):
+        secret_expected = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+        if secret_expected:
+            incoming_secret = request.headers.get("x-telegram-bot-api-secret-token", "")
+            if not secrets.compare_digest(incoming_secret, secret_expected):
+                raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret")
+
         body = await request.json()
 
         cb = body.get("callback_query")
