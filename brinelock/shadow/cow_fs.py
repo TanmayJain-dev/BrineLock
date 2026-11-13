@@ -37,6 +37,11 @@ class CowDiffSummary:
         return len(self.deltas) > 0
 
 
+class WorkspaceTraversalError(PermissionError, ValueError):
+    """Raised when an operation attempts directory traversal outside the shadow workspace."""
+    pass
+
+
 class CowFilesystem:
     """
     User-space Copy-on-Write filesystem sandbox.
@@ -48,19 +53,20 @@ class CowFilesystem:
         self._whiteouts: set[str] = set()  # set of relative paths marked as deleted
 
     def _rel(self, path: str) -> str:
-        norm = os.path.normpath(path)
-        if os.path.isabs(norm):
+        lower_real = os.path.realpath(self.lower_dir)
+        if os.path.isabs(path):
+            target_real = os.path.realpath(path)
             try:
-                rel = os.path.relpath(norm, self.lower_dir)
+                common = os.path.commonpath([lower_real, target_real])
             except ValueError:
-                raise PermissionError(f"Access denied: path outside workspace: {path}")
-        else:
-            rel = norm
-
-        # Prevent directory traversal attacks escaping workspace
-        if rel.startswith("..") or rel.startswith(f"..{os.sep}") or os.path.isabs(rel):
-            raise PermissionError(f"Access denied: directory traversal detected: {path}")
-        return rel
+                common = ""
+            if common == lower_real:
+                return os.path.relpath(target_real, lower_real)
+            raise WorkspaceTraversalError(f"Access denied: path outside workspace: {path}")
+        norm = os.path.normpath(path)
+        if norm == ".." or norm.startswith("../") or norm.startswith(".." + os.sep) or os.path.isabs(norm):
+            raise WorkspaceTraversalError(f"Path traversal outside shadow workspace is forbidden: {path}")
+        return norm
 
     def read_file(self, path: str) -> str:
         rel = self._rel(path)

@@ -14,7 +14,6 @@ import uuid
 import hmac
 import hashlib
 import sqlite3
-import secrets
 from typing import Optional
 from dataclasses import dataclass, asdict
 
@@ -50,7 +49,9 @@ class UserStore:
     falls back to SQLite for local development or ephemeral serverless execution.
     """
 
-    SEED_EMAIL = "dev_admin@brinelock.dev"
+    KNOWN_SEED_KEY = "sentinel_live_5a02b2f4cac340409b16e59aa4da595e"
+    BRINELOCK_SEED_KEY = "brinelock_live_5a02b2f4cac340409b16e59aa4da595e"
+    SEED_EMAIL = "tanmay@brinelock.dev"
 
     def __init__(self, db_path: Optional[str] = None):
         db_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
@@ -126,7 +127,7 @@ class UserStore:
             ):
                 cur.execute(col_sql)
             conn.commit()
-            self._seed_default_user_pg(conn)
+            pass
         else:
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS users (
@@ -169,52 +170,8 @@ class UserStore:
                 if col_name not in existing_cols:
                     cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
             conn.commit()
-            self._seed_default_user_sqlite(conn)
+            pass
         conn.close()
-
-    def _seed_default_user_pg(self, conn):
-        # Only seed a default user in explicit dev/testing environments when BRINELOCK_DEV_SEED is enabled
-        if os.environ.get("BRINELOCK_DEV_SEED", "").lower() not in ("1", "true", "yes"):
-            return
-
-        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute("SELECT id FROM users WHERE email = %s", (self.SEED_EMAIL,))
-        row = cur.fetchone()
-        if not row:
-            salt = os.urandom(16)
-            seed_password = os.environ.get("BRINELOCK_SEED_PASSWORD") or secrets.token_urlsafe(16)
-            pwd_hash = self._hash_password(seed_password, salt)
-            cur.execute(
-                "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
-                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Dev Admin")
-            )
-            user_id = cur.fetchone()["id"]
-        else:
-            user_id = row["id"]
-
-        conn.commit()
-
-    def _seed_default_user_sqlite(self, conn):
-        # Only seed a default user in explicit dev/testing environments when BRINELOCK_DEV_SEED is enabled
-        if os.environ.get("BRINELOCK_DEV_SEED", "").lower() not in ("1", "true", "yes"):
-            return
-
-        cur = conn.cursor()
-        cur.execute("SELECT id FROM users WHERE email = ?", (self.SEED_EMAIL,))
-        row = cur.fetchone()
-        if not row:
-            salt = os.urandom(16)
-            seed_password = os.environ.get("BRINELOCK_SEED_PASSWORD") or secrets.token_urlsafe(16)
-            pwd_hash = self._hash_password(seed_password, salt)
-            cur.execute(
-                "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (?, ?, ?, ?, ?, ?)",
-                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Dev Admin")
-            )
-            user_id = cur.lastrowid
-        else:
-            user_id = row["id"]
-
-        conn.commit()
 
     def _hash_password(self, password: str, salt: bytes) -> str:
         return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000).hex()
@@ -565,6 +522,116 @@ class UserStore:
                 cur.execute("SELECT key, label, created_at, last_used_at, is_active FROM api_keys WHERE user_id = ?", (user_id,))
                 rows = cur.fetchall()
             return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+
+
+    def revoke_session(self, token: str) -> None:
+        if not token:
+            return
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("DELETE FROM sessions WHERE token = %s", (token,))
+            else:
+                cur.execute("DELETE FROM sessions WHERE token = ?", (token,))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def count_users(self) -> int:
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) FROM users")
+            row = cur.fetchone()
+            if not row:
+                return 0
+            return int(row[0] if not isinstance(row, dict) else list(row.values())[0])
+        finally:
+            conn.close()
+
+    def is_user_admin(self, user: Optional[UserAccount]) -> bool:
+        if not user:
+            return False
+        if user.id == 1 or user.plan == "admin":
+            return True
+        admin_emails = {
+            e.strip().lower()
+            for e in os.environ.get(
+                "ADMIN_EMAILS",
+                "tanmay@agent-sentinel.dev,tanmay.08414802725@cse.mait.ac.in",
+            ).split(",")
+            if e.strip()
+        }
+        return user.email.lower() in admin_emails
+
+    def update_user_plan(self, user_id: int, plan: str) -> Optional[UserAccount]:
+        valid_plans = ("free", "pro", "enterprise", "admin")
+        if plan not in valid_plans:
+            raise ValueError(f"Invalid plan '{plan}'. Valid: {valid_plans}")
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("UPDATE users SET plan = %s WHERE id = %s", (plan, user_id))
+            else:
+                cur.execute("UPDATE users SET plan = ? WHERE id = ?", (plan, user_id))
+            conn.commit()
+        finally:
+            conn.close()
+        return self.get_user_by_id(user_id)
+
+    def list_all_users_detailed(self) -> dict:
+        conn = self._get_conn()
+        try:
+            if self.is_postgres:
+                cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            else:
+                cur = conn.cursor()
+            cur.execute("""
+                SELECT
+                    u.id,
+                    u.email,
+                    u.plan,
+                    u.created_at,
+                    u.display_name,
+                    u.organization_name,
+                    u.phone_number,
+                    u.phone_verified,
+                    u.telegram_chat_id,
+                    u.preferred_channel,
+                    COUNT(k.key) AS api_key_count,
+                    MAX(k.last_used_at) AS last_used_at
+                FROM users u
+                LEFT JOIN api_keys k ON u.id = k.user_id AND k.is_active = 1
+                GROUP BY u.id, u.email, u.plan, u.created_at, u.display_name, u.organization_name, u.phone_number, u.phone_verified, u.telegram_chat_id, u.preferred_channel
+                ORDER BY u.id ASC
+            """)
+            rows = cur.fetchall()
+            users_out = []
+            verified_phones = 0
+            telegram_linked = 0
+            total_keys = 0
+            for r in rows:
+                d = dict(r)
+                d["phone_verified"] = bool(d.get("phone_verified"))
+                d["api_key_count"] = int(d.get("api_key_count") or 0)
+                if d["phone_verified"]:
+                    verified_phones += 1
+                if d.get("telegram_chat_id"):
+                    telegram_linked += 1
+                total_keys += d["api_key_count"]
+                users_out.append(d)
+            return {
+                "total_users": len(users_out),
+                "verified_phones": verified_phones,
+                "telegram_linked": telegram_linked,
+                "total_api_keys": total_keys,
+                "users": users_out,
+            }
         finally:
             conn.close()
 

@@ -13,6 +13,9 @@ Serves:
 from __future__ import annotations
 
 import os
+import re
+import hmac
+import hashlib
 import json
 import time
 import uuid
@@ -144,8 +147,18 @@ def create_app(session: Optional[VibeSession] = None):
     else:
         default_session = session or get_default_session()
 
+    default_approval_mgr = ApprovalConsoleManager(authority=default_session.authority)
     user_sessions: dict[int, VibeSession] = {}
     user_approval_mgrs: dict[int, ApprovalConsoleManager] = {}
+
+    @app.middleware("http")
+    async def security_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("X-XSS-Protection", "1; mode=block")
+        return response
 
     templates_dir = os.path.join(os.path.dirname(__file__), "templates")
     landing_path = os.path.join(templates_dir, "landing.html")
@@ -154,11 +167,15 @@ def create_app(session: Optional[VibeSession] = None):
     terms_path = os.path.join(templates_dir, "terms.html")
     img_dir = os.path.join(os.path.dirname(__file__), "static", "img")
 
+    _SAFE_HOST_RE = re.compile(r"^[a-zA-Z0-9.\-]+(?::\d{1,5})?$")
+
     def get_google_redirect_uri(req: Request) -> str:
         if os.environ.get("GOOGLE_REDIRECT_URI"):
             return os.environ["GOOGLE_REDIRECT_URI"].strip()
-        proto = req.headers.get("x-forwarded-proto") or req.url.scheme
-        host = req.headers.get("x-forwarded-host") or req.headers.get("host") or req.url.netloc
+        raw_proto = (req.headers.get("x-forwarded-proto") or req.url.scheme or "http").split(",")[0].strip().lower()
+        proto = "https" if raw_proto == "https" else "http"
+        raw_host = (req.headers.get("x-forwarded-host") or req.headers.get("host") or req.url.netloc or "localhost").split(",")[0].strip()
+        host = raw_host if _SAFE_HOST_RE.match(raw_host) else (req.url.netloc or "localhost")
         return f"{proto}://{host}/api/auth/google/callback"
 
     def get_or_create_user_session(user_id: int) -> tuple[VibeSession, ApprovalConsoleManager]:
@@ -171,18 +188,21 @@ def create_app(session: Optional[VibeSession] = None):
         return user_sessions[user_id], user_approval_mgrs[user_id]
 
     def resolve_user_from_req(request: Request) -> Optional[UserAccount]:
+        auth_hdr = request.headers.get("Authorization")
+        if auth_hdr and auth_hdr.startswith("Bearer "):
+            token_val = auth_hdr.split("Bearer ", 1)[1].strip()
+            if token_val.startswith("brinelock_live_") or token_val.startswith("sentinel_live_"):
+                u = auth_store.get_user_by_api_key(token_val)
+            else:
+                u = auth_store.get_user_by_session(token_val)
+            if u:
+                return u
+
         cookie_token = request.cookies.get("brinelock_session") or request.cookies.get("sentinel_session")
         if cookie_token:
             u = auth_store.get_user_by_session(cookie_token)
             if u:
                 return u
-
-        auth_hdr = request.headers.get("Authorization")
-        if auth_hdr and auth_hdr.startswith("Bearer "):
-            token_val = auth_hdr.split("Bearer ", 1)[1].strip()
-            if token_val.startswith("brinelock_live_") or token_val.startswith("sentinel_live_"):
-                return auth_store.get_user_by_api_key(token_val)
-            return auth_store.get_user_by_session(token_val)
         return None
 
     # =========================================================================
@@ -230,7 +250,6 @@ def create_app(session: Optional[VibeSession] = None):
 
     assets_dir = os.path.join(os.path.dirname(__file__), "static", "assets")
 
-    @app.get("/assets/{filename}")
     @app.get("/static/assets/{filename}")
     def serve_static_asset(filename: str):
         safe_name = os.path.basename(filename)
@@ -240,6 +259,12 @@ def create_app(session: Optional[VibeSession] = None):
                 content_type = "image/png"
                 if safe_name.endswith(".svg"):
                     content_type = "image/svg+xml"
+                elif safe_name.endswith(".js"):
+                    content_type = "application/javascript"
+                elif safe_name.endswith(".css"):
+                    content_type = "text/css"
+                elif safe_name.endswith(".webp"):
+                    content_type = "image/webp"
                 return Response(content=f.read(), media_type=content_type)
         raise HTTPException(status_code=404, detail="Asset not found")
 
@@ -260,14 +285,10 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/favicon.ico")
     def serve_favicon():
-        public_ico = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "public", "favicon.ico")
-        if os.path.exists(public_ico):
-            with open(public_ico, "rb") as f:
-                return Response(content=f.read(), media_type="image/x-icon", headers={"Cache-Control": "public, max-age=3600"})
         fav_path = os.path.join(img_dir, "favicon.png")
         if os.path.exists(fav_path):
             with open(fav_path, "rb") as f:
-                return Response(content=f.read(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+                return Response(content=f.read(), media_type="image/png")
         raise HTTPException(status_code=404, detail="Favicon not found")
 
     # =========================================================================
@@ -278,7 +299,7 @@ def create_app(session: Optional[VibeSession] = None):
         try:
             user = auth_store.register_user(payload.email, payload.password)
             sess_token = auth_store.create_session(user.id)
-            response.set_cookie("brinelock_session", sess_token, httponly=True, max_age=86400 * 30)
+            response.set_cookie("brinelock_session", sess_token, httponly=True, samesite="lax", max_age=86400 * 30)
             keys = auth_store.list_api_keys(user.id)
             primary_key = keys[0]["key"] if keys else ""
             return {
@@ -297,7 +318,7 @@ def create_app(session: Optional[VibeSession] = None):
             raise HTTPException(status_code=401, detail="Invalid email or password")
 
         sess_token = auth_store.create_session(user.id)
-        response.set_cookie("brinelock_session", sess_token, httponly=True, max_age=86400 * 30)
+        response.set_cookie("brinelock_session", sess_token, httponly=True, samesite="lax", max_age=86400 * 30)
         keys = auth_store.list_api_keys(user.id)
         primary_key = keys[0]["key"] if keys else auth_store.create_api_key(user.id)
 
@@ -309,7 +330,10 @@ def create_app(session: Optional[VibeSession] = None):
         }
 
     @app.post("/api/auth/logout")
-    def logout(response: Response):
+    def logout(request: Request, response: Response):
+        tok = request.cookies.get("brinelock_session") or request.cookies.get("sentinel_session")
+        if tok:
+            auth_store.revoke_session(tok)
         response.delete_cookie("brinelock_session")
         response.delete_cookie("sentinel_session")
         return {"status": "logged_out"}
@@ -346,7 +370,7 @@ def create_app(session: Optional[VibeSession] = None):
             "prompt": "select_account",
         })
         resp = RedirectResponse(url=f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
-        resp.set_cookie("brinelock_oauth_state", state, httponly=True, max_age=600)
+        resp.set_cookie("brinelock_oauth_state", state, httponly=True, samesite="lax", max_age=600)
         return resp
 
     @app.get("/api/auth/google/callback", name="google_auth_callback")
@@ -403,26 +427,78 @@ def create_app(session: Optional[VibeSession] = None):
         resp = RedirectResponse(url="/dashboard")
         resp.delete_cookie("brinelock_oauth_state")
         resp.delete_cookie("sentinel_oauth_state")
-        resp.set_cookie("brinelock_session", sess_token, httponly=True, max_age=86400 * 30)
+        resp.set_cookie("brinelock_session", sess_token, httponly=True, samesite="lax", max_age=86400 * 30)
         return resp
+
+    def _is_admin_request(request: Request, user: Optional[UserAccount]) -> bool:
+        admin_secret = os.environ.get("BRINELOCK_ADMIN_SECRET", "").strip()
+        hdr_secret = (request.headers.get("X-Admin-Secret") or "").strip()
+        if admin_secret and hdr_secret and secrets.compare_digest(admin_secret, hdr_secret):
+            return True
+        return auth_store.is_user_admin(user)
 
     @app.get("/api/auth/me")
     def get_current_user(request: Request):
         user = resolve_user_from_req(request)
         if user:
             keys = auth_store.list_api_keys(user.id)
+            u_dict = user.to_dict()
+            u_dict["is_admin"] = _is_admin_request(request, user)
             return {
                 "authenticated": True,
-                "user": user.to_dict(),
+                "is_admin": u_dict["is_admin"],
+                "user": u_dict,
                 "api_keys": keys,
                 "primary_api_key": keys[0]["key"] if keys else auth_store.create_api_key(user.id),
             }
         return {
             "authenticated": False,
+            "is_admin": False,
             "user": None,
             "api_keys": [],
             "primary_api_key": None,
         }
+
+    @app.get("/api/stats/public")
+    def get_public_stats():
+        return {
+            "total_users": auth_store.count_users(),
+        }
+
+    @app.get("/api/admin/users")
+    def admin_list_users(request: Request):
+        user = resolve_user_from_req(request)
+        if not _is_admin_request(request, user):
+            raise HTTPException(status_code=403, detail="Admin privileges required to access God Mode.")
+        summary = auth_store.list_all_users_detailed()
+        for u_entry in summary["users"]:
+            uid = u_entry["id"]
+            if uid in user_sessions:
+                s_obj = user_sessions[uid]
+                m_obj = user_approval_mgrs.get(uid)
+                u_entry["committed_actions"] = len(s_obj.ledger.get_entries())
+                u_entry["pending_approvals"] = len(m_obj.list_pending()) if m_obj else 0
+                u_entry["discovered_tools"] = len(s_obj.policy_studio.active_profile.rules)
+            else:
+                u_entry["committed_actions"] = 0
+                u_entry["pending_approvals"] = 0
+                u_entry["discovered_tools"] = 0
+        return summary
+
+    @app.post("/api/admin/users/{target_user_id}/plan")
+    async def admin_update_user_plan(target_user_id: int, request: Request):
+        user = resolve_user_from_req(request)
+        if not _is_admin_request(request, user):
+            raise HTTPException(status_code=403, detail="Admin privileges required to modify user plans.")
+        body = await request.json()
+        new_plan = (body.get("plan") or "").strip().lower()
+        try:
+            updated = auth_store.update_user_plan(target_user_id, new_plan)
+            if not updated:
+                raise HTTPException(status_code=404, detail="User not found")
+            return {"status": "updated", "user": updated.to_dict()}
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
     @app.post("/api/keys/generate")
     def generate_api_key(request: Request):
@@ -647,9 +723,25 @@ def create_app(session: Optional[VibeSession] = None):
             "manual_command": f"/start link_{token}",
         }
 
-    def _process_mobile_decision(action: str, req_id: str, actor: str) -> Optional[str]:
-        for mgr in user_approval_mgrs.values():
+    def _process_mobile_decision(
+        action: str,
+        req_id: str,
+        actor: str,
+        channel: str = "",
+        sender_id: str = "",
+    ) -> Optional[str]:
+        for uid, mgr in user_approval_mgrs.items():
             if mgr.get_request(req_id):
+                owner = auth_store.get_user_by_id(uid)
+                if owner:
+                    if channel == "telegram" and owner.telegram_chat_id:
+                        if str(owner.telegram_chat_id).strip() != str(sender_id).strip():
+                            return "unauthorized_sender"
+                    elif channel == "whatsapp" and owner.phone_number:
+                        norm_owner = re.sub(r"[^0-9]", "", owner.phone_number)
+                        norm_sender = re.sub(r"[^0-9]", "", str(sender_id))
+                        if norm_owner and norm_sender and norm_owner != norm_sender:
+                            return "unauthorized_sender"
                 if action == "approve":
                     mgr.approve_request(req_id, operator_id=actor)
                     return "approved"
@@ -660,11 +752,11 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/webhooks/telegram")
     async def telegram_webhook(request: Request):
-        secret_expected = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
-        if secret_expected:
-            incoming_secret = request.headers.get("x-telegram-bot-api-secret-token", "")
-            if not secrets.compare_digest(incoming_secret, secret_expected):
-                raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret")
+        tg_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+        if tg_secret:
+            hdr_tok = (request.headers.get("X-Telegram-Bot-Api-Secret-Token") or "").strip()
+            if not hdr_tok or not secrets.compare_digest(tg_secret, hdr_tok):
+                raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret token")
 
         body = await request.json()
 
@@ -677,7 +769,9 @@ def create_app(session: Optional[VibeSession] = None):
             message_id = msg_obj.get("message_id")
             if ":" in data_str:
                 action, req_id = data_str.split(":", 1)
-                outcome = _process_mobile_decision(action, req_id, f"telegram:{chat_id}")
+                outcome = _process_mobile_decision(action, req_id, f"telegram:{chat_id}", channel="telegram", sender_id=chat_id)
+                if outcome == "unauthorized_sender":
+                    raise HTTPException(status_code=403, detail="Telegram sender does not own this approval request")
                 try:
                     if outcome == "approved":
                         mobile_notifier.answer_telegram_callback(cb_id, f"Approved {req_id}")
@@ -717,7 +811,9 @@ def create_app(session: Optional[VibeSession] = None):
         if len(parts) == 2 and parts[0] in ("/approve", "/reject"):
             action = "approve" if parts[0] == "/approve" else "reject"
             req_id = parts[1]
-            outcome = _process_mobile_decision(action, req_id, f"telegram:{chat_id}")
+            outcome = _process_mobile_decision(action, req_id, f"telegram:{chat_id}", channel="telegram", sender_id=chat_id)
+            if outcome == "unauthorized_sender":
+                raise HTTPException(status_code=403, detail="Telegram sender does not own this approval request")
             return {"status": outcome or "not_found", "request_id": req_id}
 
         return {"status": "ignored"}
@@ -725,20 +821,28 @@ def create_app(session: Optional[VibeSession] = None):
     @app.get("/api/webhooks/whatsapp")
     def whatsapp_webhook_verify(request: Request):
         mode = request.query_params.get("hub.mode")
-        token = request.query_params.get("hub.verify_token")
+        token = request.query_params.get("hub.verify_token") or ""
         challenge = request.query_params.get("hub.challenge", "")
         expected = os.environ.get("WHATSAPP_VERIFY_TOKEN", "").strip()
-        if mode == "subscribe" and expected and token == expected:
+        if mode == "subscribe" and expected and token and secrets.compare_digest(token, expected):
             return Response(content=challenge, media_type="text/plain")
         raise HTTPException(status_code=403, detail="Webhook verification failed")
 
     @app.post("/api/webhooks/whatsapp")
     async def whatsapp_webhook(request: Request):
+        wa_app_secret = os.environ.get("WHATSAPP_APP_SECRET", "").strip()
+        raw_body = await request.body()
+        if wa_app_secret:
+            sig_hdr = (request.headers.get("X-Hub-Signature-256") or "").strip()
+            expected_sig = "sha256=" + hmac.new(wa_app_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+            if not sig_hdr or not secrets.compare_digest(sig_hdr, expected_sig):
+                raise HTTPException(status_code=403, detail="Invalid WhatsApp webhook signature")
+
         ctype = request.headers.get("content-type", "")
         sender = ""
         text = ""
         if "application/json" in ctype:
-            body = await request.json()
+            body = json.loads(raw_body.decode("utf-8") or "{}")
             for entry in body.get("entry", []):
                 for change in entry.get("changes", []):
                     val = change.get("value") or {}
@@ -754,7 +858,9 @@ def create_app(session: Optional[VibeSession] = None):
         if len(parts) == 2 and parts[0] in ("approve", "/approve", "reject", "/reject"):
             action = "approve" if "approve" in parts[0] else "reject"
             req_id = text.split()[1]
-            outcome = _process_mobile_decision(action, req_id, f"whatsapp:{sender}")
+            outcome = _process_mobile_decision(action, req_id, f"whatsapp:{sender}", channel="whatsapp", sender_id=sender)
+            if outcome == "unauthorized_sender":
+                raise HTTPException(status_code=403, detail="WhatsApp sender does not own this approval request")
             return {"status": outcome or "not_found", "request_id": req_id}
         return {"status": "ignored"}
 
@@ -768,7 +874,7 @@ def create_app(session: Optional[VibeSession] = None):
             sess, app_mgr = get_or_create_user_session(user.id)
         else:
             sess = default_session
-            app_mgr = ApprovalConsoleManager(authority=sess.authority)
+            app_mgr = default_approval_mgr
 
         entries = sess.ledger.get_entries()
         pending = app_mgr.list_pending()
@@ -797,7 +903,7 @@ def create_app(session: Optional[VibeSession] = None):
             sess, app_mgr = get_or_create_user_session(user.id)
         else:
             sess = default_session
-            app_mgr = ApprovalConsoleManager(authority=default_session.authority)
+            app_mgr = default_approval_mgr
 
         token = app_mgr.approve_request(request_id)
         if not token:
@@ -811,7 +917,7 @@ def create_app(session: Optional[VibeSession] = None):
             sess, app_mgr = get_or_create_user_session(user.id)
         else:
             sess = default_session
-            app_mgr = ApprovalConsoleManager(authority=default_session.authority)
+            app_mgr = default_approval_mgr
 
         ok = app_mgr.reject_request(request_id)
         if not ok:
@@ -905,7 +1011,12 @@ def create_app(session: Optional[VibeSession] = None):
                 shadow_type="api",
             )
             if payload.tool_name not in sess.active_token.allowed_tools:
-                sess.active_token.allowed_tools.append(payload.tool_name)
+                sess.active_token = sess.authority.mint_root_token(
+                    subject=sess.subject,
+                    allowed_tools=list(sess.active_token.allowed_tools) + [payload.tool_name],
+                    caveats=list(sess.active_token.caveats),
+                    ttl_seconds=7200,
+                )
 
         try:
             res = sess.run(

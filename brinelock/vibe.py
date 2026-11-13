@@ -82,20 +82,36 @@ class VibeSession:
 
     def _register_default_tools(self):
         # Developer Workspace Tools
-        def default_write_file(path: str, content: str):
-            full_path = os.path.join(self.workspace, path) if not os.path.isabs(path) else path
-            os.makedirs(os.path.dirname(os.path.abspath(full_path)), exist_ok=True)
+        def _resolve_safe_workspace_path(path: str) -> str:
+            ws_real = os.path.realpath(self.workspace)
+            candidate = path if os.path.isabs(path) else os.path.join(ws_real, path)
+            target_real = os.path.realpath(candidate)
+            try:
+                common = os.path.commonpath([ws_real, target_real])
+            except ValueError:
+                common = ""
+            if common != ws_real:
+                from brinelock.core.exceptions import CapabilityCaveatViolationError
+                raise CapabilityCaveatViolationError(
+                    self.active_token.token_id if self.active_token else "unknown",
+                    f"Path traversal blocked: '{path}' resolves outside workspace '{self.workspace}'",
+                )
+            return target_real
+
+        def default_write_file(path: str, content: str = ""):
+            full_path = _resolve_safe_workspace_path(path)
+            os.makedirs(os.path.dirname(full_path), exist_ok=True)
             with open(full_path, "w", encoding="utf-8") as f:
                 f.write(content)
-            return f"Wrote {len(content)} bytes to {os.path.relpath(full_path, self.workspace)}"
+            return f"Wrote {len(content)} bytes to {os.path.relpath(full_path, os.path.realpath(self.workspace))}"
 
         def default_read_file(path: str):
-            full_path = os.path.join(self.workspace, path) if not os.path.isabs(path) else path
+            full_path = _resolve_safe_workspace_path(path)
             with open(full_path, "r", encoding="utf-8") as f:
                 return f.read()
 
         def default_delete_file(path: str):
-            full_path = os.path.join(self.workspace, path) if not os.path.isabs(path) else path
+            full_path = _resolve_safe_workspace_path(path)
             if os.path.exists(full_path):
                 os.remove(full_path)
             return f"Deleted {path}"

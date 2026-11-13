@@ -1,547 +1,428 @@
 <!DOCTYPE html>
-
-<html class="scroll-smooth" lang="en"><head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<meta name="google-site-verification" content="d0e25ff445c25d9a" />
-<title>BrineLock | The Safety Switch &amp; 1-Click Undo for Autonomous AI Agents</title>
-<!-- Favicon & Brand Icons -->
-<link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2"/>
-<link rel="alternate icon" type="image/png" href="/static/img/favicon.png?v=2"/>
-<link rel="apple-touch-icon" href="/static/img/logo-120x120.png?v=2"/>
-<!-- Fonts & Google Icons -->
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&amp;family=Public+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<!-- Tailwind CSS -->
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries">
-</script>
-<script id="tailwind-config">
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          "colors": {
-            "on-primary-fixed": "#00174b",
-            "surface-container": "#eceef0",
-            "on-tertiary-fixed-variant": "#005137",
-            "surface-container-highest": "#e0e3e5",
-            "error-container": "#ffdad6",
-            "inverse-surface": "#2d3133",
-            "on-secondary-container": "#5c647a",
-            "on-tertiary-container": "#bdffdc",
-            "on-surface-variant": "#434655",
-            "surface": "#FFFFFF",
-            "background": "#f7f9fb",
-            "surface-tint": "#0053db",
-            "on-error": "#ffffff",
-            "primary-fixed-dim": "#b4c5ff",
-            "on-secondary-fixed-variant": "#3f465c",
-            "surface-container-lowest": "#09090B",
-            "secondary-fixed": "#dae2fd",
-            "outline-variant": "#c3c6d7",
-            "on-secondary": "#ffffff",
-            "on-primary-fixed-variant": "#003ea8",
-            "on-primary": "#09090B",
-            "tertiary": "#006243",
-            "on-background": "#191c1e",
-            "surface-container-low": "#f2f4f6",
-            "on-tertiary-fixed": "#002114",
-            "inverse-primary": "#b4c5ff",
-            "tertiary-fixed-dim": "#68dba9",
-            "secondary": "#565e74",
-            "on-tertiary": "#ffffff",
-            "tertiary-fixed": "#85f8c4",
-            "outline": "#737686",
-            "on-error-container": "#93000a",
-            "surface-variant": "#e0e3e5",
-            "secondary-container": "#dae2fd",
-            "primary-container": "#A3E635",
-            "on-surface": "#09090B",
-            "error": "#ba1a1a",
-            "primary": "#84CC16",
-            "secondary-fixed-dim": "#bec6e0",
-            "on-primary-container": "#eeefff",
-            "inverse-on-surface": "#eff1f3",
-            "surface-dim": "#d8dadc",
-            "tertiary-container": "#007d57",
-            "primary-fixed": "#dbe1ff",
-            "surface-bright": "#f7f9fb",
-            "on-secondary-fixed": "#131b2e",
-            "surface-container-high": "#e6e8ea"
-          },
-          "borderRadius": {
-            "DEFAULT": "0.25rem",
-            "lg": "0.5rem",
-            "xl": "0.75rem",
-            "full": "9999px"
-          },
-          "fontFamily": {
-            "headline": ["Plus Jakarta Sans", "sans-serif"],
-            "display": ["Plus Jakarta Sans", "sans-serif"],
-            "body": ["Inter", "sans-serif"],
-            "label": ["Public Sans", "sans-serif"],
-            "mono": ["JetBrains Mono", "monospace"]
-          }
-        },
-      },
+<html class="scroll-smooth" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>BrineLock | The Safety Switch &amp; Execution-Boundary Gateway for AI Agents</title>
+  <meta name="description" content="BrineLock is the execution-boundary security gateway for autonomous AI agents. AI tool auto-discovery, Copy-on-Write shadow diffs, 1-tap WhatsApp and Telegram approvals, and Ed25519 Merkle audit logs."/>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2">
+  <link rel="alternate icon" type="image/png" href="/static/assets/brinelock-icon.png?v=2">
+  <link rel="apple-touch-icon" href="/static/img/logo-120x120.png?v=2">
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link rel="stylesheet" href="/static/assets/brinelock-motion.css"/>
+  <style>
+    .font-mono-code { font-family: var(--bl-font-mono); }
+    .merkle-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
     }
-  </script>
-<style>
-    .font-mono-code {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .hairline-b {
-      border-bottom: 1px solid #e0e3e5;
-    }
-    .hairline-t {
-      border-top: 1px solid #e0e3e5;
-    }
-    .hairline-r {
-      border-right: 1px solid #e0e3e5;
-    }
-    .hairline-all {
-      border: 1px solid #e0e3e5;
-    }
-    /* Scrubber custom track */
-    input[type=range]::-webkit-slider-thumb {
-      height: 18px;
-      width: 18px;
-      border-radius: 50%;
-      background: #004ac6;
-      cursor: pointer;
-      -webkit-appearance: none;
-      box-shadow: 0 0 0 4px #dbe1ff;
-      transition: all 0.15s ease-in-out;
-    }
-    input[type=range]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
+    .stage-pill-active {
+      border-color: #F4F4F5 !important;
+      background-color: #18181B !important;
+      color: #FFFFFF !important;
     }
   </style>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
-<!-- ================= TOP APP BAR (Shared Component Execution) ================= -->
-<header class="sticky top-0 z-50 w-full bg-[#09090B]/95 backdrop-blur-md border-b border-zinc-800 shadow-sm text-white">
-<div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-<!-- Brand Logo / Wordmark -->
-<a class="font-headline text-lg font-bold tracking-tight text-on-surface flex items-center gap-2.5" href="#">
-<img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-8 h-8"/>
-<span class="tracking-tight text-white">BRINE LOCK</span>
-</a>
-<!-- Navigation Links (Desktop) -->
-<nav class="hidden md:flex items-center space-x-8 font-label text-sm font-medium">
-<a class="text-white font-semibold hover:text-zinc-300 transition-colors duration-150 flex items-center gap-1.5" href="/dashboard"><span class="material-symbols-outlined text-[16px]">dashboard</span> Console</a>
-<a class="text-zinc-400 hover:text-white transition-colors duration-150" href="#narrative">Architecture</a>
-<a class="text-zinc-400 hover:text-white transition-colors duration-150" href="#sdk">Integrations</a>
-<a class="text-zinc-400 hover:text-white transition-colors duration-150" href="#narrative">Documentation</a>
-<a class="text-zinc-400 hover:text-white transition-colors duration-150" href="#comparison">Pricing</a>
-</nav>
-<!-- Trailing Actions -->
-<div id="nav-auth-actions" class="flex items-center gap-3">
-<button onclick="openGoogleAuthModal()" class="hidden sm:inline-block font-label text-sm font-medium text-zinc-300 hover:text-white transition-colors duration-150 cursor-pointer">
+<body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden">
+
+  <!-- ================= STICKY TOP BAR ================= -->
+  <header class="sticky top-0 z-50 w-full bg-[#09090B]/90 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <a class="font-bold tracking-tight text-white flex items-center gap-2.5 text-lg" href="/" style="font-family: var(--bl-font-display);">
+          <img src="/static/assets/brinelock-icon.svg" alt="BrineLock hexagon keyhole logo" class="w-8 h-8"/>
+          <span>BRINE LOCK</span>
+        </a>
+        <!-- Subtle Live Registered Users Counter -->
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono-code text-zinc-400" title="Total registered developers and operators">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="live-user-count" class="bl-nums text-zinc-200 font-semibold">0</span>
+          <span>builders</span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-zinc-400">
+        <a class="text-white hover:text-zinc-200 transition-colors flex items-center gap-1.5" href="/dashboard">
+          <span class="material-symbols-outlined text-[16px]">dashboard</span>
+          <span>Console</span>
+        </a>
+        <a class="hover:text-white transition-colors" href="#inspector">Live Gate</a>
+        <a class="hover:text-white transition-colors" href="#subsystems">Architecture</a>
+        <a class="hover:text-white transition-colors" href="#sdk">SDK &amp; MCP</a>
+      </nav>
+
+      <div id="nav-auth-actions" class="flex items-center gap-3">
+        <button onclick="openGoogleAuthModal()" class="hidden sm:inline-block text-sm font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
           Sign In
         </button>
-<button onclick="openGoogleAuthModal()" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-colors duration-150 shadow-sm cursor-pointer">
-          Get API Key
+        <button onclick="openGoogleAuthModal()" data-bl-magnet="0.22" class="bl-cta-primary px-4 py-2 text-sm shadow-sm cursor-pointer">
+          <span>Get API Key</span>
         </button>
-</div>
-</div>
-</header>
-<main>
-<!-- ================= HERO SECTION ================= -->
-<section class="relative pt-24 pb-20 md:pt-32 md:pb-28 overflow-hidden bg-[#09090B] text-white border-b border-zinc-800">
-<div class="max-w-7xl mx-auto px-6 text-center">
-<!-- Eyebrow Pill -->
-<div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/50 mb-8 animate-fade-in">
-<span class="flex h-2 w-2 relative">
-<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-</span>
-<span class="font-mono-code text-xs uppercase tracking-wider font-semibold text-secondary">
-            THE SAFETY SWITCH &amp; KERNEL RUNTIME FOR AI AGENTS
-          </span>
-</div>
-<!-- Master Editorial Headline -->
-<h1 class="font-headline text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.08] mb-8">
-          Give autonomous agents tools. <br class="hidden sm:inline"/>
-<span class="text-zinc-300 italic font-serif font-normal">Keep mathematical control.</span>
-</h1>
-<!-- Subtitle -->
-<p class="font-body text-lg sm:text-xl text-zinc-400 max-w-2xl mx-auto leading-relaxed mb-10 font-normal">
-          Traditional guardrails rely on fragile prompt instructions. BrineLock enforces deterministic capability tokens, pre-execution entropy gates, and instant microVM rollbacks when agents hallucinate or get manipulated.
-        </p>
-<!-- CTA Cluster & CLI Command -->
-<div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
-<button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="w-full sm:w-auto px-7 py-3.5 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer">
-<span>Sign in with Google for API Key</span>
-<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-</button>
-<a class="w-full sm:w-auto px-6 py-3.5 rounded-lg border border-zinc-700 bg-zinc-900 text-white font-label text-sm font-medium hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2" href="https://github.com" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-[18px]">code</span>
-<span>View GitHub</span>
-</a>
-<!-- Install Pill -->
-<button class="w-full sm:w-auto px-4 py-3 rounded-lg bg-zinc-900 border border-zinc-700 font-mono-code text-xs text-zinc-200 flex items-center justify-between gap-3 hover:border-zinc-500 transition-colors group" id="copy-btn" onclick="copyInstallCmd()">
-<span class="text-zinc-200 select-all font-mono" id="cmd-text">pip install brinelock</span>
-<span class="material-symbols-outlined text-[16px] text-secondary group-hover:text-primary transition-colors" id="copy-icon">content_copy</span>
-</button>
-</div>
-<!-- Trust Badges Bar -->
-<div class="pt-8 border-t border-outline-variant/30 max-w-3xl mx-auto flex flex-wrap items-center justify-center gap-x-10 gap-y-4 text-xs font-label uppercase tracking-widest text-secondary font-medium">
-<span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-tertiary">check_circle</span> Ed25519 Signed Ledger</span>
-<span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-tertiary">check_circle</span> Zero LLM Proxy Reroute</span>
-<span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-tertiary">check_circle</span> RFC 8785 Canonical Digits</span>
-</div>
-</div>
-</section>
-<!-- ================= OPEN EDITORIAL FEATURE NARRATIVE ================= -->
-<section class="py-28 bg-white text-[#09090B]" id="narrative">
-<div class="max-w-7xl mx-auto px-6">
-<div class="max-w-3xl mb-20">
-<div class="font-mono-code text-xs font-semibold tracking-wider text-primary uppercase mb-3">Architectural Philosophy</div>
-<h2 class="font-headline text-3xl sm:text-5xl font-extrabold tracking-tight text-on-surface leading-tight">
-            Safety cannot live in prompt strings. It must exist at the kernel runtime.
-          </h2>
-</div>
-<!-- Open Typographic 4-Column Narrative -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8 divide-y lg:divide-y-0 lg:divide-x divide-outline-variant/30">
-<!-- 01 -->
-<div class="pt-8 lg:pt-0 lg:px-6 first:pl-0">
-<span class="font-mono-code text-3xl font-black text-outline-variant/60 block mb-6">01</span>
-<div class="font-label text-xs uppercase tracking-wider font-bold text-primary mb-2">Pre-Execution Defense</div>
-<h3 class="font-headline text-xl font-bold text-on-surface mb-3">
-              SecretShield Entropy Gates
-            </h3>
-<p class="font-body text-sm text-secondary leading-relaxed mb-6">
-              SecretShield intercepts API credentials, private crypto keys, and customer PII before context tokens are ingested into the neural weights.
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= ACT 1: DIMENSIONAL MULTI-PLANE HERO ================= -->
+    <section class="relative min-h-[92vh] py-20 lg:py-28 overflow-hidden border-b border-zinc-800/80 flex items-center" data-bl-spotlight>
+      <!-- Plane 1: Background Architectural Grid (Parallax -1.2) -->
+      <div class="merkle-grid absolute inset-0 pointer-events-none opacity-80" data-bl-parallax="-1.2"></div>
+
+      <div class="max-w-7xl mx-auto px-6 w-full relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+
+          <!-- Plane 2: Lead Editorial Column (7 Cols) -->
+          <div class="lg:col-span-7 text-left space-y-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-zinc-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>THE SAFETY SWITCH FOR AUTONOMOUS AI AGENTS</span>
+            </div>
+
+            <h1 class="bl-display bl-display--xl">
+              Give AI agents tools.<br/>
+              <span class="text-zinc-300 font-normal italic font-serif">Keep mathematical control.</span>
+            </h1>
+
+            <p class="bl-body">
+              Prompt instructions cannot stop an injected or hallucinating agent from dropping tables or issuing refunds. BrineLock sits at the execution boundary outside the model: auto-discovering every tool call, staging Copy-on-Write shadow diffs, and routing high-risk actions to your phone on WhatsApp and Telegram.
             </p>
-<div class="font-mono-code text-xs text-on-surface-variant space-y-1.5 pt-4 border-t border-outline-variant/20">
-<div class="flex justify-between">
-<span class="text-secondary">Scan Overhead:</span>
-<span class="font-bold text-primary">&lt;0.04ms</span>
-</div>
-<div class="flex justify-between">
-<span class="text-secondary">Entropy Heuristics:</span>
-<span class="font-bold text-on-surface">42 Vectors</span>
-</div>
-</div>
-</div>
-<!-- 02 -->
-<div class="pt-8 lg:pt-0 lg:px-6">
-<span class="font-mono-code text-3xl font-black text-outline-variant/60 block mb-6">02</span>
-<div class="font-label text-xs uppercase tracking-wider font-bold text-primary mb-2">Deterministic Classification</div>
-<h3 class="font-headline text-xl font-bold text-on-surface mb-3">
-              Action Risk Hierarchy
-            </h3>
-<p class="font-body text-sm text-secondary leading-relaxed mb-6">
-              Dynamically maps every proposed tool invocation into immutable Class A (read-only), Class B (reversible state), and Class C (dual-key authorization).
-            </p>
-<div class="font-mono-code text-xs text-on-surface-variant space-y-1.5 pt-4 border-t border-outline-variant/20">
-<div class="flex justify-between">
-<span class="text-secondary">Policy Rules:</span>
-<span class="font-bold text-primary">Zero-Prompt Regex</span>
-</div>
-<div class="flex justify-between">
-<span class="text-secondary">Rejection Rate:</span>
-<span class="font-bold text-on-surface">100% Deterministic</span>
-</div>
-</div>
-</div>
-<!-- 03 -->
-<div class="pt-8 lg:pt-0 lg:px-6">
-<span class="font-mono-code text-3xl font-black text-outline-variant/60 block mb-6">03</span>
-<div class="font-label text-xs uppercase tracking-wider font-bold text-primary mb-2">MicroVM Sandboxing</div>
-<h3 class="font-headline text-xl font-bold text-on-surface mb-3">
-              Instant CoW Rollbacks
-            </h3>
-<p class="font-body text-sm text-secondary leading-relaxed mb-6">
-              Zero-byte Copy-on-Write snapshots allow real-time reversal of unauthorized file modifications, dirty database transactions, or unauthorized web requests.
-            </p>
-<div class="font-mono-code text-xs text-on-surface-variant space-y-1.5 pt-4 border-t border-outline-variant/20">
-<div class="flex justify-between">
-<span class="text-secondary">Snapshot Latency:</span>
-<span class="font-bold text-primary">0.18ms</span>
-</div>
-<div class="flex justify-between">
-<span class="text-secondary">State Reconstitution:</span>
-<span class="font-bold text-on-surface">&lt;0.40ms</span>
-</div>
-</div>
-</div>
-<!-- 04 -->
-<div class="pt-8 lg:pt-0 lg:px-6 last:pr-0">
-<span class="font-mono-code text-3xl font-black text-outline-variant/60 block mb-6">04</span>
-<div class="font-label text-xs uppercase tracking-wider font-bold text-primary mb-2">Cryptographic Attestation</div>
-<h3 class="font-headline text-xl font-bold text-on-surface mb-3">
-              Sparse Merkle Audit Trees
-            </h3>
-<p class="font-body text-sm text-secondary leading-relaxed mb-6">
-              RFC 8785 canonical action digests signed inside hardware enclaves provide mathematical, tamper-evident proof to auditors and EU AI Act compliance boards.
-            </p>
-<div class="font-mono-code text-xs text-on-surface-variant space-y-1.5 pt-4 border-t border-outline-variant/20">
-<div class="flex justify-between">
-<span class="text-secondary">Audit Integrity:</span>
-<span class="font-bold text-primary">Zero-Knowledge</span>
-</div>
-<div class="flex justify-between">
-<span class="text-secondary">Compliance:</span>
-<span class="font-bold text-on-surface">Ed25519 / EU-AIA</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- ================= ARCHITECTURE COMPARISON TABLE ================= -->
-<section class="py-24 bg-surface border-y border-outline-variant/30" id="comparison">
-<div class="max-w-6xl mx-auto px-6">
-<div class="text-center max-w-2xl mx-auto mb-16">
-<div class="font-mono-code text-xs font-semibold tracking-wider text-primary uppercase mb-2">Defensive Rigor</div>
-<h2 class="font-headline text-3xl sm:text-4xl font-bold tracking-tight text-on-surface mb-4">
-            How BrineLock Outperforms Fragile Shims
-          </h2>
-<p class="font-body text-secondary text-sm">
-            Comparison of traditional system prompts, third-party cloud proxies, and the BrineLock Enclave.
-          </p>
-</div>
-<div class="overflow-x-auto">
-<table class="w-full text-left border-collapse">
-<thead>
-<tr class="border-b border-outline-variant">
-<th class="py-4 px-4 font-label text-xs uppercase tracking-wider font-semibold text-secondary">Security Capability</th>
-<th class="py-4 px-4 font-label text-xs uppercase tracking-wider font-semibold text-secondary">System Prompts</th>
-<th class="py-4 px-4 font-label text-xs uppercase tracking-wider font-semibold text-secondary">Cloud Proxy Gateways</th>
-<th class="py-4 px-4 font-label text-xs uppercase tracking-wider font-bold text-primary bg-primary/5 rounded-t">BrineLock Enclave</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-outline-variant/30 text-sm font-body">
-<tr>
-<td class="py-4 px-4 font-medium text-on-surface">Prompt Injection Resistance</td>
-<td class="py-4 px-4 text-secondary flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-error">close</span> Fragile (Jailbreakable)
-                </td>
-<td class="py-4 px-4 text-secondary">Partial (Pattern Matching)</td>
-<td class="py-4 px-4 font-semibold text-tertiary bg-primary/5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-tertiary">check</span> Mathematical (Deterministic Tokens)
-                </td>
-</tr>
-<tr>
-<td class="py-4 px-4 font-medium text-on-surface">State Reversibility (Rollbacks)</td>
-<td class="py-4 px-4 text-secondary">Impossible</td>
-<td class="py-4 px-4 text-secondary">Manual DB Compensations</td>
-<td class="py-4 px-4 font-semibold text-tertiary bg-primary/5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-tertiary">check</span> MicroVM Snapshot (&lt;0.4ms)
-                </td>
-</tr>
-<tr>
-<td class="py-4 px-4 font-medium text-on-surface">Entropy Secret Shielding</td>
-<td class="py-4 px-4 text-secondary">None (Keys sent to LLM)</td>
-<td class="py-4 px-4 text-secondary">Basic Regex (High False Positives)</td>
-<td class="py-4 px-4 font-semibold text-tertiary bg-primary/5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-tertiary">check</span> Shannon Entropy + Ephemeral Nonce
-                </td>
-</tr>
-<tr>
-<td class="py-4 px-4 font-medium text-on-surface">Audit Nonce Immutability</td>
-<td class="py-4 px-4 text-secondary">Unsigned Console Logs</td>
-<td class="py-4 px-4 text-secondary">Mutable Cloud Logs</td>
-<td class="py-4 px-4 font-semibold text-tertiary bg-primary/5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-tertiary">check</span> Sparse Merkle Tree (RFC 8785)
-                </td>
-</tr>
-<tr>
-<td class="py-4 px-4 font-medium text-on-surface">Latency Overhead</td>
-<td class="py-4 px-4 text-secondary">0ms (Zero actual safety)</td>
-<td class="py-4 px-4 text-secondary">+120ms – 350ms (Cloud Hop)</td>
-<td class="py-4 px-4 font-semibold text-tertiary bg-primary/5 flex items-center gap-1.5">
-<span class="material-symbols-outlined text-sm text-tertiary">check</span> &lt;0.42ms (In-Process Kernel)
-                </td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</section>
-<!-- ================= INTERACTIVE SDK INTEGRATION ================= -->
-<section class="py-24 bg-white text-[#09090B]" id="sdk">
-<div class="max-w-6xl mx-auto px-6">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-<!-- Left Pitch -->
-<div class="lg:col-span-5">
-<div class="font-mono-code text-xs font-semibold tracking-wider text-primary uppercase mb-2">Drop-In Runtime</div>
-<h2 class="font-headline text-3xl sm:text-4xl font-bold tracking-tight text-on-surface mb-6">
-              Three lines of code. Zero architectural rework.
+
+            <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+              <button id="hero-auth-cta" onclick="openGoogleAuthModal()" data-bl-magnet="0.25" class="bl-cta-primary px-7 py-3.5 text-sm shadow-sm cursor-pointer">
+                <span>Sign in with Google for API Key</span>
+                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </button>
+
+              <button id="copy-btn" onclick="copyInstallCmd()" class="px-4 py-3.5 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-zinc-600 font-mono-code text-xs text-zinc-200 flex items-center justify-between gap-3 transition-colors cursor-pointer">
+                <span id="cmd-text" class="select-all">pip install brinelock</span>
+                <span id="copy-icon" class="material-symbols-outlined text-[16px] text-zinc-400">content_copy</span>
+              </button>
+            </div>
+
+            <div class="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono-code text-zinc-400">
+              <span>Ed25519 Signed Merkle Ledger</span>
+              <span>&middot;</span>
+              <span>RFC 8785 Canonical Digests</span>
+              <span>&middot;</span>
+              <span>0.13ms Gateway Overhead</span>
+            </div>
+          </div>
+
+          <!-- Plane 3: Foreground Dimensional Subject Card (Parallax +0.35 & Pointer Tilt) -->
+          <div class="lg:col-span-5" data-bl-parallax="0.35">
+            <div data-bl-tilt="6" class="bg-[#121317] border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-4">
+              <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                  <img src="/static/assets/brinelock-icon.svg" alt="BrineLock Gate" class="w-6 h-6"/>
+                  <span class="font-mono-code text-xs font-semibold text-white">EXECUTION BOUNDARY GATE</span>
+                </div>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono-code font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                  R3 &middot; HALTED FOR CLEARANCE
+                </span>
+              </div>
+
+              <div class="bg-[#09090B] border border-zinc-800/90 rounded-xl p-4 font-mono-code text-xs space-y-2">
+                <div class="text-zinc-500">// Incoming tool invocation intercepted outside LLM</div>
+                <div><span class="text-zinc-400">tool:</span> <span class="text-white font-semibold">"stripe_issue_refund"</span></div>
+                <div><span class="text-zinc-400">args:</span> <span class="text-zinc-300">{"customer": "cus_9812", "amount_usd": 4500.00}</span></div>
+                <div><span class="text-zinc-400">ai_classifier:</span> <span class="text-amber-300">REQUIRE_APPROVAL (Financial R3)</span></div>
+              </div>
+
+              <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3.5 text-xs space-y-2">
+                <div class="flex items-center justify-between text-zinc-300 font-medium">
+                  <span class="flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[16px] text-emerald-400">smartphone</span>
+                    <span>Dispatched to WhatsApp &amp; Telegram</span>
+                  </span>
+                  <span class="font-mono-code text-[11px] text-zinc-400">req_8f92a1c4</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 leading-relaxed">
+                  Agent execution paused safely. Waiting for your 1-tap mobile sign-off or Console approval before any external socket write occurs.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ACT 2: PINNED ARCHITECTURAL TURN ================= -->
+    <section data-bl-act="pin" data-bl-span="2.4" class="border-b border-zinc-800/80 bg-[#09090B]">
+      <div data-bl-stage class="px-6">
+        <div class="max-w-4xl mx-auto w-full relative min-h-[320px] flex items-center">
+
+          <div data-bl-cue="0.0 0.36" class="absolute inset-0 flex flex-col justify-center">
+            <h2 class="bl-display bl-display--lg mb-4">
+              System prompts are polite requests, not security boundaries.
             </h2>
-<p class="font-body text-sm text-secondary leading-relaxed mb-6">
-              Wrap your existing LangChain, LlamaIndex, OpenAI Assistants, or custom autogen scripts. Sentinel attaches via local eBPF or thread interceptor without cloud proxy latency.
+            <p class="bl-body">
+              A single indirect prompt injection buried inside an email, document, or webhook payload can convince an autonomous agent to ignore its instructions and invoke destructive tools with your credentials.
             </p>
-<ul class="space-y-3 font-body text-sm text-on-surface mb-8">
-<li class="flex items-center gap-3">
-<span class="w-5 h-5 rounded-full bg-secondary-container flex items-center justify-center text-primary text-xs font-bold">✓</span>
-<span>Zero outbound API rerouting or MITM hops</span>
-</li>
-<li class="flex items-center gap-3">
-<span class="w-5 h-5 rounded-full bg-secondary-container flex items-center justify-center text-primary text-xs font-bold">✓</span>
-<span>Self-hosted or air-gapped VPC deployments</span>
-</li>
-<li class="flex items-center gap-3">
-<span class="w-5 h-5 rounded-full bg-secondary-container flex items-center justify-center text-primary text-xs font-bold">✓</span>
-<span>Compatible with LangChain, AutoGen, CrewAI</span>
-</li>
-</ul>
-<div class="p-4 rounded-lg bg-surface border border-outline-variant/40 flex items-center gap-3">
-<span class="material-symbols-outlined text-tertiary">verified_user</span>
-<span class="font-label text-xs text-secondary font-medium">Runs seamlessly inside Docker, Kubernetes, and AWS Lambda microVMs.</span>
-</div>
-</div>
-<!-- Right Paper-Style Code Editor -->
-<div class="lg:col-span-7">
-<div class="rounded-xl border border-outline-variant/60 bg-surface shadow-sm overflow-hidden">
-<!-- Tab Header -->
-<div class="flex items-center justify-between px-4 py-3 bg-surface-container border-b border-outline-variant/40">
-<div class="flex items-center gap-2">
-<button class="px-3 py-1 rounded text-xs font-mono font-semibold bg-surface-container-lowest text-on-surface shadow-xs transition-colors" id="tab-ts" onclick="switchSdkTab('ts')">
-                    agent.ts (Node)
-                  </button>
-<button class="px-3 py-1 rounded text-xs font-mono font-medium text-secondary hover:text-on-surface transition-colors" id="tab-py" onclick="switchSdkTab('py')">
-                    agent.py (Python)
-                  </button>
-</div>
-<button class="text-xs font-label text-secondary hover:text-primary flex items-center gap-1 transition-colors" onclick="copySdkCode()">
-<span class="material-symbols-outlined text-[14px]">content_copy</span>
-<span id="sdk-copy-label">Copy</span>
-</button>
-</div>
-<!-- Code Canvas -->
-<div class="p-5 font-mono-code text-xs leading-relaxed overflow-x-auto text-on-surface">
-<pre id="code-content-ts"><code><span class="text-primary font-bold">import</span> { Sentinel, ActionClass } <span class="text-primary font-bold">from</span> <span class="text-tertiary-container">'brinelock'</span>;
-<span class="text-primary font-bold">import</span> { OpenAI } <span class="text-primary font-bold">from</span> <span class="text-tertiary-container">'openai'</span>;
+          </div>
 
-<span class="text-secondary">// 1. Initialize Enclave with instant CoW Rollback</span>
-<span class="text-primary font-bold">const</span> sentinel = <span class="text-primary font-bold">new</span> Sentinel({
-  entropyGate: <span class="text-primary-container">true</span>,
-  microVMIsolation: <span class="text-tertiary-container">'copy-on-write'</span>,
-  maxFinancialCap: <span class="text-error">1000.00</span>
-});
+          <div data-bl-cue="0.33 0.68" class="absolute inset-0 flex flex-col justify-center">
+            <h2 class="bl-display bl-display--lg mb-4">
+              Different agents use different tool names. You should not hardcode them.
+            </h2>
+            <p class="bl-body">
+              Whether your agent runs on Claude, Cursor, LangGraph, or a custom script, BrineLock's AI Classifier inspects every unseen tool call on arrival, assigns its risk tier (`R0` to `R3`), and records it in your guardrail matrix automatically.
+            </p>
+          </div>
 
-<span class="text-secondary">// 2. Wrap autonomous tool invocation handlers</span>
-<span class="text-primary font-bold">const</span> secureTools = sentinel.protectTools({
-  disburseRefund: {
-    classification: ActionClass.DUAL_KEY_REQUIRED,
-    handler: <span class="text-primary font-bold">async</span> (params) =&gt; stripe.refunds.create(params)
-  }
-});
+          <div data-bl-cue="0.65" class="absolute inset-0 flex flex-col justify-center">
+            <h2 class="bl-display bl-display--lg mb-4">
+              Reversible work runs at full speed. Irreversible work waits for your thumb.
+            </h2>
+            <p class="bl-body">
+              Read-only queries and Copy-on-Write file edits execute without friction because BrineLock can roll them back in one click. Destructive or financial calls pause at the gate and ping your verified WhatsApp or Telegram.
+            </p>
+          </div>
 
-<span class="text-secondary">// 3. Execution halts automatically if rogue prompt triggers tool</span>
-<span class="text-primary font-bold">await</span> secureTools.disburseRefund({ amount: 5000 }); 
-<span class="text-secondary">// Throws: EnclaveBlockedError: Class C requires dual quorum</span></code></pre>
-<pre class="hidden" id="code-content-py"><code><span class="text-primary font-bold">from</span> brinelock <span class="text-primary font-bold">import</span> Sentinel, ActionClass
-<span class="text-primary font-bold">from</span> langchain.agents <span class="text-primary font-bold">import</span> AgentExecutor
+        </div>
+      </div>
+    </section>
 
-<span class="text-secondary"># 1. Initialize deterministic microVM runtime</span>
-sentinel = Sentinel(
-    entropy_shield=<span class="text-primary-container">True</span>,
-    snapshot_mode=<span class="text-tertiary-container">"copy-on-write"</span>,
-    rfc8785_canonical_audit=<span class="text-primary-container">True</span>
-)
+    <!-- ================= ACT 3: THE ENGINEERED PEAK (BESPOKE SIGNATURE INSPECTOR) ================= -->
+    <section id="inspector" data-bl-act="pin" data-bl-span="3.2" data-bl-signature class="border-b border-zinc-800/80 bg-[#09090B]">
+      <div data-bl-stage class="px-6">
+        <div class="max-w-6xl mx-auto w-full">
+          <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+            <div>
+              <h2 class="bl-display bl-display--md">Interactive Execution Boundary Inspector</h2>
+              <p class="text-sm text-zinc-400 mt-1">
+                Scroll to scrub a live tool call through the four gateway stages, or click any payload below to inspect how BrineLock handles it.
+              </p>
+            </div>
+            <!-- Payload Switcher -->
+            <div class="flex flex-wrap gap-2">
+              <button onclick="selectInspectorPayload(0)" id="payload-btn-0" class="px-3 py-1.5 rounded-lg border border-white bg-zinc-900 text-white font-mono-code text-xs cursor-pointer">
+                stripe_issue_refund (R3)
+              </button>
+              <button onclick="selectInspectorPayload(1)" id="payload-btn-1" class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer">
+                write_app_config (R1)
+              </button>
+              <button onclick="selectInspectorPayload(2)" id="payload-btn-2" class="px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer">
+                dispatch_customer_email (R2)
+              </button>
+            </div>
+          </div>
 
-<span class="text-secondary"># 2. Attach security wrapper over LangChain Tools</span>
-<span class="text-primary-container">@sentinel.guard(action_class=ActionClass.REVERSIBLE_COW)</span>
-<span class="text-primary font-bold">def</span> <span class="text-on-primary-fixed">modify_database_record</span>(user_id: str, new_role: str):
-    <span class="text-secondary"># Auto-rolled back if agent acts outside authorization scope</span>
-    <span class="text-primary font-bold">return</span> db.users.update(user_id, role=new_role)</code></pre>
-</div>
-<!-- Footer info pill -->
-<div class="px-5 py-2.5 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between text-[11px] font-mono text-secondary">
-<span>Latency overhead: 0.38ms</span>
-<span>RFC 8785 canonical sign verified</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- ================= CALL TO ACTION ================= -->
-<section class="py-28 bg-[#09090B] text-white text-center">
-<div class="max-w-3xl mx-auto px-6">
-<div class="font-mono-code text-xs font-bold tracking-widest text-primary uppercase mb-3">Instant Deployment</div>
-<h2 class="font-headline text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-6">
-          Deploy trust in minutes, not months.
+          <!-- 4-Stage Pipeline Bar -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+            <button onclick="setInspectorStage(0)" id="stage-pill-0" class="stage-pill-active text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+              <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 1</div>
+              <div class="font-bold text-sm text-white">AI Tool Discovery</div>
+            </button>
+            <button onclick="setInspectorStage(1)" id="stage-pill-1" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+              <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 2</div>
+              <div class="font-bold text-sm text-white">Shadow State Diff</div>
+            </button>
+            <button onclick="setInspectorStage(2)" id="stage-pill-2" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+              <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 3</div>
+              <div class="font-bold text-sm text-white">Policy &amp; Mobile Gate</div>
+            </button>
+            <button onclick="setInspectorStage(3)" id="stage-pill-3" class="text-left p-4 rounded-xl border border-zinc-800 bg-[#121317] transition-colors cursor-pointer">
+              <div class="font-mono-code text-[11px] text-zinc-400 mb-1">STAGE 4</div>
+              <div class="font-bold text-sm text-white">Merkle Proof &amp; Saga</div>
+            </button>
+          </div>
+
+          <!-- Inspector Live Display Surface -->
+          <div class="bg-[#121317] border border-zinc-800 rounded-2xl p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-5 space-y-3">
+              <span id="insp-badge" class="inline-block px-2.5 py-0.5 rounded text-xs font-mono-code font-semibold bg-zinc-800 text-zinc-200">
+                STAGE 1 &middot; AI CLASSIFIER
+              </span>
+              <h3 id="insp-title" class="bl-display text-xl lg:text-2xl">
+                Unseen tool classified on first call
+              </h3>
+              <p id="insp-desc" class="text-sm text-zinc-400 leading-relaxed">
+                Your agent calls `stripe_issue_refund` for the first time. BrineLock's AI Classifier inspects the tool name and arguments, identifies an irreversible financial transfer (`R3`), and adds it to your guardrail matrix automatically.
+              </p>
+            </div>
+            <div class="lg:col-span-7 bg-[#09090B] border border-zinc-800 rounded-xl p-5 font-mono-code text-xs text-zinc-200 overflow-x-auto">
+              <pre id="insp-code" class="leading-relaxed whitespace-pre-wrap"></pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ACT 4: HORIZONTAL PAN RAIL (ARCHITECTURAL SUBSYSTEMS) ================= -->
+    <section id="subsystems" data-bl-act="pan" data-bl-span="2.4" class="border-b border-zinc-800/80 bg-[#09090B]">
+      <div data-bl-stage class="px-6">
+        <div class="w-full max-w-7xl mx-auto">
+          <div class="mb-8">
+            <h2 class="bl-display bl-display--md">Four Subsystems. Zero Prompt Wishful Thinking.</h2>
+            <p class="text-sm text-zinc-400 mt-1">Scroll to traverse the runtime layers protecting every tool invocation.</p>
+          </div>
+
+          <div data-bl-pan="0.08" class="pb-4">
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+              <div class="font-mono-code text-xs text-zinc-400">LAYER A &middot; ZERO-CONFIG DISCOVERY</div>
+              <h3 class="font-bold text-lg text-white">AI-Assisted Tool Classifier</h3>
+              <p class="text-sm text-zinc-400 leading-relaxed">
+                No manual tool lists to maintain. Every time any agent invokes a new tool, BrineLock classifies its risk tier (`R0` read-only, `R1` reversible, `R2` delayable hold, `R3` human approval) and returns retry guidance to the agent.
+              </p>
+            </article>
+
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+              <div class="font-mono-code text-xs text-zinc-400">LAYER B &middot; SHADOW EXECUTION</div>
+              <h3 class="font-bold text-lg text-white">Copy-on-Write &amp; SQL Savepoints</h3>
+              <p class="text-sm text-zinc-400 leading-relaxed">
+                Before an action commits, BrineLock computes a deterministic line-by-line file diff or SQL row delta. If an autonomous coding or ops agent makes a mistake, `POST /api/undo` reverts the state cleanly.
+              </p>
+            </article>
+
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+              <div class="font-mono-code text-xs text-zinc-400">LAYER C &middot; OUT-OF-BAND CLEARANCE</div>
+              <h3 class="font-bold text-lg text-white">WhatsApp &amp; Telegram Sign-Off</h3>
+              <p class="text-sm text-zinc-400 leading-relaxed">
+                Background agents do not wait for you to sit at an IDE. Verify your WhatsApp number via 6-digit OTP or connect Telegram in one click to approve or reject high-impact tool calls from your phone.
+              </p>
+            </article>
+
+            <article class="min-w-[320px] sm:min-w-[380px] bg-[#121317] border border-zinc-800 rounded-2xl p-6 space-y-3">
+              <div class="font-mono-code text-xs text-zinc-400">LAYER D &middot; CRYPTOGRAPHIC PROVENANCE</div>
+              <h3 class="font-bold text-lg text-white">Ed25519 Sparse Merkle Ledger</h3>
+              <p class="text-sm text-zinc-400 leading-relaxed">
+                Every tool request, parameter digest (RFC 8785), and human approval token is hash-chained into an append-only ledger so your team has verifiable proof of who authorized every action.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ACT 5: HARD-CUT LIGHT EDITORIAL & SDK SECTION ================= -->
+    <section id="sdk" class="section--light py-24 border-b border-zinc-200">
+      <div class="max-w-7xl mx-auto px-6" data-bl-in data-bl-stagger="70">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+
+          <div class="lg:col-span-5 space-y-4">
+            <h2 class="bl-display bl-display--md">Drop into any Python agent or MCP client in three lines.</h2>
+            <p class="bl-body">
+              Bind Claude Code, Cursor, LangGraph, CrewAI, or custom Python workers to your BrineLock gateway. Unseen tools appear in your console the moment your agent calls them.
+            </p>
+            <div class="pt-2 space-y-2.5 text-sm text-zinc-700">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-zinc-900">check_circle</span>
+                <span>Personal Account &amp; Organization Workspace modes</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-zinc-900">check_circle</span>
+                <span>SecretShield pre-flight credential &amp; `.env` redaction</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-zinc-900">check_circle</span>
+                <span>1-click Saga rollback for local &amp; SQL mutations</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-[#09090B] text-zinc-100 rounded-2xl p-6 border border-zinc-800 shadow-xl font-mono-code text-xs leading-relaxed overflow-x-auto">
+<pre><span class="text-zinc-500"># 1. Wrap any local or remote agent session</span>
+from brinelock.vibe import guard
+
+with guard(subject="prod_ops_agent") as session:
+    <span class="text-zinc-500"># Reversible R1 write: executes &amp; snapshots automatically</span>
+    session.run("write_file", path="config.json", content='{"mode": "canary"}')
+
+    <span class="text-zinc-500"># Instant 1-line rollback if verification fails</span>
+    session.undo(steps=1)</pre>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ACT 6: COMMITMENT CLOSE ================= -->
+    <section class="py-28 bg-[#09090B] text-white text-center border-b border-zinc-800">
+      <div class="max-w-3xl mx-auto px-6" data-bl-in data-bl-stagger="65">
+        <h2 class="bl-display bl-display--lg mb-5">
+          Put a real lock between your agents and production.
         </h2>
-<p class="font-body text-base sm:text-lg text-zinc-400 mb-10 max-w-xl mx-auto">
-          Equip your autonomous agents with deterministic capability boundaries, human approval gates, and cryptographic audit logs.
+        <p class="bl-body mx-auto mb-9">
+          Sign in with Google to get your API key, connect WhatsApp or Telegram in Settings, and watch your agent's tool calls live.
         </p>
-<!-- Direct Action Form -->
-<div class="flex items-center justify-center gap-3 max-w-md mx-auto mb-6">
-<button id="bottom-auth-cta" onclick="openGoogleAuthModal()" class="px-7 py-3.5 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-colors whitespace-nowrap shadow-sm flex items-center gap-2 cursor-pointer">
+        <div class="flex items-center justify-center">
+          <button id="bottom-auth-cta" onclick="openGoogleAuthModal()" data-bl-magnet="0.24" class="bl-cta-primary px-8 py-4 text-sm shadow-sm cursor-pointer">
             <span>Sign in with Google to Get API Key</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </button>
-</div>
-<p class="font-label text-xs text-secondary">No credit card required. Free tier includes local daemon &amp; SDK access.</p>
-</div>
-</section>
-</main>
-<!-- ================= FOOTER (Shared Component Execution) ================= -->
-<footer class="w-full bg-surface-container-low border-t border-outline-variant/30">
-<div class="max-w-7xl mx-auto px-6 py-12 flex flex-col md:flex-row justify-between items-center gap-6">
-<!-- Brand & Copyright -->
-<div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-<div class="font-headline text-base font-bold text-on-surface flex items-center gap-2">
-<span class="w-6 h-6 rounded bg-on-surface text-surface-container-lowest flex items-center justify-center font-mono font-bold text-xs">S</span>
-          BrineLock
         </div>
-<span class="hidden sm:inline text-outline-variant">|</span>
-<div class="font-body text-sm text-secondary">
-          © 2025 BrineLock Inc. Autonomous AI Trust &amp; Safety.
-        </div>
-</div>
-<!-- Links Cluster -->
-<div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 font-label text-xs text-secondary">
-<a class="hover:text-on-surface transition-colors duration-150" href="#narrative">Architecture</a>
-<a class="hover:text-on-surface transition-colors duration-150" href="#sdk">Python SDK</a>
-<a class="hover:text-on-surface transition-colors duration-150" href="#sdk">FastAPI Plugin</a>
-<a class="hover:text-on-surface transition-colors duration-150" href="#">Documentation</a>
-<a class="hover:text-on-surface transition-colors duration-150" href="#">Security &amp; Compliance</a>
-<a class="hover:text-on-surface transition-colors duration-150" href="/privacy">Privacy Policy</a>
-<a class="hover:text-on-surface transition-colors duration-150" href="/terms">Terms of Service</a>
-<a class="flex items-center gap-1.5 text-tertiary hover:text-on-surface transition-colors duration-150 font-medium" href="/v1/health">
-<span class="w-2 h-2 rounded-full bg-tertiary"></span> Status
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="w-full bg-[#09090B] text-zinc-400 py-10">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-6 text-xs">
+      <div class="flex items-center gap-3">
+        <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-6 h-6"/>
+        <span class="font-bold text-white tracking-tight">BRINE LOCK</span>
+        <span>&middot;</span>
+        <span>Execution-Boundary Security for AI Agents</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-6">
+        <a class="hover:text-white transition-colors" href="/dashboard">Console</a>
+        <a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a>
+        <a class="hover:text-white transition-colors" href="/terms">Terms of Service</a>
+        <a class="hover:text-white transition-colors flex items-center gap-1.5 text-emerald-400" href="/v1/health">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Gateway Status</span>
         </a>
-</div>
-</div>
-</footer>
-<!-- ================= GOOGLE SIGN-IN MODAL ================= -->
-<div class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" id="google-auth-modal" onclick="if(event.target === this) closeGoogleAuthModal()">
-<div class="bg-white border border-outline-variant/60 rounded-2xl w-full max-w-md p-6 shadow-2xl">
-<div class="flex items-center justify-between mb-3">
-<h3 class="font-headline font-bold text-lg text-on-surface">Sign in to BrineLock</h3>
-<button class="text-secondary hover:text-on-surface" onclick="closeGoogleAuthModal()">
-<span class="material-symbols-outlined text-[20px]">close</span>
-</button>
-</div>
-<p class="text-sm text-secondary mb-5 leading-relaxed">
-      Sign in with your Google account to access your BrineLock Console and generate your API key.
-    </p>
-<a class="w-full py-2.5 px-4 rounded-lg border border-outline-variant bg-white hover:bg-surface-container-low text-on-surface font-label text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm transition-colors" href="/api/auth/google/login">
-<svg class="w-4 h-4" viewBox="0 0 24 24"><path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" fill="#4285F4"/><path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" fill="#34A853"/><path d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" fill="#FBBC05"/><path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" fill="#EA4335"/></svg>
-<span>Continue with Google</span>
-</a>
-</div>
-</div>
-<script>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= GOOGLE SIGN-IN MODAL ================= -->
+  <div class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4" id="google-auth-modal" onclick="if(event.target === this) closeGoogleAuthModal()">
+    <div class="bg-[#121317] border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-white">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-lg" style="font-family: var(--bl-font-display);">Sign in to BrineLock</h3>
+        <button class="text-zinc-400 hover:text-white" onclick="closeGoogleAuthModal()">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <p class="text-sm text-zinc-400 mb-5 leading-relaxed">
+        Sign in with your Google account to access your BrineLock Console, configure WhatsApp and Telegram alerts, and generate your API key.
+      </p>
+      <a class="bl-cta-primary w-full py-3 px-4 text-sm shadow-sm" href="/api/auth/google/login">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" fill="#09090B"/><path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" fill="#09090B"/><path d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" fill="#09090B"/><path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" fill="#09090B"/></svg>
+        <span>Continue with Google</span>
+      </a>
+    </div>
+  </div>
+
+  <script src="/static/assets/brinelock-motion.js"></script>
+  <script>
+    BrineLockMotion.mount(document.body);
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function openGoogleAuthModal() {
       const m = document.getElementById('google-auth-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
     }
+
     function closeGoogleAuthModal() {
       const m = document.getElementById('google-auth-modal');
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
+
     function copyInstallCmd() {
       const text = document.getElementById('cmd-text').innerText;
       navigator.clipboard.writeText(text);
@@ -549,8 +430,163 @@ sentinel = Sentinel(
       icon.innerText = 'check';
       setTimeout(() => { icon.innerText = 'content_copy'; }, 1800);
     }
-</script>
-<script>
+
+    // Bespoke Signature Inspector Data & Scroll-Sync
+    const inspectorPayloads = [
+      {
+        name: "stripe_issue_refund",
+        stages: [
+          {
+            badge: "STAGE 1 · AI CLASSIFIER",
+            title: "Unseen financial tool classified as R3",
+            desc: "Your agent calls stripe_issue_refund for the first time. BrineLock's AI Classifier detects an external monetary transfer and sets REQUIRE_APPROVAL automatically.",
+            code: `POST /v1/tools/execute\n{\n  "tool_name": "stripe_issue_refund",\n  "arguments": { "customer": "cus_9812", "amount_usd": 4500.00 }\n}\n\n-> AI Classification: R3 (High-Impact Financial)\n-> Guardrail Rule Recorded: REQUIRE_APPROVAL`
+          },
+          {
+            badge: "STAGE 2 · SHADOW PREVIEW",
+            title: "Pre-flight parameter & SecretShield check",
+            desc: "BrineLock scans the outbound arguments for leaked secrets or prompt-injection tokens and computes the RFC 8785 canonical digest.",
+            code: `SecretShield: 0 leaked credentials\nCanonical JCS Digest: 0x94c1e8b2...77a1\nSocket Write: HELD AT GATEWAY`
+          },
+          {
+            badge: "STAGE 3 · MOBILE CLEARANCE GATE",
+            title: "Paused for 1-tap WhatsApp or Telegram sign-off",
+            desc: "Execution halts before touching Stripe. Your verified phone receives a 1-tap Approve / Reject alert.",
+            code: `Status: "halted_for_approval"\nRequest ID: "req_8f92a1c4e9102b31"\nMobile Alert: Dispatched to WhatsApp & Telegram\nAgent Guidance: "Wait for operator approval and retry with hitl_approval_token."`
+          },
+          {
+            badge: "STAGE 4 · MERKLE SEAL",
+            title: "Signed clearance token verified & sealed",
+            desc: "Once you tap Approve on your phone, BrineLock verifies the Ed25519 signature and seals the execution into the Sparse Merkle Tree.",
+            code: `Operator Clearance: VERIFIED (telegram:op_1)\nMerkle Root: 0x4f19a0c2...e831\nStatus: EXECUTED & SEALED`
+          }
+        ]
+      },
+      {
+        name: "write_app_config",
+        stages: [
+          {
+            badge: "STAGE 1 · AI CLASSIFIER",
+            title: "Local file mutation classified as R1 Reversible",
+            desc: "BrineLock recognizes a local workspace file edit and permits autonomous execution backed by Copy-on-Write snapshots.",
+            code: `POST /v1/tools/execute\n{\n  "tool_name": "write_app_config",\n  "arguments": { "path": "config.json", "content": "{\\"debug\\": false}" }\n}\n\n-> AI Classification: R1 (Workspace Mutation)\n-> Guardrail Mode: AUTO_PERMIT`
+          },
+          {
+            badge: "STAGE 2 · SHADOW PREVIEW",
+            title: "Copy-on-Write shadow diff computed",
+            desc: "The shadow runner computes the exact line delta and stores the inverse patch before modifying disk state.",
+            code: `--- a/config.json\n+++ b/config.json\n@@ -1 +1 @@\n-{"debug": true}\n+{"debug": false}`
+          },
+          {
+            badge: "STAGE 3 · ZERO-FRICTION COMMIT",
+            title: "Auto-permitted within workspace boundary",
+            desc: "Path containment verifies the target stays inside the project root. Zero prompts interrupt the agent.",
+            code: `Path Containment: VERIFIED (./config.json)\nExecution Latency: 0.13ms\nResult: Wrote 16 bytes to config.json`
+          },
+          {
+            badge: "STAGE 4 · INSTANT ROLLBACK READY",
+            title: "Sealed in ledger with 1-click Saga undo",
+            desc: "If the edit breaks a test, calling POST /api/undo restores the exact prior bytes immediately.",
+            code: `Ledger Entry: #42 (COMMITTED)\nCompensator: compensate_fs_snapshot\n1-Click Undo: READY (0ms restore)`
+          }
+        ]
+      },
+      {
+        name: "dispatch_customer_email",
+        stages: [
+          {
+            badge: "STAGE 1 · AI CLASSIFIER",
+            title: "Outbound message classified as R2 Delayable",
+            desc: "External communications are placed in a cancelable hold window so you can abort accidental sends.",
+            code: `POST /v1/tools/execute\n{\n  "tool_name": "dispatch_customer_email",\n  "arguments": { "to": "client@acme.org", "subject": "Invoice #104" }\n}\n\n-> AI Classification: R2 (External Messaging)\n-> Guardrail Mode: HOLD_QUEUE (15s cancel window)`
+          },
+          {
+            badge: "STAGE 2 · SHADOW PREVIEW",
+            title: "Outbound payload staged in Hold Queue",
+            desc: "SecretShield verifies no internal API keys or canary tokens are present in the email body.",
+            code: `Hold ID: hold_3a91f02b\nSecretShield: PASSED\nWindow Remaining: 15.0s`
+          },
+          {
+            badge: "STAGE 3 · CANCEL WINDOW",
+            title: "Operator can cancel with one click",
+            desc: "During the hold window, POST /api/cancel-held/{hold_id} aborts delivery cleanly.",
+            code: `Queue State: HELD\nCancel Endpoint: POST /api/cancel-held/hold_3a91f02b`
+          },
+          {
+            badge: "STAGE 4 · RELEASE & SEAL",
+            title: "Dispatched and logged upon window completion",
+            desc: "If not canceled, the message releases and records its cryptographic receipt in the ledger.",
+            code: `Queue State: RELEASED\nMerkle Leaf: 0x7b2019fa...11c8`
+          }
+        ]
+      }
+    ];
+
+    let activePayloadIdx = 0;
+    let activeStageIdx = 0;
+    let manualStageOverrideUntil = 0;
+
+    function renderInspector() {
+      const p = inspectorPayloads[activePayloadIdx];
+      const s = p.stages[activeStageIdx];
+      document.getElementById('insp-badge').innerText = s.badge;
+      document.getElementById('insp-title').innerText = s.title;
+      document.getElementById('insp-desc').innerText = s.desc;
+      document.getElementById('insp-code').innerText = s.code;
+
+      for (let i = 0; i < 4; i++) {
+        const pill = document.getElementById('stage-pill-' + i);
+        if (pill) {
+          if (i === activeStageIdx) pill.classList.add('stage-pill-active');
+          else pill.classList.remove('stage-pill-active');
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById('payload-btn-' + i);
+        if (btn) {
+          btn.className = i === activePayloadIdx
+            ? 'px-3 py-1.5 rounded-lg border border-white bg-zinc-900 text-white font-mono-code text-xs cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white font-mono-code text-xs cursor-pointer';
+        }
+      }
+    }
+
+    function selectInspectorPayload(idx) {
+      activePayloadIdx = idx;
+      manualStageOverrideUntil = Date.now() + 4000;
+      renderInspector();
+    }
+
+    function setInspectorStage(idx) {
+      activeStageIdx = idx;
+      manualStageOverrideUntil = Date.now() + 6000;
+      renderInspector();
+    }
+
+    const inspSection = document.getElementById('inspector');
+    if (inspSection) {
+      inspSection.addEventListener('bl:act-progress', function (e) {
+        if (Date.now() < manualStageOverrideUntil) return;
+        const p = e.detail.progress;
+        const stage = Math.min(3, Math.floor(p * 4));
+        if (stage !== activeStageIdx) {
+          activeStageIdx = stage;
+          renderInspector();
+        }
+      });
+    }
+    renderInspector();
+
+    async function loadPublicStats() {
+      try {
+        const res = await fetch('/api/stats/public');
+        const data = await res.json();
+        const el = document.getElementById('live-user-count');
+        if (el && typeof data.total_users === 'number') {
+          el.innerText = data.total_users.toLocaleString();
+        }
+      } catch (e) {}
+    }
 
     async function syncLandingAuth() {
       try {
@@ -560,14 +596,14 @@ sentinel = Sentinel(
           const nav = document.getElementById('nav-auth-actions');
           if (nav) {
             nav.innerHTML = `
-              <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant/50 text-xs font-medium text-on-surface">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>${data.user.email}</span>
+              <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-medium text-white">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>${escapeHtml(data.user.email)}</span>
               </span>
-              <a href="/dashboard" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-sm font-semibold hover:bg-primary-container transition-colors shadow-sm">
-                Open Console
+              <a href="/dashboard" class="bl-cta-primary px-4 py-2 text-sm shadow-sm">
+                <span>Open Console</span>
               </a>
-              <button onclick="logoutUser()" class="px-3 py-2 rounded-lg border border-outline-variant text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer">
+              <button onclick="logoutUser()" class="px-3 py-2 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer">
                 Log Out
               </button>
             `;
@@ -591,7 +627,8 @@ sentinel = Sentinel(
       window.location.reload();
     }
 
+    loadPublicStats();
     syncLandingAuth();
-</script>
+  </script>
 </body>
 </html>

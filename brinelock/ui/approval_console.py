@@ -80,7 +80,7 @@ class ApprovalConsoleManager:
         state_diff: dict[str, Any],
         agent_id: str,
     ) -> PendingApprovalRequest:
-        req_id = f"req_{uuid.uuid4().hex[:8]}"
+        req_id = f"req_{uuid.uuid4().hex[:16]}"
         req = PendingApprovalRequest(
             request_id=req_id,
             tool_name=tool_name,

@@ -71,6 +71,14 @@
           <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-8 h-8"/>
           <span class="font-headline font-bold text-lg tracking-tight text-white">BRINE LOCK</span>
         </a>
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-700 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Guard Active</span>
+        </span>
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono text-zinc-400" title="Total registered users">
+          <span id="dash-user-count" class="text-zinc-200 font-semibold">0</span>
+          <span>users</span>
+        </span>
       </div>
 
       <!-- Quick Action Controls -->
@@ -95,6 +103,10 @@
             <button onclick="openSettingsTab()" class="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium">
               <span class="material-symbols-outlined text-[16px] text-slate-500">manage_accounts</span>
               <span>Profile &amp; Settings</span>
+            </button>
+            <button id="dd-god-mode-btn" onclick="openAdminTab()" class="hidden w-full text-left px-4 py-2 text-xs text-slate-900 hover:bg-slate-50 flex items-center gap-2 font-bold">
+              <span class="material-symbols-outlined text-[16px] text-amber-600">shield_person</span>
+              <span>God Mode (Admin)</span>
             </button>
             <div class="my-1 border-t border-slate-100"></div>
             <button onclick="logoutUser()" class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-semibold">
@@ -177,6 +189,10 @@
       <button onclick="switchMainTab('tab-settings')" id="btn-tab-settings" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
         <span class="material-symbols-outlined text-[18px]">settings</span>
         <span>Profile &amp; Settings</span>
+      </button>
+      <button onclick="switchMainTab('tab-admin')" id="btn-tab-admin" class="hidden pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
+        <span class="material-symbols-outlined text-[18px] text-amber-600">shield_person</span>
+        <span>God Mode (Admin)</span>
       </button>
     </div>
 
@@ -490,6 +506,71 @@
       </div>
     </div>
 
+
+    <!-- ================= TAB 5: GOD MODE (ADMIN USER DIRECTORY & TELEMETRY) ================= -->
+    <div id="tab-admin" class="tab-pane hidden space-y-6 mb-8">
+      <div class="bg-[#09090B] text-white border border-zinc-800 rounded-xl p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-4 mb-5">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#84CC16] text-[#09090B]">GOD MODE</span>
+              <h2 class="font-headline font-bold text-lg text-white">Platform User Directory &amp; Telemetry</h2>
+            </div>
+            <p class="text-xs text-zinc-400 mt-1">Inspect all registered accounts, verified WhatsApp numbers, linked Telegram IDs, and active API keys.</p>
+          </div>
+          <button onclick="fetchAdminUsers()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            <span>Refresh Directory</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+            <div class="text-[11px] font-mono uppercase text-zinc-400">Total Users</div>
+            <div id="admin-total-users" class="text-2xl font-headline font-bold text-white mt-1">0</div>
+          </div>
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+            <div class="text-[11px] font-mono uppercase text-zinc-400">Verified WhatsApp</div>
+            <div id="admin-verified-phones" class="text-2xl font-headline font-bold text-emerald-400 mt-1">0</div>
+          </div>
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+            <div class="text-[11px] font-mono uppercase text-zinc-400">Linked Telegram</div>
+            <div id="admin-telegram-linked" class="text-2xl font-headline font-bold text-sky-400 mt-1">0</div>
+          </div>
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+            <div class="text-[11px] font-mono uppercase text-zinc-400">Active API Keys</div>
+            <div id="admin-total-keys" class="text-2xl font-headline font-bold text-white mt-1">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h3 class="font-headline font-bold text-sm text-slate-900">Registered Users Inspector</h3>
+          <input id="admin-user-search" oninput="renderAdminUsersTable()" type="text" placeholder="Search by email, name, org, phone, or Telegram ID..." class="w-full sm:w-80 px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-slate-900">
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[11px]">
+                <th class="py-3 px-3">ID &amp; Email</th>
+                <th class="py-3 px-3">Name &amp; Organization</th>
+                <th class="py-3 px-3">Plan / Role</th>
+                <th class="py-3 px-3">WhatsApp (OTP)</th>
+                <th class="py-3 px-3">Telegram ID</th>
+                <th class="py-3 px-3">Keys &amp; Activity</th>
+                <th class="py-3 px-3">Joined</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="py-6 text-center text-slate-400">Loading user directory...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- ================= ACTION DETAIL & NARRATIVE STORY MODAL ================= -->
@@ -667,6 +748,8 @@
         fetchPolicies();
       } else if (tabId === 'tab-manifest') {
         fetchManifest();
+      } else if (tabId === 'tab-admin') {
+        fetchAdminUsers();
       }
     }
 
@@ -1032,7 +1115,7 @@
             <div class="flex items-center justify-between mb-1.5">
               <span class="font-headline font-bold text-xs text-slate-900 flex items-center gap-1.5">
                 <span class="w-5 h-5 rounded bg-blue-50 text-blue-700 font-mono text-[10px] flex items-center justify-center font-bold">#${e.entry_id}</span>
-                <span class="font-mono text-slate-800">${e.tool_name}</span>
+                <span class="font-mono text-slate-800">${escapeHtml(e.tool_name)}</span>
               </span>
               <div class="flex items-center gap-2">
                 ${statusBadge}
@@ -1046,7 +1129,7 @@
               ${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}
             </div>
             <div class="mt-2 flex items-center justify-between text-[10px] text-slate-400 font-label">
-              <span>Section 63 BSA 2023 &middot; SHA-256 Merkle Leaf: <code class="text-slate-600 font-mono">${e.entry_hash ? e.entry_hash.slice(0, 10) : ''}...</code></span>
+              <span>Ed25519 Merkle Leaf: <code class="text-slate-600 font-mono">${e.entry_hash ? e.entry_hash.slice(0, 10) : ''}...</code></span>
               <span class="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
                 <span>View Chain of Custody</span>
                 <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
@@ -1069,7 +1152,7 @@
         document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
 
         if (data.pending_approvals.length > prevPending) {
-          showToast('⚠️ New statutory action requires Investigating Officer sign-off!', 'info', 5000);
+          showToast('New high-impact tool call requires your approval!', 'info', 5000);
         }
 
         // Approvals Queue
@@ -1082,7 +1165,7 @@
               <div class="flex items-center justify-between">
                 <span class="font-headline font-bold text-xs text-amber-900 flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-amber-600 text-[18px]">gavel</span>
-                  <span>[STATUTORY ACTION] ${req.tool_name}</span>
+                  <span>[APPROVAL REQUIRED] ${escapeHtml(req.tool_name)}</span>
                 </span>
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-300">Awaiting Clearance</span>
               </div>
@@ -1126,7 +1209,7 @@
       const narrativeBox = document.getElementById('modal-narrative-box');
       narrativeBox.innerHTML = `
         <div class="space-y-1.5">
-          <div><strong>1. Agent Intent:</strong> Agent requested tool <code class="font-mono text-slate-900 bg-white px-1 py-0.5 rounded border">${entry.tool_name}</code> with parameters: <code class="font-mono text-slate-700">${JSON.stringify(entry.arguments)}</code>.</div>
+          <div><strong>1. Agent Intent:</strong> Agent requested tool <code class="font-mono text-slate-900 bg-white px-1 py-0.5 rounded border">${escapeHtml(entry.tool_name)}</code> with parameters: <code class="font-mono text-slate-700">${escapeHtml(JSON.stringify(entry.arguments))}</code>.</div>
           <div><strong>2. BrineLock Policy Verdict:</strong> Evaluated under active profile '${currentProfile}'. Execution permitted with automated Copy-on-Write state diff and reverse Saga compensation closure.</div>
           <div><strong>3. Chain-of-Custody Certification:</strong> Sealed in append-only Merkle ledger. Immutable non-repudiation proof compliant with Section 63 Bharatiya Sakshya Adhiniyam (BSA 2023) and Section 65B Indian Evidence Act.</div>
         </div>
@@ -1147,6 +1230,10 @@
         const res = await fetch('/api/auth/me');
         const data = await res.json();
         isAuthenticated = !!data.authenticated;
+        if (data.is_admin) {
+          document.getElementById('btn-tab-admin')?.classList.remove('hidden');
+          document.getElementById('dd-god-mode-btn')?.classList.remove('hidden');
+        }
         const pill = document.getElementById('user-account-pill');
         if (pill) {
           if (isAuthenticated && data.user) {
@@ -1208,6 +1295,111 @@
       }
       const dd = document.getElementById('profile-dropdown');
       if (dd) dd.classList.toggle('hidden');
+    }
+
+
+    let cachedAdminUsers = [];
+
+    function openAdminTab() {
+      const dd = document.getElementById('profile-dropdown');
+      if (dd) dd.classList.add('hidden');
+      switchMainTab('tab-admin');
+    }
+
+    async function loadPublicUserCount() {
+      try {
+        const res = await fetch('/api/stats/public');
+        const data = await res.json();
+        const el = document.getElementById('dash-user-count');
+        if (el && typeof data.total_users === 'number') {
+          el.innerText = data.total_users.toLocaleString();
+        }
+      } catch (e) {}
+    }
+
+    async function fetchAdminUsers() {
+      try {
+        const res = await fetch('/api/admin/users');
+        if (!res.ok) {
+          const err = await res.json();
+          showToast(err.detail || 'Admin access required', 'error');
+          return;
+        }
+        const data = await res.json();
+        document.getElementById('admin-total-users').innerText = data.total_users;
+        document.getElementById('admin-verified-phones').innerText = data.verified_phones;
+        document.getElementById('admin-telegram-linked').innerText = data.telegram_linked;
+        document.getElementById('admin-total-keys').innerText = data.total_api_keys;
+        cachedAdminUsers = data.users || [];
+        renderAdminUsersTable();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderAdminUsersTable() {
+      const q = (document.getElementById('admin-user-search')?.value || '').toLowerCase();
+      const tbody = document.getElementById('admin-users-tbody');
+      if (!tbody) return;
+      const filtered = cachedAdminUsers.filter(u =>
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.display_name || '').toLowerCase().includes(q) ||
+        (u.organization_name || '').toLowerCase().includes(q) ||
+        (u.phone_number || '').toLowerCase().includes(q) ||
+        (u.telegram_chat_id || '').toLowerCase().includes(q)
+      );
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching users found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(u => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono">
+            <span class="font-bold text-slate-900">#${u.id}</span>
+            <div class="text-slate-700">${escapeHtml(u.email)}</div>
+          </td>
+          <td class="py-3 px-3">
+            <div class="font-semibold text-slate-900">${escapeHtml(u.display_name || '-')}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(u.organization_name || 'Personal')}</div>
+          </td>
+          <td class="py-3 px-3">
+            <select onchange="updateUserPlan(${u.id}, this.value)" class="px-2 py-1 rounded border border-slate-200 text-xs bg-white font-semibold">
+              <option value="free" ${u.plan === 'free' ? 'selected' : ''}>free</option>
+              <option value="pro" ${u.plan === 'pro' ? 'selected' : ''}>pro</option>
+              <option value="enterprise" ${u.plan === 'enterprise' ? 'selected' : ''}>enterprise</option>
+              <option value="admin" ${u.plan === 'admin' ? 'selected' : ''}>admin</option>
+            </select>
+          </td>
+          <td class="py-3 px-3 font-mono">
+            <div>${escapeHtml(u.phone_number || '-')}</div>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.phone_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+              ${u.phone_verified ? 'Verified' : 'Unverified'}
+            </span>
+          </td>
+          <td class="py-3 px-3 font-mono text-slate-700">${escapeHtml(u.telegram_chat_id || '-')}</td>
+          <td class="py-3 px-3 font-mono text-[11px] text-slate-600">
+            <div>${u.api_key_count} key(s) &middot; ${u.discovered_tools || 0} tools</div>
+            <div>${u.committed_actions || 0} actions &middot; ${u.pending_approvals || 0} pending</div>
+          </td>
+          <td class="py-3 px-3 font-mono text-[11px] text-slate-500">
+            ${u.created_at ? new Date(u.created_at * 1000).toLocaleDateString() : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateUserPlan(userId, plan) {
+      const res = await fetch(`/api/admin/users/${userId}/plan`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ plan })
+      });
+      if (res.ok) {
+        showToast(`Updated user #${userId} plan to ${plan}`, 'success');
+        fetchAdminUsers();
+      } else {
+        showToast('Failed to update plan', 'error');
+      }
     }
 
     function openSettingsTab() {
@@ -1284,6 +1476,7 @@
       } catch (e) {}
     }
 
+    loadPublicUserCount();
     fetchCurrentUser();
     loadNotificationStatus();
     fetchPolicies();
