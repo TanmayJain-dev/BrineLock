@@ -55,37 +55,35 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-body min-h-screen antialiased flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+<body class="bg-white text-[#09090B] font-body min-h-screen antialiased flex flex-col justify-between selection:bg-[#84CC16] selection:text-[#09090B]">
 
   <!-- ================= TOP COMMAND BAR ================= -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+  <header class="bg-[#09090B] border-b border-zinc-800 sticky top-0 z-30 shadow-xs text-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
       <!-- Logo & Live Pill -->
       <div class="flex items-center gap-3.5">
         <a href="/" class="flex items-center gap-2.5 group">
-          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs group-hover:bg-brand-600 transition-colors">
-            <span class="material-symbols-outlined text-[19px]">security</span>
-          </span>
-          <span class="font-headline font-bold text-lg tracking-tight text-slate-900">BrineLock Console</span>
+          <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-8 h-8"/>
+          <span class="font-headline font-bold text-lg tracking-tight text-white">BRINE LOCK</span>
         </a>
       </div>
 
       <!-- Quick Action Controls -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Toggle audio feedback">
+        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Toggle audio feedback">
           <span class="material-symbols-outlined text-[16px]">volume_up</span>
           <span class="hidden sm:inline">Audio: On</span>
         </button>
-        <button onclick="triggerUndo()" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95" title="Compensate and revert last committed operation (Ctrl+Z)">
+        <button onclick="triggerUndo()" class="px-3 py-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95" title="Compensate and revert last committed operation (Ctrl+Z)">
           <span class="material-symbols-outlined text-[16px] text-amber-600">undo</span>
           <span>Undo Last Action (Z)</span>
         </button>
-        <button onclick="fetchStatus(true)" class="p-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs transition-all" title="Refresh live telemetry">
+        <button onclick="fetchStatus(true)" class="p-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 shadow-xs transition-all" title="Refresh live telemetry">
           <span class="material-symbols-outlined text-[18px]">refresh</span>
         </button>
         <div class="relative" id="profile-menu-wrapper">
-          <button id="user-account-pill" onclick="handleAccountClick()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+          <button id="user-account-pill" onclick="handleAccountClick()" class="px-3.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all">
             <span class="material-symbols-outlined text-[16px]">account_circle</span>
             <span>Sign in with Google</span>
           </button>
@@ -285,7 +283,7 @@
             <input id="new-rule-desc" type="text" placeholder="Why this rule exists for your team" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
           </div>
           <div>
-            <button onclick="addCustomRule()" class="w-full px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Add Rule</button>
+            <button onclick="addCustomRule()" class="w-full px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold">+ Add Rule</button>
           </div>
         </div>
 
@@ -320,7 +318,7 @@
               Inject this exact prompt block into your agent's system prompt (Cursor, Claude Code, Cline, Windsurf).
             </p>
           </div>
-          <button onclick="copyManifestPrompt()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
+          <button onclick="copyManifestPrompt()" class="px-4 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
             <span class="material-symbols-outlined text-[16px]">content_copy</span>
             <span>Copy Manifest Block</span>
           </button>
@@ -434,14 +432,14 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Your WhatsApp Number (E.164 format)</label>
               <div class="flex items-center gap-2">
                 <input id="phone-number-input" type="tel" placeholder="+919876543210" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="sendMobileOtp()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap">Send OTP</button>
+                <button onclick="sendMobileOtp()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-semibold whitespace-nowrap">Send OTP</button>
               </div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Enter 6-Digit OTP</label>
               <div class="flex items-center gap-2">
                 <input id="otp-code-input" type="text" maxlength="6" placeholder="123456" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="verifyMobileOtp()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">Verify Number</button>
+                <button onclick="verifyMobileOtp()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-semibold whitespace-nowrap">Verify Number</button>
               </div>
             </div>
             <div class="pt-2 flex items-center justify-between">
@@ -466,7 +464,7 @@
 
           <div class="space-y-3">
             <div>
-              <button onclick="linkTelegramBot()" class="w-full py-2.5 px-4 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs">
+              <button onclick="linkTelegramBot()" class="w-full py-2.5 px-4 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold flex items-center justify-center gap-2 shadow-xs">
                 <span class="material-symbols-outlined text-[17px]">link</span>
                 <span>Connect with BrineLock Telegram Bot (1-Click)</span>
               </button>
@@ -542,7 +540,7 @@
         <option value="user">Personal User Profile</option>
       </select>
       <input id="new-profile-org" type="text" placeholder="Organization Name (optional)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
-      <button onclick="submitCreateProfile()" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Create &amp; Switch Profile</button>
+      <button onclick="submitCreateProfile()" class="w-full py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold">Create &amp; Switch Profile</button>
     </div>
   </div>
 
@@ -1091,7 +1089,7 @@
                 ${formatDiff(req.state_diff.diff_summary || 'Statutory legal dispatch preview')}
               </div>
               <div class="flex items-center gap-2 pt-1">
-                <button onclick="approveAction('${req.request_id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold font-label transition-colors flex items-center gap-1 shadow-xs">
+                <button onclick="approveAction('${req.request_id}')" class="px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold font-label transition-colors flex items-center gap-1 shadow-xs">
                   <span class="material-symbols-outlined text-[15px]">check</span>
                   <span>Approve &amp; Sign Clearance (A)</span>
                 </button>
@@ -1148,10 +1146,10 @@
         const pill = document.getElementById('user-account-pill');
         if (pill) {
           if (isAuthenticated && data.user) {
-            pill.className = 'px-3.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold flex items-center gap-1.5 shadow-xs';
+            pill.className = 'px-3.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs';
             pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${escapeHtml(data.user.email)}</span>`;
           } else {
-            pill.className = 'px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all';
+            pill.className = 'px-3.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all';
             pill.innerHTML = `<span class="material-symbols-outlined text-[16px]">account_circle</span><span>Sign in with Google</span>`;
           }
         }

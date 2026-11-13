@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <polygon points="256.0,36.0 446.5,146.0 353.0,200.0 256.0,144.0" fill="#84CC16" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="446.5,146.0 446.5,366.0 353.0,312.0 353.0,200.0" fill="#4D7C0F" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="446.5,366.0 256.0,476.0 256.0,368.0 353.0,312.0" fill="#84CC16" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="256.0,476.0 65.5,366.0 159.0,312.0 256.0,368.0" fill="#4D7C0F" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="65.5,366.0 65.5,146.0 159.0,200.0 159.0,312.0" fill="#BEF264" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="65.5,146.0 256.0,36.0 256.0,144.0 159.0,200.0" fill="#84CC16" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="256.0,144.0 353.0,200.0 353.0,312.0 256.0,368.0 159.0,312.0 159.0,200.0" fill="#FFFFFF" stroke="#09090B" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="256" cy="236" r="22" fill="#09090B"/>
+  <path d="M242 248 L270 248 L278 302 L234 302 Z" fill="#09090B"/>
+  <path d="M236 355 Q310 385 375 340 Q345 368 295 368 Q262 368 236 355 Z" fill="#FFFFFF"/>
+</svg>

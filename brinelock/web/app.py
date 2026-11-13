@@ -228,6 +228,21 @@ def create_app(session: Optional[VibeSession] = None):
                 return f.read()
         return "<h1>BrineLock Terms of Service</h1>"
 
+    assets_dir = os.path.join(os.path.dirname(__file__), "static", "assets")
+
+    @app.get("/assets/{filename}")
+    @app.get("/static/assets/{filename}")
+    def serve_static_asset(filename: str):
+        safe_name = os.path.basename(filename)
+        file_path = os.path.join(assets_dir, safe_name)
+        if os.path.exists(file_path):
+            with open(file_path, "rb") as f:
+                content_type = "image/png"
+                if safe_name.endswith(".svg"):
+                    content_type = "image/svg+xml"
+                return Response(content=f.read(), media_type=content_type)
+        raise HTTPException(status_code=404, detail="Asset not found")
+
     @app.get("/logo.png")
     @app.get("/static/img/{filename}")
     def serve_static_image(filename: str = "logo.png"):
