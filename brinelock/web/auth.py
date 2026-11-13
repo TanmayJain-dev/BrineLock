@@ -14,6 +14,7 @@ import uuid
 import hmac
 import hashlib
 import sqlite3
+import secrets
 from typing import Optional
 from dataclasses import dataclass, asdict
 
@@ -49,9 +50,7 @@ class UserStore:
     falls back to SQLite for local development or ephemeral serverless execution.
     """
 
-    KNOWN_SEED_KEY = "sentinel_live_5a02b2f4cac340409b16e59aa4da595e"
-    BRINELOCK_SEED_KEY = "brinelock_live_5a02b2f4cac340409b16e59aa4da595e"
-    SEED_EMAIL = "tanmay@brinelock.dev"
+    SEED_EMAIL = "dev_admin@brinelock.dev"
 
     def __init__(self, db_path: Optional[str] = None):
         db_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
@@ -174,57 +173,47 @@ class UserStore:
         conn.close()
 
     def _seed_default_user_pg(self, conn):
+        # Only seed a default user in explicit dev/testing environments when BRINELOCK_DEV_SEED is enabled
+        if os.environ.get("BRINELOCK_DEV_SEED", "").lower() not in ("1", "true", "yes"):
+            return
+
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         cur.execute("SELECT id FROM users WHERE email = %s", (self.SEED_EMAIL,))
         row = cur.fetchone()
         if not row:
             salt = os.urandom(16)
-            pwd_hash = self._hash_password("adminpass", salt)
+            seed_password = os.environ.get("BRINELOCK_SEED_PASSWORD") or secrets.token_urlsafe(16)
+            pwd_hash = self._hash_password(seed_password, salt)
             cur.execute(
                 "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
-                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Tanmay Jain")
+                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Dev Admin")
             )
             user_id = cur.fetchone()["id"]
         else:
             user_id = row["id"]
 
-        for key_val, label_val in (
-            (self.BRINELOCK_SEED_KEY, "Tanmay BrineLock Live Key"),
-            (self.KNOWN_SEED_KEY, "Tanmay Sentinel Legacy Key"),
-        ):
-            cur.execute("SELECT key FROM api_keys WHERE key = %s", (key_val,))
-            if not cur.fetchone():
-                cur.execute(
-                    "INSERT INTO api_keys (key, user_id, label, created_at, is_active) VALUES (%s, %s, %s, %s, 1)",
-                    (key_val, user_id, label_val, time.time())
-                )
         conn.commit()
 
     def _seed_default_user_sqlite(self, conn):
+        # Only seed a default user in explicit dev/testing environments when BRINELOCK_DEV_SEED is enabled
+        if os.environ.get("BRINELOCK_DEV_SEED", "").lower() not in ("1", "true", "yes"):
+            return
+
         cur = conn.cursor()
         cur.execute("SELECT id FROM users WHERE email = ?", (self.SEED_EMAIL,))
         row = cur.fetchone()
         if not row:
             salt = os.urandom(16)
-            pwd_hash = self._hash_password("adminpass", salt)
+            seed_password = os.environ.get("BRINELOCK_SEED_PASSWORD") or secrets.token_urlsafe(16)
+            pwd_hash = self._hash_password(seed_password, salt)
             cur.execute(
                 "INSERT INTO users (email, password_hash, salt, plan, created_at, display_name) VALUES (?, ?, ?, ?, ?, ?)",
-                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Tanmay Jain")
+                (self.SEED_EMAIL, pwd_hash, salt.hex(), "pro", time.time(), "Dev Admin")
             )
             user_id = cur.lastrowid
         else:
             user_id = row["id"]
 
-        for key_val, label_val in (
-            (self.BRINELOCK_SEED_KEY, "Tanmay BrineLock Live Key"),
-            (self.KNOWN_SEED_KEY, "Tanmay Sentinel Legacy Key"),
-        ):
-            cur.execute("SELECT key FROM api_keys WHERE key = ?", (key_val,))
-            if not cur.fetchone():
-                cur.execute(
-                    "INSERT INTO api_keys (key, user_id, label, created_at, is_active) VALUES (?, ?, ?, ?, 1)",
-                    (key_val, user_id, label_val, time.time())
-                )
         conn.commit()
 
     def _hash_password(self, password: str, salt: bytes) -> str:
