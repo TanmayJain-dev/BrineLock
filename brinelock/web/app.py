@@ -260,10 +260,14 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/favicon.ico")
     def serve_favicon():
+        public_ico = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "public", "favicon.ico")
+        if os.path.exists(public_ico):
+            with open(public_ico, "rb") as f:
+                return Response(content=f.read(), media_type="image/x-icon", headers={"Cache-Control": "public, max-age=3600"})
         fav_path = os.path.join(img_dir, "favicon.png")
         if os.path.exists(fav_path):
             with open(fav_path, "rb") as f:
-                return Response(content=f.read(), media_type="image/png")
+                return Response(content=f.read(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
         raise HTTPException(status_code=404, detail="Favicon not found")
 
     # =========================================================================
