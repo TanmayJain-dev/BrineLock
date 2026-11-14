@@ -55,3 +55,4 @@ tmp/
 *.db
 *.sqlite*
 remote_app.py
+uv.lock
