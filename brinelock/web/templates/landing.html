@@ -24,9 +24,9 @@
 
   <!-- ================= STICKY TOP BAR ================= -->
   <header class="sticky top-0 z-50 w-full bg-[#09090B]/85 backdrop-blur-xl border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-4">
-        <a class="font-bold tracking-tight text-white flex items-center gap-2.5 text-lg" href="/" style="font-family: var(--bl-font-display);">
+    <div class="bl-site-header-inner max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between">
+      <div class="bl-site-brand flex items-center gap-4">
+        <a class="bl-brand-link font-bold tracking-tight text-white flex items-center gap-2.5 text-lg" href="/" style="font-family: var(--bl-font-display);">
           <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock crystal keyhole emblem" class="w-8 h-8"/>
           <span>BRINE LOCK</span>
         </a>
@@ -39,19 +39,6 @@
         <a class="hover:text-white transition-colors" href="#benchmarks">Benchmarks</a>
       </nav>
 
-      <details class="bl-mobile-nav md:hidden relative">
-        <summary class="flex h-10 w-10 list-none items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900/90 text-zinc-200 cursor-pointer" aria-label="Open site navigation">
-          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-        </summary>
-        <nav class="bl-mobile-nav-panel absolute right-0 top-12 z-50 w-56 rounded-xl border border-zinc-700 bg-[#111216] p-2 shadow-2xl" aria-label="Mobile navigation">
-          <a href="#architecture">How it works</a>
-          <a href="#ecosystem">Integrations</a>
-          <a href="#quickstart">Quickstart</a>
-          <a href="#benchmarks">Benchmarks</a>
-          <a href="/dashboard">Open console</a>
-        </nav>
-      </details>
-
       <div id="nav-auth-actions" class="flex items-center gap-2 sm:gap-3">
         <button onclick="openGoogleAuthModal()" class="hidden sm:inline-block text-sm font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
           Sign In
@@ -60,6 +47,19 @@
           <span>Get API Key</span>
         </button>
       </div>
+
+      <details class="bl-mobile-nav md:hidden">
+        <summary class="flex h-10 w-10 shrink-0 list-none items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900/90 text-zinc-200 cursor-pointer" aria-label="Toggle site navigation" aria-controls="bl-mobile-nav-panel">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </summary>
+        <nav id="bl-mobile-nav-panel" class="bl-mobile-nav-panel" aria-label="Mobile navigation">
+          <a href="#architecture">How it works</a>
+          <a href="#ecosystem">Integrations</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a href="/dashboard">Open console</a>
+        </nav>
+      </details>
     </div>
     <div class="w-full h-[2px] bg-zinc-900/70 overflow-hidden">
       <div id="bl-top-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
@@ -77,7 +77,12 @@
 
           <!-- Vertically Centered Hero Content (Confined safely within top-16 and bottom-20/24 so it never cuts into the HUD) -->
           <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center text-center px-4 sm:px-6 pointer-events-none">
-            <div id="hero-intro-overlay" class="max-w-3xl mx-auto space-y-3 sm:space-y-4 pointer-events-auto transition-opacity duration-300">
+            <div id="hero-intro-overlay" class="bl-story-panel max-w-3xl mx-auto space-y-3 sm:space-y-4 pointer-events-auto transition-opacity duration-300">
+              <div class="bl-focus-switch" role="group" aria-label="Choose visual focus">
+                <span class="bl-focus-switch-label">FOCUS</span>
+                <button type="button" data-bl-focus-option="story" aria-pressed="true">Story</button>
+                <button type="button" data-bl-focus-option="scene" aria-pressed="false">3D scene</button>
+              </div>
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
                 <span>A control layer for autonomous AI agents</span>
@@ -106,7 +111,7 @@
 
           <!-- Center Floating Conduit Narrative Headlines -->
           <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center px-4 sm:px-6 pointer-events-none">
-            <div id="conduit-cue-01" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
+            <div id="conduit-cue-01" class="bl-narrative-cue bl-story-panel text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 01</div>
               <h2 class="bl-display bl-display--lg text-white">Every tool call passes through one checkpoint</h2>
               <p class="text-sm text-zinc-300 mt-2">
@@ -114,7 +119,7 @@
               </p>
             </div>
 
-            <div id="conduit-cue-02" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
+            <div id="conduit-cue-02" class="bl-narrative-cue bl-story-panel text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 02</div>
               <h2 class="bl-display bl-display--lg text-white">Sensitive actions pause for a decision</h2>
               <p class="text-sm text-zinc-300 mt-2">
@@ -617,6 +622,16 @@ with guard(subject="prod_billing_agent") as session:
     async function logoutUser() {
       await fetch('/api/auth/logout', { method: 'POST' });
       window.location.reload();
+    }
+
+    const mobileNav = document.querySelector('.bl-mobile-nav');
+    if (mobileNav) {
+      mobileNav.querySelectorAll('.bl-mobile-nav-panel a').forEach((link) => {
+        link.addEventListener('click', () => { mobileNav.open = false; });
+      });
+      document.addEventListener('click', (event) => {
+        if (!mobileNav.contains(event.target)) mobileNav.open = false;
+      });
     }
 
     loadPublicStats();
