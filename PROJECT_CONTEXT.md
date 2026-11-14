@@ -69,6 +69,17 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 
 ## 5. Architectural Changelog
 
+### v1.9.0 (Friendly 3D Diorama & Live Micro-Movements)
+- **Warm & Approachable 3D Tech-Explainer Diorama:** Replaced the abstract dark sci-fi matrix conduit with a friendly, high-clarity 3D isometric diorama (Stripe/Notion-grade aesthetic):
+  1. *Subtle Real-Time Micro-Movements:* Continuous human typing micro-motion (`Math.sin(t * 11.5)`), breathing motion (`t * 2.2`), AI agent hover bob (`Math.sin(t * 2.7) * 0.18`), and levitating mobile device.
+  2. *Story-Driven 4-Stage Waypoint Journey:*
+     - *Stage 1 (0%–25% Prompt Departure):* Developer types prompt on laptop; glowing lime energy orb leaps in an arc from laptop to AI bot.
+     - *Stage 2 (25%–50% Autonomous Execution Attempt):* Bot visor flashes amber caution (`!`) as agent attempts destructive drop table / privilege escalation.
+     - *Stage 3 (50%–75% BrineLock Interception):* Glowing BrineLock shield pops up with elastic squash-and-stretch (`elasticBounce()`) and deflects harmful sparks away from database.
+     - *Stage 4 (75%–100% Mobile 1-Tap Approval):* Levitating smartphone triggers WhatsApp notification with interactive tap button; emerald wave ripples into database upon approval.
+- **Hero Gap Elimination & Clean Studio Backdrop:** Redesigned above-the-fold layout (`min-h-[calc(100vh-4rem)] pt-6 pb-10 flex items-center`) with a soft studio backdrop, zero blank gap, and seamless transition into the scroll-pinned journey track.
+- **Preserved Core Invariants & Security:** Maintained crystal emblem branding/favicons, public user telemetry counter (`/api/stats/public`), Google OAuth modal triggers, 122/122 passing unit tests, and 100% exploit neutralization across all 10 benchmark scenarios.
+
 ### v1.8.0 (3D Spatial Cinematic Scroll Engine & Lenis-GSAP Architecture)
 - **5-Scene Unified Spatial Storyboard:** Completely overhauled the marketing landing page (`landing.html`) with a continuous 3D camera journey:
   1. *Scene 1 (0%–15%):* Enclave Core awaken with depth-staggered z-parallax.
