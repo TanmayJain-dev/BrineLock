@@ -159,8 +159,11 @@
       var labelEl = document.getElementById("bl-audio-label");
       var btnEl = document.getElementById("bl-audio-toggle");
       if (iconEl) iconEl.textContent = enabled ? "volume_up" : "volume_off";
-      if (labelEl) labelEl.textContent = enabled ? "Voice Guide: ON" : "Voice Guide: OFF";
+      if (labelEl) labelEl.textContent = enabled ? "Voice guide on" : "Voice guide off";
       if (btnEl) {
+        btnEl.setAttribute("aria-label", enabled ? "Turn voice guide off" : "Turn voice guide on");
+        btnEl.title = enabled ? "Turn voice guide off" : "Turn voice guide on";
+        btnEl.setAttribute("aria-pressed", String(enabled));
         if (enabled) {
           btnEl.classList.add("border-[#84CC16]", "text-white");
         } else {
