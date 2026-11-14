@@ -1,27 +1,23 @@
 /*
- * BrineLock Motion & Typography Design System
- * Buttery-smooth damped scroll physics, ambient canvas backdrop, and pinned SVG spline pipeline.
+ * BrineLock 3D Spatial & Cinematic Scroll System (brinelock-motion.css)
+ * Strictly GPU-Accelerated: Animates ONLY transform (translate3d/scale/rotate) and opacity.
+ * Hardware-aware design floor for 60fps performance on 2-core / 4GB RAM systems.
  */
 :root {
   --bl-canvas: #09090B;
   --bl-surface: #111216;
+  --bl-surface-glass: rgba(17, 18, 22, 0.78);
   --bl-ink: #F4F4F5;
   --bl-ink-soft: #A1A1AA;
   --bl-accent: #84CC16;
   --bl-accent-ink: #09090B;
+  --bl-amber: #F59E0B;
+  --bl-emerald: #10B981;
   --bl-font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --bl-font-text: "Inter", system-ui, -apple-system, sans-serif;
   --bl-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --bl-p: 0;
-}
-
-.section--light {
-  --bl-canvas: #FFFFFF;
-  --bl-surface: #F4F4F6;
-  --bl-ink: #09090B;
-  --bl-ink-soft: #4B5563;
-  background-color: var(--bl-canvas);
-  color: var(--bl-ink);
+  --bl-scene: 1;
 }
 
 html {
@@ -33,25 +29,68 @@ html {
   text-rendering: optimizeLegibility;
 }
 
-/* Fixed Ambient Background Canvas + Subtle Atmospheric Radial Glows */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Fixed 3D WebGL / Spatial Canvas Layer */
+#bl-spatial-canvas,
 #bl-ambient-canvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 0;
-  opacity: 0.85;
+  z-index: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
 }
 
+/* Continuous Atmospheric Vignette & Dynamic Light Pool (GPU opacity only) */
 .bl-atmo-glow {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
   background:
-    radial-gradient(650px circle at 18% 22%, rgba(132, 204, 22, 0.065), transparent 70%),
-    radial-gradient(750px circle at 82% 68%, rgba(244, 244, 245, 0.04), transparent 72%);
+    radial-gradient(680px circle at 50% 46%, rgba(132, 204, 22, 0.07), transparent 72%),
+    radial-gradient(920px circle at 50% 50%, transparent 45%, rgba(9, 9, 11, 0.82) 100%);
+  transform: translate3d(0, 0, 0);
+}
+
+.bl-amber-alert-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(760px circle at 50% 48%, rgba(245, 158, 11, 0.14), transparent 70%);
+  transform: translate3d(0, 0, 0);
+  will-change: opacity;
+}
+
+.bl-emerald-shockwave-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(820px circle at 50% 48%, rgba(16, 185, 129, 0.16), transparent 72%);
+  transform: translate3d(0, 0, 0);
+  will-change: opacity;
 }
 
 /* Typography Floor */
@@ -62,26 +101,26 @@ html {
 }
 
 .bl-display--xl {
-  font-size: clamp(2.5rem, 5.2vw + 0.8rem, 4.65rem);
-  line-height: 1.05;
+  font-size: clamp(2.45rem, 5.1vw + 0.75rem, 4.65rem);
+  line-height: 1.04;
   letter-spacing: -0.035em;
 }
 
 .bl-display--lg {
-  font-size: clamp(1.95rem, 3.5vw + 0.6rem, 3.25rem);
-  line-height: 1.1;
+  font-size: clamp(1.9rem, 3.4vw + 0.55rem, 3.2rem);
+  line-height: 1.08;
   letter-spacing: -0.028em;
 }
 
 .bl-display--md {
-  font-size: clamp(1.45rem, 2.2vw + 0.5rem, 2.2rem);
-  line-height: 1.15;
+  font-size: clamp(1.4rem, 2.1vw + 0.45rem, 2.15rem);
+  line-height: 1.14;
   letter-spacing: -0.022em;
 }
 
 .bl-body {
   font-family: var(--bl-font-text);
-  font-size: clamp(1rem, 0.35vw + 0.92rem, 1.125rem);
+  font-size: clamp(0.98rem, 0.35vw + 0.9rem, 1.125rem);
   line-height: 1.65;
   max-width: 64ch;
   color: var(--bl-ink-soft);
@@ -91,7 +130,7 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
-/* Primary CTA strictly uses --bl-accent (#84CC16) */
+/* Primary CTA strictly uses --bl-accent (#84CC16) and GPU transforms */
 .bl-cta-primary {
   background-color: var(--bl-accent);
   color: var(--bl-accent-ink);
@@ -102,106 +141,114 @@ html {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, box-shadow 0.35s ease;
-  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  will-change: transform, opacity;
 }
 
 .bl-cta-primary:hover {
-  opacity: 0.95;
-  box-shadow: 0 8px 28px -6px rgba(132, 204, 22, 0.38);
+  opacity: 0.94;
+  transform: translate3d(0, -2px, 0) scale(1.015);
 }
 
-/* Scroll Acts: Pinned & Horizontal Pan */
-[data-bl-act="pin"],
-[data-bl-act="pan"] {
-  position: relative;
-  height: calc(var(--bl-span, 3.4) * 100vh);
+.bl-cta-primary:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
 }
 
-[data-bl-stage] {
-  position: sticky;
-  top: 0;
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* 3D Perspective Stage & Glass Telemetry Surfaces */
+.bl-perspective-stage {
+  perspective: 1200px;
+  transform-style: preserve-3d;
 }
 
-/* Parallax Planes */
-[data-bl-parallax] {
-  will-change: transform;
+.bl-glass-card {
+  background: var(--bl-surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 1rem;
   transform: translate3d(0, 0, 0);
-}
-
-/* Cue Contract */
-[data-bl-cue] {
   will-change: transform, opacity;
-  transition: opacity 0.12s linear;
 }
 
-/* Pan Rail */
-[data-bl-pan] {
-  display: flex;
-  gap: 1.5rem;
+.bl-glass-card--amber {
+  border-color: rgba(245, 158, 11, 0.38);
+}
+
+.bl-glass-card--lime {
+  border-color: rgba(132, 204, 22, 0.42);
+}
+
+.bl-glass-card--emerald {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+/* GPU-Only Progress Bar (Uses scaleX instead of width) */
+.bl-progress-scale {
+  transform-origin: left center;
+  transform: scaleX(0);
   will-change: transform;
+}
+
+/* Spatial Scene Containers — Continuous Flow (Zero Hard Borders) */
+.bl-scene-section {
+  position: relative;
+  width: 100%;
+  z-index: 10;
+  transform-style: preserve-3d;
+}
+
+.bl-gpu-layer {
   transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
 }
 
-/* Flow Entry (IntersectionObserver) */
-[data-bl-in] > * {
-  opacity: 0;
-  transform: translate3d(0, 24px, 0);
-  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+/* 3D Levitating Smartphone Shell (Scene 3) */
+.bl-phone-monolith {
+  background: linear-gradient(160deg, rgba(24, 24, 29, 0.95) 0%, rgba(9, 9, 11, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2rem;
+  box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.85);
+  transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
 }
 
-[data-bl-in].bl-in-visible > * {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
+/* Spring Notification Card inside Smartphone */
+.bl-spring-card {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+  will-change: transform, opacity;
 }
 
-/* Smooth cross-fade for Spline Info Box and Inspector panel */
-.spline-box-transition,
+/* Exploded CAD Layer Cards (Scene 4) */
+.bl-cad-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  will-change: transform, opacity;
+}
+
+.bl-cad-card.is-active-stratum {
+  border-color: rgba(132, 204, 22, 0.55);
+}
+
+/* Scene HUD Navigation Pills */
+.bl-hud-pill {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  will-change: transform, opacity;
+}
+
+.bl-hud-pill.is-active {
+  color: #FFFFFF;
+  background-color: rgba(132, 204, 22, 0.16);
+  border-color: rgba(132, 204, 22, 0.55);
+}
+
+/* Smooth cross-fade for Inspector & Terminal panels (GPU transform + opacity only) */
 .insp-fade-transition {
   transition:
-    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.4s ease;
-}
-
-/* SVG Spline Node Styling */
-.spline-node-circle {
-  fill: #111216;
-  stroke: #52525B;
-  stroke-width: 2.5px;
-  transition: fill 0.35s ease, stroke 0.35s ease, r 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  cursor: pointer;
-}
-
-.spline-node-circle.spline-node-passed {
-  fill: #27272A;
-  stroke: #F4F4F5;
-}
-
-.spline-node-circle.spline-node-current {
-  fill: #F4F4F5;
-  stroke: #FFFFFF;
-}
-
-.spline-node-label {
-  fill: #71717A;
-  font-family: var(--bl-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  transition: fill 0.35s ease;
-  cursor: pointer;
-  user-select: none;
-}
-
-.spline-node-label.spline-label-active {
-  fill: #FFFFFF;
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
 }
 
 /* Spotlight surface */
@@ -216,7 +263,7 @@ html {
   pointer-events: none;
   background: radial-gradient(
     560px circle at var(--bl-mx, 50%) var(--bl-my, 50%),
-    rgba(244, 244, 245, 0.055),
+    rgba(132, 204, 22, 0.055),
     transparent 68%
   );
   opacity: 0;
@@ -227,40 +274,25 @@ html {
   opacity: 1;
 }
 
-/* Reduced Motion Contract */
+/* Strict Reduced Motion Fallback */
 @media (prefers-reduced-motion: reduce) {
-  [data-bl-act="pin"],
-  [data-bl-act="pan"] {
-    height: auto !important;
-    padding: 5rem 0;
+  html {
+    scroll-behavior: auto !important;
   }
-  [data-bl-stage] {
-    position: relative !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-  [data-bl-in] > *,
-  [data-bl-cue] {
+  .bl-gpu-layer,
+  .bl-glass-card,
+  .bl-phone-monolith,
+  .bl-spring-card,
+  .bl-cad-card,
+  [data-bl-parallax],
+  [data-bl-tilt] {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
   }
-  [data-bl-pan] {
-    flex-wrap: wrap;
-    transform: none !important;
-  }
-}
-
-@media (max-width: 860px) {
-  [data-bl-act="pan"] {
-    height: auto !important;
-    padding: 4rem 0;
-  }
-  [data-bl-act="pan"] [data-bl-stage] {
-    position: relative !important;
-    height: auto !important;
-  }
-  [data-bl-pan] {
-    flex-direction: column;
-    transform: none !important;
+  .bl-scene-section {
+    min-height: auto !important;
+    padding-top: 4rem !important;
+    padding-bottom: 4rem !important;
   }
 }

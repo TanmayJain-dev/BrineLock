@@ -69,6 +69,18 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 
 ## 5. Architectural Changelog
 
+### v1.8.0 (3D Spatial Cinematic Scroll Engine & Lenis-GSAP Architecture)
+- **5-Scene Unified Spatial Storyboard:** Completely overhauled the marketing landing page (`landing.html`) with a continuous 3D camera journey:
+  1. *Scene 1 (0%–15%):* Enclave Core awaken with depth-staggered z-parallax.
+  2. *Scene 2 (15%–45%):* Quantum fiber-optic conduit dive with synchronized laser particle clustering and peripheral glass telemetry cards.
+  3. *Scene 3 (45%–70%):* Interlocking titanium boundary lock, amber alert flash, levitating 3D mobile notification device, and emerald approval shockwave.
+  4. *Scene 4 (70%–88%):* Exploded 4-layer CAD deconstruction (CoW FS, Shadow DB, Capability Mint, WORM Ledger).
+  5. *Scene 5 (88%–100%):* Monolithic keyhole re-convergence docking behind live SDK terminal and developer CTA.
+- **Inertial Momentum Physics & Timeline Sync:** Replaced choppy native wheel listeners with Lenis (`@studio-freight/lenis@1.0.42`) synchronized to GSAP 3.12.5 ScrollTrigger via `lenis.on('scroll', ScrollTrigger.update)` and `gsap.ticker.add(...)`.
+- **Three.js WebGL & Software Fallback:** Integrated Three.js r128 with hardware-accelerated materials, lighting, and camera paths, backed by automatic 2D projection software fallback for low-power or headless environments.
+- **Machine Reality & Anti-Bloat:** Strictly animated GPU-composited transforms (`translate3d/scale/rotate`) and opacity, capped canvas DPR at `min(window.devicePixelRatio, 1.5)`, zero per-frame allocations, and visibility auto-pause.
+- **Preserved Core Invariants:** Maintained crystal emblem SVG/PNG branding, live public user statistics (`/api/stats/public`), Google OAuth modal triggers, and 122/122 passing unit tests.
+
 ### v1.7.0 (Console Dashboard Redesign & Midnight-Lime Design System Parity)
 - **Midnight-Lime Theme Convergence:** Fully overhauled `dashboard.html` from legacy sky-blue tokens to the production Midnight-Lime design language (`#09090B`, `#84CC16`, `#121215`, `#18181B`) matching `landing.html`.
 - **Design Tokens Specification:** Authored `docs/DESIGN_TOKENS.md` documenting surface hierarchy, typography pairings (`Plus Jakarta Sans` / `Inter` / `JetBrains Mono`), WCAG 2.2 AA contrast matrix, and component tokens.
