@@ -54,8 +54,8 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 
 ## 3. Verified Metrics & Test Coverage
 
-* **Unit Tests:** **116 passing tests** across 28 test suites covering cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, session revocation, cross-tenant isolation, and Admin God Mode.
-* **BrineLock-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 6.77ms total evaluation latency (avg 0.677ms/check).
+* **Unit Tests:** **122 passing tests** across 29 test suites covering cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, session revocation, cross-tenant isolation, Admin God Mode, and full frontend design tokens/accessibility.
+* **BrineLock-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 5.95ms total evaluation latency (avg 0.595ms/check).
 * **Zero MicroVM Overhead:** Runs natively in Python 3.10+ with sub-millisecond execution overhead.
 
 ---
@@ -68,6 +68,15 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 ---
 
 ## 5. Architectural Changelog
+
+### v1.7.0 (Console Dashboard Redesign & Midnight-Lime Design System Parity)
+- **Midnight-Lime Theme Convergence:** Fully overhauled `dashboard.html` from legacy sky-blue tokens to the production Midnight-Lime design language (`#09090B`, `#84CC16`, `#121215`, `#18181B`) matching `landing.html`.
+- **Design Tokens Specification:** Authored `docs/DESIGN_TOKENS.md` documenting surface hierarchy, typography pairings (`Plus Jakarta Sans` / `Inter` / `JetBrains Mono`), WCAG 2.2 AA contrast matrix, and component tokens.
+- **Responsive Visual QA Suite:** Added 13 before/after visual QA artifacts across mobile (390px), tablet (820px), and desktop (1440px) under `docs/ui-redesign/`.
+- **Keyboard Shortcuts & Tactical Micro-UX:** Integrated ergonomic single-key HITL approval workflows (`A` to approve, `D` to reject, `Ctrl+Z` to undo pending actions, `Escape` to dismiss modals).
+- **Frontend Landmarks & Accessibility Suite:** Added `tests/test_dashboard_frontend.py` verifying DOM element IDs, ARIA landmarks, WCAG contrast thresholds, and keyboard event bindings.
+- **Preserved Live Telemetry & God Mode:** Retained crystal emblem branding, Google OAuth modal integration, and live `/api/admin/users` endpoints seamlessly within the redesigned dark aesthetic.
+- **Test Suite Expansion:** Unit test suite increased to 122 passing tests with 100% benchmark neutralization pass rate.
 
 ### v1.6.0 (Production Release: Admin God Mode, Motion System, Public Telemetry & Multi-Tenant Security)
 - **Admin God Mode Console:** Built privileged administrative endpoints (`GET /api/admin/users`, `POST /api/admin/users/{user_id}/plan`) allowing User #1 / founder role to inspect all registered accounts, verified WhatsApp numbers, linked Telegram IDs, and active API keys.
