@@ -439,7 +439,7 @@
   function createConduitNarrativeEngine(canvas) {
     if (!canvas) return null;
 
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.1 : 1.5);
     var width = window.innerWidth || 1280;
     var height = window.innerHeight || 800;
 
@@ -948,7 +948,7 @@
     function resize() {
       width = window.innerWidth || 1280;
       height = window.innerHeight || 800;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.1 : 1.5);
       if (useThree && renderer && camera) {
         renderer.setPixelRatio(dpr);
         renderer.setSize(width, height, false);
