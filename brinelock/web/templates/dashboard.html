@@ -267,7 +267,7 @@
       <!-- KPI 3: Chain of Custody (Merkle Root) -->
       <div class="glass-card rounded-xl p-5 relative overflow-hidden group">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-zinc-400 font-semibold mb-2">
-          <span>Chain of Custody</span>
+          <span>Audit integrity</span>
           <span class="material-symbols-outlined text-emerald-400 text-[20px]">account_tree</span>
         </div>
         <div class="text-sm font-headline font-bold text-zinc-100 font-mono tracking-tight truncate mt-1 py-1" id="metric-root">Verified Genesis</div>
@@ -279,7 +279,7 @@
       <!-- KPI 4: Secret Shield Entropy Defense -->
       <div class="glass-card rounded-xl p-5 relative overflow-hidden group">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-zinc-400 font-semibold mb-2">
-          <span>Secret Shield</span>
+          <span>Credential screening</span>
           <span class="material-symbols-outlined text-purple-400 text-[20px]">lock</span>
         </div>
         <div class="text-lg font-headline font-bold text-white tracking-tight">Pre-flight checks</div>
@@ -291,15 +291,15 @@
     <div class="border-b border-zinc-800 mb-6 flex items-center gap-6 overflow-x-auto text-sm font-label" role="tablist" aria-label="Console Navigation Tabs">
       <button onclick="switchMainTab('tab-live')" id="btn-tab-live" class="tab-active pb-3 text-sm flex items-center gap-2 text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="true" aria-controls="tab-live">
         <span class="material-symbols-outlined text-[18px]">stream</span>
-        <span>Live Telemetry &amp; Approvals</span>
+        <span>Activity &amp; approvals</span>
       </button>
       <button onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-studio">
         <span class="material-symbols-outlined text-[18px]">tune</span>
-        <span>Guardrails &amp; Policy Matrix</span>
+        <span>Policies</span>
       </button>
       <button onclick="switchMainTab('tab-manifest')" id="btn-tab-manifest" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-manifest">
         <span class="material-symbols-outlined text-[18px]">description</span>
-        <span>Agent Contract</span>
+        <span>Agent setup</span>
       </button>
       <button onclick="switchMainTab('tab-god')" id="btn-tab-god" class="hidden pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-god">
         <span class="material-symbols-outlined text-[18px] text-[#84CC16]">admin_panel_settings</span>
@@ -318,8 +318,8 @@
               <div class="flex items-center gap-2.5">
                 <span class="material-symbols-outlined text-primary text-[20px]">history_edu</span>
                 <div>
-                  <h2 class="font-headline font-bold text-sm text-white tracking-tight">Cryptographic Operation Ledger</h2>
-                  <p class="text-[11px] text-zinc-400">Append-only Merkle-verified execution sequence</p>
+                  <h2 class="font-headline font-bold text-sm text-white tracking-tight">Action history</h2>
+                  <p class="text-[11px] text-zinc-400">Append-only record of tool calls, decisions, and outcomes</p>
                 </div>
               </div>
               <div class="relative">
@@ -346,7 +346,7 @@
             <div class="p-4 border-b border-amber-900/50 flex items-center justify-between bg-amber-950/20">
               <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-amber-400 text-[20px]">notification_important</span>
-                <h2 class="font-headline font-bold text-sm text-amber-300">Statutory Approvals Queue (Class C Approvals)</h2>
+                <h2 class="font-headline font-bold text-sm text-amber-300">Needs your approval</h2>
               </div>
               <span id="approval-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-900/50 text-amber-300 border border-amber-700/60">0 Pending</span>
             </div>
