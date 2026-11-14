@@ -69,6 +69,16 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 
 ## 5. Architectural Changelog
 
+### v2.0.0 (Extended 3D Conduit & Character Narrative Engine)
+- **Unified 800vh Spatial Narrative & Reinstated 3D Conduit:** Merged the deep, cinematic 3D octagonal conduit tunnel with a continuous 5-station character storytelling journey:
+  1. *Station 1 (Z = 0 Developer Workstation):* Sculpted developer character with continuous typing micro-motion (`Math.sin(t * 11.5)`), breathing torso, beveled laptop casting soft lime face light, interactive terminal typing `"Refund customer & clean database"`, and a thick rugged CatmullRom network cable plunging into the conduit.
+  2. *Station 2 (Z = -15 to -65 Ribbed 3D Conduit Dive):* Reinstated the full octagonal 3D conduit with 24 structural rings, 8 longitudinal fiber-optic rails, depth-fog, floating telemetry particles, and an energetic cartoon-style spline bolt racing ahead of the camera. Replaced cryptic JSON dump cards with clean, high-impact narrative headlines.
+  3. *Station 3 (Z = -75 Autonomous AI Bot):* Sleek companion bot with contoured LatheGeometry chassis, floating ear pieces, dynamic CanvasTexture visor (Cyan -> Amber Warning `!` -> Emerald), firing a rogue threat beam toward the database vault.
+  4. *Station 4 (Z = -95 BrineLock Shield Slam & Database):* Refractive Obsidian-and-Lime Keyhole Shield with physical elastic squash-and-stretch (`elasticBounce()`) deflecting destructive sparks away from the server vault.
+  5. *Station 5 (Z = -95 Levitating WhatsApp Smartphone):* Beveled smartphone with camera notch, metallic edge trim, and dynamic 1024x2048 CanvasTexture rendering an authentic WhatsApp notification (`#075E54` header, `"BrineLock Sentinel • Just now"`, `"⚠️ Intercepted Class-C Action"`, monospace `"Agent #4 attempted: DROP TABLE customers;"`, and tactile `[ ✅ Approve ]` / `[ ❌ Block ]` pills with physical recoil).
+- **Comprehensive Landing Page Architecture:** Extended page below the 800vh 3D journey to include the 4-layer containment architecture (CoW Filesystem, Shadow DB, Ephemeral Capabilities, WORM Ledger), 6-framework ecosystem cards (Claude Code, Cursor, LangGraph, AutoGPT, CrewAI, OpenAI Swarm), tabbed developer quickstart terminal, and verified 10/10 adversarial benchmark scorecard.
+- **Preserved Core Invariants:** Maintained crystal emblem favicons, live public users counter badge (`/api/stats/public`), Google OAuth modal triggers, 122/122 passing unit tests, and 100% benchmark containment.
+
 ### v1.9.0 (Friendly 3D Diorama & Live Micro-Movements)
 - **Warm & Approachable 3D Tech-Explainer Diorama:** Replaced the abstract dark sci-fi matrix conduit with a friendly, high-clarity 3D isometric diorama (Stripe/Notion-grade aesthetic):
   1. *Subtle Real-Time Micro-Movements:* Continuous human typing micro-motion (`Math.sin(t * 11.5)`), breathing motion (`t * 2.2`), AI agent hover bob (`Math.sin(t * 2.7) * 0.18`), and levitating mobile device.

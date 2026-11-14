@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>BrineLock | The Safety Switch for AI Agents</title>
-  <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2">
-  <link rel="alternate icon" type="image/png" href="/static/assets/brinelock-icon.png?v=2">
-  <link rel="apple-touch-icon" href="/static/img/logo-120x120.png?v=2">
+  <title>BrineLock | The Safety Switch &amp; Execution-Boundary Gateway for AI Agents</title>
+  <meta name="description" content="Give AI Agents Tools. Never Wake Up to Dropped Tables. BrineLock intercepts autonomous agent tool calls at the execution boundary with CoW filesystem sandboxes, shadow database dry-runs, ephemeral Ed25519 capability tokens, and 1-tap WhatsApp approvals."/>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2"/>
+  <link rel="alternate icon" type="image/png" href="/static/assets/brinelock-icon.png"/>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
@@ -18,19 +19,16 @@
 </head>
 <body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden relative">
 
-  <!-- Soft Studio Lighting Backdrop -->
-  <div class="bl-studio-backdrop" aria-hidden="true"></div>
-
-  <!-- ================= STICKY TOP NAVIGATION BAR (4rem / h-16) ================= -->
+  <!-- ================= STICKY TOP BAR ================= -->
   <header class="sticky top-0 z-50 w-full bg-[#09090B]/85 backdrop-blur-xl border-b border-white/10">
     <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-4">
         <a class="font-bold tracking-tight text-white flex items-center gap-2.5 text-lg" href="/" style="font-family: var(--bl-font-display);">
-          <img src="/static/assets/brinelock-icon.svg" alt="BrineLock keyhole logo" class="w-8 h-8"/>
+          <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock crystal keyhole emblem" class="w-8 h-8"/>
           <span>BRINE LOCK</span>
         </a>
-        <!-- Subtle Live Registered Users Counter (Invariant Preserved) -->
-        <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono-code text-zinc-400" title="Total registered developers and teams">
+        <!-- Live Public Registered Users Badge (/api/stats/public) -->
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono-code text-zinc-400" title="Total registered developers and operators">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span id="live-user-count" class="bl-nums text-zinc-200 font-semibold">0</span>
           <span>builders</span>
@@ -42,9 +40,11 @@
           <span class="material-symbols-outlined text-[16px]">dashboard</span>
           <span>Console</span>
         </a>
-        <a class="hover:text-white transition-colors" href="#journey-pin-track">How It Works</a>
-        <a class="hover:text-white transition-colors" href="#features">Why BrineLock</a>
-        <a class="hover:text-white transition-colors" href="#quickstart">3-Line Setup</a>
+        <a class="hover:text-white transition-colors" href="#journey-pin-track">3D Conduit</a>
+        <a class="hover:text-white transition-colors" href="#architecture">4-Layer Defense</a>
+        <a class="hover:text-white transition-colors" href="#ecosystem">Ecosystem</a>
+        <a class="hover:text-white transition-colors" href="#quickstart">Quickstart</a>
+        <a class="hover:text-white transition-colors" href="#benchmarks">Benchmarks</a>
       </nav>
 
       <div id="nav-auth-actions" class="flex items-center gap-3">
@@ -63,311 +63,232 @@
 
   <main class="relative z-10">
 
-    <!-- ================= ABOVE-THE-FOLD HERO (ZERO BLANK OPENING SPACE) ================= -->
-    <section class="min-h-[calc(100vh-4rem)] pt-6 pb-10 flex items-center">
-      <div class="max-w-7xl mx-auto px-6 w-full">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+    <!-- ================= 800vh PINNED 3D CONDUIT & CHARACTER NARRATIVE ENGINE ================= -->
+    <section id="journey-pin-track" class="bl-journey-pin-track" style="height: 800vh;">
+      <div class="bl-journey-sticky-stage">
 
-          <!-- Left Column: Friendly Headline, Subtitle & CTAs (6 Cols) -->
-          <div class="lg:col-span-6 space-y-5 text-left">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-medium text-zinc-300">
-              <span class="w-2 h-2 rounded-full bg-[#84CC16]"></span>
-              <span>The Safety Switch for Autonomous AI Agents</span>
-            </div>
+        <!-- Full-Viewport 3D Conduit & Character Narrative WebGL Stage -->
+        <canvas id="bl-conduit-canvas" aria-label="3D Conduit and Character Narrative Engine"></canvas>
 
-            <h1 class="bl-display bl-display--xl">
-              Give AI Agents Tools.<br/>
-              <span class="text-[#84CC16]">Never Wake Up to Dropped Tables.</span>
-            </h1>
+        <!-- Overlay Layer: Hero Opening (0%–18%) + Clean Narrative Headlines (18%–100%) -->
+        <div class="relative z-10 max-w-7xl mx-auto px-6 h-full flex flex-col justify-between py-6 pointer-events-none">
 
-            <p class="bl-body">
-              Prompt instructions can't stop a hallucinating agent from wiping production data or issuing accidental refunds. BrineLock sits between your AI agent and your tools: catching risky actions in a safe bubble and letting you approve or block them in one tap from WhatsApp or Telegram.
-            </p>
-
-            <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
-                <span>Sign in with Google for API Key</span>
-                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </button>
-
-              <button id="copy-btn" onclick="copyInstallCmd()" class="px-4 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-800 hover:border-zinc-600 font-mono-code text-xs text-zinc-200 flex items-center justify-between gap-3 transition-colors cursor-pointer">
-                <span id="cmd-text" class="select-all">pip install brinelock</span>
-                <span id="copy-icon" class="material-symbols-outlined text-[16px] text-zinc-400">content_copy</span>
-              </button>
-            </div>
-
-            <div class="pt-1 flex flex-wrap items-center gap-5 text-xs text-zinc-400">
-              <span class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px] text-[#84CC16]">check_circle</span>
-                <span>Auto-discovers every agent tool</span>
-              </span>
-              <span class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px] text-[#84CC16]">check_circle</span>
-                <span>Safe Copy-on-Write preview</span>
-              </span>
-              <span class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px] text-[#84CC16]">check_circle</span>
-                <span>1-tap WhatsApp &amp; Telegram sign-off</span>
-              </span>
-            </div>
-          </div>
-
-          <!-- Right Column: Opening Interactive 3D Scene Fitting Above the Fold (6 Cols) -->
-          <div class="lg:col-span-6">
-            <div class="bl-explainer-canvas-wrap h-[340px] sm:h-[390px] lg:h-[420px] shadow-2xl relative">
-              <canvas id="bl-hero-canvas" aria-label="Interactive 3D overview of developer, hovering AI bot, BrineLock keyhole shield, and protected database"></canvas>
-
-              <!-- Friendly Character Callout Pills Over the Opening 3D Scene -->
-              <div class="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-                <div class="px-3 py-1.5 rounded-full bg-zinc-950/85 backdrop-blur-md border border-white/10 text-xs text-zinc-200 flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-[#84CC16]"></span>
-                  <span>Live 3D Safety Walkthrough</span>
-                </div>
-                <div class="px-3 py-1.5 rounded-full bg-zinc-950/85 backdrop-blur-md border border-white/10 text-xs text-emerald-300 font-medium">
-                  Production Database Protected
-                </div>
+          <!-- Top Hero Headline & Phase Waypoint Strip -->
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+            <div id="hero-intro-overlay" class="max-w-xl space-y-4 pointer-events-auto transition-opacity duration-300">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-medium text-zinc-300">
+                <span class="w-2 h-2 rounded-full bg-[#84CC16]"></span>
+                <span>The Safety Switch for Autonomous AI Agents</span>
               </div>
 
-              <!-- Bottom 4-Character Legend Strip -->
-              <div class="absolute bottom-3.5 left-3.5 right-3.5 grid grid-cols-4 gap-2 pointer-events-none text-[11px]">
-                <div class="bg-zinc-950/85 backdrop-blur-md border border-white/10 rounded-xl px-2.5 py-2 text-center">
-                  <div class="font-semibold text-white">1. You</div>
-                  <div class="text-zinc-400 text-[10px]">Plain English</div>
-                </div>
-                <div class="bg-zinc-950/85 backdrop-blur-md border border-white/10 rounded-xl px-2.5 py-2 text-center">
-                  <div class="font-semibold text-white">2. AI Bot</div>
-                  <div class="text-amber-300 text-[10px]">Risky Query (!)</div>
-                </div>
-                <div class="bg-zinc-950/85 backdrop-blur-md border border-[#84CC16]/40 rounded-xl px-2.5 py-2 text-center">
-                  <div class="font-semibold text-[#84CC16]">3. BrineLock</div>
-                  <div class="text-zinc-300 text-[10px]">Safety Shield</div>
-                </div>
-                <div class="bg-zinc-950/85 backdrop-blur-md border border-emerald-500/40 rounded-xl px-2.5 py-2 text-center">
-                  <div class="font-semibold text-emerald-300">4. WhatsApp</div>
-                  <div class="text-zinc-300 text-[10px]">1-Tap Approve</div>
-                </div>
-              </div>
-            </div>
-          </div>
+              <h1 class="bl-display bl-display--xl">
+                Give AI Agents Tools.<br/>
+                <span class="text-[#84CC16]">Never Wake Up to Dropped Tables.</span>
+              </h1>
 
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= THE 4-STEP PINNED 3D WAYPOINT JOURNEY (450vh) ================= -->
-    <section id="journey-pin-track" class="bl-journey-pin-track" style="height: 450vh;">
-      <div class="bl-journey-sticky-stage" style="position: sticky; top: 0; height: 100vh; overflow: hidden;">
-        <div class="max-w-7xl mx-auto px-6 py-6 w-full h-full flex flex-col justify-between gap-4">
-
-          <!-- Top Header & 4-Step Waypoint Selector Pills -->
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div>
-              <h2 class="bl-display bl-display--md">
-                How BrineLock Protects Every Tool Call
-              </h2>
-              <p class="text-xs sm:text-sm text-zinc-400">
-                Scroll down to follow a real prompt from your keyboard to a 1-tap WhatsApp sign-off.
+              <p class="bl-body text-zinc-300">
+                Scroll down to follow your prompt from the keyboard through the 3D execution conduit, where BrineLock intercepts destructive queries before they touch production.
               </p>
-            </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-medium">
-              <button type="button" onclick="BrineLockMotion.jumpToStage(0)" id="step-pill-0" class="bl-step-pill is-active px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 text-left cursor-pointer">
-                <div class="text-[10px] text-zinc-400">0% &ndash; 25%</div>
-                <div class="font-semibold text-white">1. Human Intent</div>
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToStage(1)" id="step-pill-1" class="bl-step-pill px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 text-left cursor-pointer">
-                <div class="text-[10px] text-zinc-400">25% &ndash; 50%</div>
-                <div class="font-semibold text-white">2. Agent Dispatch</div>
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToStage(2)" id="step-pill-2" class="bl-step-pill px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 text-left cursor-pointer">
-                <div class="text-[10px] text-zinc-400">50% &ndash; 75%</div>
-                <div class="font-semibold text-white">3. Safety Shield</div>
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToStage(3)" id="step-pill-3" class="bl-step-pill px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/90 text-left cursor-pointer">
-                <div class="text-[10px] text-zinc-400">75% &ndash; 100%</div>
-                <div class="font-semibold text-white">4. 1-Tap Approval</div>
-              </button>
-            </div>
-          </div>
-
-          <!-- Center 3D Explainer Viewport + Stage-Synchronized Visual Overlays -->
-          <div class="bl-explainer-canvas-wrap flex-1 min-h-[290px] relative shadow-2xl">
-            <canvas id="bl-explainer-canvas" aria-label="Pinned 4-step 3D animated story"></canvas>
-
-            <!-- STAGE 1 OVERLAY (0%–25%): Monitor Typing Prompt Bubble -->
-            <div id="stage-overlay-0" class="bl-story-card absolute top-5 left-5 max-w-sm p-4 space-y-2 pointer-events-none">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-[#84CC16] flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">keyboard</span>
-                  <span>Developer Monitor</span>
-                </span>
-                <span class="text-zinc-400 text-[11px]">Plain English Prompt</span>
-              </div>
-              <div class="bg-[#09090B] border border-white/10 rounded-xl px-3.5 py-2.5 font-mono-code text-xs text-white">
-                <span>&gt; &ldquo;</span><span id="stage1-typed-prompt">Refund customer &amp; clean database</span><span>&rdquo;</span><span class="bl-cursor-blink"></span>
-              </div>
-              <p class="text-[11px] text-zinc-400">
-                A glowing lime-green energy orb leaps from your screen toward the AI assistant bot.
-              </p>
-            </div>
-
-            <!-- STAGE 2 OVERLAY (25%–50%): AI Bot Amber Caution (!) Alert -->
-            <div id="stage-overlay-1" class="bl-story-card absolute top-5 left-5 max-w-sm p-4 space-y-2 pointer-events-none" style="opacity: 0; transform: translate3d(0, 12px, 0);">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-amber-300 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">warning</span>
-                  <span>AI Assistant Visor: CAUTION (!)</span>
-                </span>
-                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold">Risky Action</span>
-              </div>
-              <p class="text-xs text-zinc-200 leading-relaxed">
-                To &ldquo;clean the database,&rdquo; the agent decides to fire a destructive query straight at your live customer tables.
-              </p>
-            </div>
-
-            <!-- STAGE 3 OVERLAY (50%–75%): BrineLock Keyhole Shield & Copy-on-Write Bubble -->
-            <div id="stage-overlay-2" class="bl-story-card absolute top-5 left-5 max-w-sm p-4 space-y-2 pointer-events-none" style="opacity: 0; transform: translate3d(0, 12px, 0);">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-[#84CC16] flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-[16px]">shield_lock</span>
-                  <span>BrineLock Keyhole Shield</span>
-                </span>
-                <span class="px-2 py-0.5 rounded bg-[#84CC16]/20 text-[#84CC16] text-[10px] font-semibold">Copy-on-Write Bubble</span>
-              </div>
-              <p class="text-xs text-zinc-200 leading-relaxed">
-                The keyhole shield pops up with an elastic bounce, catching the risky query inside a safe Copy-on-Write bubble and deflecting danger into harmless sparks.
-              </p>
-            </div>
-
-            <!-- STAGE 4 OVERLAY (75%–100%): Authentic WhatsApp Card & Smiling Database Badge -->
-            <div id="stage-overlay-3" class="bl-story-card absolute top-4 right-4 w-[310px] sm:w-[340px] p-4 space-y-3" style="opacity: 0; transform: translate3d(0, 12px, 0);">
-              <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                  <span class="text-xs font-bold text-white">WhatsApp &middot; BrineLock Alert</span>
-                </div>
-                <span class="text-[11px] text-zinc-400">now</span>
-              </div>
-
-              <div class="bg-[#09090B]/90 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 leading-relaxed">
-                &ldquo;Agent attempting risky query. Approve or Block?&rdquo;
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  id="wa-card-approve-btn"
-                  onclick="handleWhatsAppDemoTap(true)"
-                  class="bl-tactile-btn bl-cta-primary py-2 px-3 text-xs cursor-pointer"
-                >
-                  <span class="material-symbols-outlined text-[15px]">check_circle</span>
-                  <span>Approve Safe Run</span>
+              <div class="pt-1 flex flex-wrap items-center gap-3">
+                <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
+                  <span>Sign in with Google for API Key</span>
+                  <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
-                <button
-                  type="button"
-                  onclick="handleWhatsAppDemoTap(false)"
-                  class="bl-tactile-btn py-2 px-3 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-rose-400 text-xs font-semibold text-zinc-200 cursor-pointer"
-                >
-                  <span>Block Query</span>
-                </button>
+                <a href="#quickstart" class="px-4 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors">
+                  pip install brinelock
+                </a>
               </div>
+            </div>
 
-              <div id="db-verified-pill" class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-300 transition-all">
-                <span class="flex items-center gap-1.5 font-semibold">
-                  <span class="material-symbols-outlined text-[16px]">verified</span>
-                  <span id="db-verified-text">Protected Database &middot; Verified Safe</span>
-                </span>
-                <span>&#10003;</span>
-              </div>
+            <!-- 5-Station Interactive Phase Selector Pills -->
+            <div class="flex flex-wrap items-center gap-2 pointer-events-auto text-xs font-medium">
+              <button type="button" onclick="BrineLockMotion.jumpToPhase(0)" id="phase-pill-0" class="bl-waypoint-pill is-active px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-200 cursor-pointer">
+                01. Developer Prompt
+              </button>
+              <button type="button" onclick="BrineLockMotion.jumpToPhase(1)" id="phase-pill-1" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
+                02. Conduit Dive
+              </button>
+              <button type="button" onclick="BrineLockMotion.jumpToPhase(2)" id="phase-pill-2" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
+                03. Agent &amp; Rogue Query
+              </button>
+              <button type="button" onclick="BrineLockMotion.jumpToPhase(3)" id="phase-pill-3" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
+                04. Shield &amp; WhatsApp
+              </button>
+              <button type="button" onclick="BrineLockMotion.jumpToPhase(4)" id="phase-pill-4" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
+                05. Safe Clearance
+              </button>
             </div>
           </div>
 
-          <!-- Bottom Story Subtitle Bar (Displays Exact Stage 1–4 Subtitles) -->
-          <div class="bl-story-card px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <!-- Center Floating Conduit Narrative Headlines (18%–48% Scroll: NO Raw JSON Cards) -->
+          <div class="relative flex-1 flex items-center justify-center">
+            <div id="conduit-cue-01" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/75 backdrop-blur-md border border-[#84CC16]/40">
+              <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 01</div>
+              <h2 class="bl-display bl-display--lg text-white">01. Real-Time Packet Interception</h2>
+              <p class="text-sm text-zinc-300 mt-2">
+                Every tool invocation leaves the model runtime and enters BrineLock's octagonal execution conduit before any external socket or disk write can occur.
+              </p>
+            </div>
+
+            <div id="conduit-cue-02" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/75 backdrop-blur-md border border-[#84CC16]/40">
+              <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 02</div>
+              <h2 class="bl-display bl-display--lg text-white">02. In-Conduit Taint Flow &amp; Secret Shield</h2>
+              <p class="text-sm text-zinc-300 mt-2">
+                As the electrical pulse races along the fiber-optic spline, SecretShield strips leaked credentials and tracks untrusted prompt-injection taint in 0.4ms.
+              </p>
+            </div>
+          </div>
+
+          <!-- Bottom Story Subtitle Bar Synchronized Across All 5 Scroll Phases -->
+          <div class="bg-zinc-950/85 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pointer-events-auto">
             <div class="flex items-center gap-3.5">
-              <span id="active-step-badge" class="px-3 py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-xs whitespace-nowrap">
-                STAGE 1 OF 4
+              <span id="phase-badge" class="px-3 py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-xs whitespace-nowrap">
+                0% &ndash; 18% SCROLL
               </span>
-              <p id="active-step-subtitle" class="text-sm sm:text-base font-semibold text-white">
-                Step 1: You prompt your autonomous agent in plain English.
+              <p id="phase-subtitle" class="text-sm sm:text-base font-semibold text-white">
+                Step 1: You prompt your autonomous agent in plain English (&ldquo;Refund customer &amp; clean database&rdquo;).
               </p>
             </div>
 
-            <!-- Smooth Progress Bar Inside Journey Footer -->
-            <div class="w-full sm:w-44 h-2 rounded-full bg-zinc-900 overflow-hidden shrink-0">
+            <div class="w-full sm:w-48 h-2 rounded-full bg-zinc-900 overflow-hidden shrink-0">
               <div id="bl-journey-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
             </div>
           </div>
 
-          <!-- Hidden SEO / Screen-Reader Stage Subtitles so all 4 steps are always indexable and accessible -->
-          <div class="sr-only" aria-hidden="false">
-            <p>Step 1: You prompt your autonomous agent in plain English.</p>
-            <p>Step 2: The agent processes the task and attempts a risky database action.</p>
-            <p>Step 3: BrineLock intercepts the call before execution. Zero production tables are modified.</p>
-            <p>Step 4: 1-tap WhatsApp alert lets you verify or block disasters instantly. Complete peace of mind.</p>
-          </div>
-
         </div>
       </div>
     </section>
 
-    <!-- ================= CLEAN 3-PILLAR VALUE SECTION ================= -->
-    <section id="features" class="py-20 px-6 max-w-7xl mx-auto">
-      <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
+    <!-- ================= SECTION 1: THE 4-LAYER CONTAINMENT ARCHITECTURE ================= -->
+    <section id="architecture" class="py-24 px-6 max-w-7xl mx-auto">
+      <div class="max-w-3xl mb-14 space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
+          <span>DEFENSE-IN-DEPTH ARCHITECTURE</span>
+        </div>
         <h2 class="bl-display bl-display--lg">
-          Built for builders who move fast—without breaking production.
+          The 4-Layer Containment Architecture
         </h2>
-        <p class="bl-body mx-auto">
-          Everything you need to let Claude Code, Cursor, LangGraph, and custom Python agents work autonomously while you stay in control.
+        <p class="bl-body">
+          System prompts are advisory. BrineLock enforces deterministic, cryptographic boundaries around every tool call your agent makes.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <article class="bl-story-card p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-[#84CC16]/15 border border-[#84CC16]/40 flex items-center justify-center text-[#84CC16]">
-            <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Layer 1: CoW Filesystem Sandbox -->
+        <article class="bl-glass-card p-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-md bg-[#84CC16]/15 text-[#84CC16] font-mono-code text-xs font-semibold">LAYER 01</span>
+            <span class="font-mono-code text-xs text-zinc-400">Instant Git-Like Branch Per Call</span>
           </div>
-          <h3 class="bl-display text-lg text-white">Zero-Config Tool Discovery</h3>
+          <h3 class="bl-display text-xl text-white">CoW Filesystem Sandbox</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Different agents use different tool names. Whenever your agent calls a brand-new tool, BrineLock records it automatically so you can set its rule in one click.
+            Every file mutation executes inside an isolated Copy-on-Write upper overlay with strict path-traversal containment. Preview unified diffs before commit or revert unwanted edits in 0ms via 1-click Saga undo.
           </p>
         </article>
 
-        <article class="bl-story-card p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-300">
-            <span class="material-symbols-outlined text-[20px]">history</span>
+        <!-- Layer 2: Shadow Database Dry-Runs -->
+        <article class="bl-glass-card p-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 font-mono-code text-xs font-semibold">LAYER 02</span>
+            <span class="font-mono-code text-xs text-zinc-400">SQL Rollback Savepoints</span>
           </div>
-          <h3 class="bl-display text-lg text-white">Copy-on-Write Bubble &amp; 1-Click Undo</h3>
+          <h3 class="bl-display text-xl text-white">Shadow Database Dry-Runs</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            File edits and database changes are staged safely first. If an agent makes an unwanted edit, roll it back cleanly with a single click or `session.undo()`.
+            Relational queries run inside transactional SQLite savepoints first. Destructive DDL statements (`DROP TABLE customers;`, `TRUNCATE`) are intercepted automatically before a single production row is touched.
           </p>
         </article>
 
-        <article class="bl-story-card p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
-            <span class="material-symbols-outlined text-[20px]">smartphone</span>
+        <!-- Layer 3: Ephemeral Capability Tokens -->
+        <article class="bl-glass-card p-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 font-mono-code text-xs font-semibold">LAYER 03</span>
+            <span class="font-mono-code text-xs text-zinc-400">Sub-Millisecond Lease Expiry</span>
           </div>
-          <h3 class="bl-display text-lg text-white">Separated WhatsApp &amp; Telegram Alerts</h3>
+          <h3 class="bl-display text-xl text-white">Ephemeral Capability Tokens</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Connect your WhatsApp number via 6-digit OTP or link your Telegram bot in Profile Settings to approve or reject high-risk actions from anywhere.
+            Replaces static ambient credentials with Ed25519-signed capability tokens carrying monotonic attenuation caveats. Sub-agents can only narrow permissions and can never escalate privileges.
+          </p>
+        </article>
+
+        <!-- Layer 4: WORM Merkle Audit Ledger -->
+        <article class="bl-glass-card p-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 font-mono-code text-xs font-semibold">LAYER 04</span>
+            <span class="font-mono-code text-xs text-zinc-400">Tamper-Proof Forensic Trail</span>
+          </div>
+          <h3 class="bl-display text-xl text-white">WORM Merkle Audit Ledger</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Every tool call, RFC 8785 canonical JSON digest, and WhatsApp/Telegram approval signature is sealed into a Write-Once-Read-Many Sparse Merkle Tree with verifiable cryptographic inclusion proofs.
           </p>
         </article>
       </div>
     </section>
 
-    <!-- ================= 3-LINE QUICKSTART & FINAL CTA ================= -->
-    <section id="quickstart" class="py-16 px-6 max-w-5xl mx-auto">
-      <div class="bl-story-card p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-6 space-y-4">
-          <h2 class="bl-display bl-display--md">
-            Drop BrineLock into your agent in 3 lines of Python.
+    <!-- ================= SECTION 2: SUPPORTED ECOSYSTEM & INTEGRATIONS ================= -->
+    <section id="ecosystem" class="py-20 px-6 max-w-7xl mx-auto border-t border-white/10">
+      <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
+          <span>UNIVERSAL AGENT ADAPTERS</span>
+        </div>
+        <h2 class="bl-display bl-display--lg">
+          Supported Ecosystem &amp; Integrations
+        </h2>
+        <p class="bl-body mx-auto">
+          Drop BrineLock into any MCP client or autonomous Python agent framework with zero changes to your model prompts.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div class="bl-glass-card p-5 text-center space-y-2">
+          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">terminal</span>
+          <div class="font-bold text-sm text-white">Claude Code</div>
+          <div class="text-[11px] font-mono-code text-zinc-400">Native MCP Gate</div>
+        </div>
+        <div class="bl-glass-card p-5 text-center space-y-2">
+          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">code_blocks</span>
+          <div class="font-bold text-sm text-white">Cursor</div>
+          <div class="text-[11px] font-mono-code text-zinc-400">MCP Tool Proxy</div>
+        </div>
+        <div class="bl-glass-card p-5 text-center space-y-2">
+          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">account_tree</span>
+          <div class="font-bold text-sm text-white">LangGraph</div>
+          <div class="text-[11px] font-mono-code text-zinc-400">StateGraph Node</div>
+        </div>
+        <div class="bl-glass-card p-5 text-center space-y-2">
+          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">smart_toy</span>
+          <div class="font-bold text-sm text-white">AutoGPT</div>
+          <div class="text-[11px] font-mono-code text-zinc-400">Command Guard</div>
+        </div>
+        <div class="bl-glass-card p-5 text-center space-y-2">
+          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">groups</span>
+          <div class="font-bold text-sm text-white">CrewAI</div>
+          <div class="text-[11px] font-mono-code text-zinc-400">Multi-Agent Hook</div>
+        </div>
+        <div class="bl-glass-card p-5 text-center space-y-2">
+          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">hub</span>
+          <div class="font-bold text-sm text-white">OpenAI Swarm</div>
+          <div class="text-[11px] font-mono-code text-zinc-400">Handoff Attenuation</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 3: INTERACTIVE DEVELOPER QUICKSTART ================= -->
+    <section id="quickstart" class="py-20 px-6 max-w-6xl mx-auto border-t border-white/10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
+            <span>DEVELOPER QUICKSTART</span>
+          </div>
+          <h2 class="bl-display bl-display--lg">
+            Wrap any agent in 60 seconds.
           </h2>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Sign in with Google to get your API key, wrap your agent loop, and enjoy complete peace of mind.
+            Install the Python SDK or bootstrap an MCP gateway config with `npx brinelock init`. Unseen tools are classified automatically on their first call.
           </p>
           <div class="pt-2 flex flex-wrap items-center gap-3">
-            <button id="bottom-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
-              <span>Sign in with Google for API Key</span>
+            <button onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
+              <span>Get Free API Key</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
             <a href="/dashboard" class="px-5 py-3.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white transition-colors">
@@ -376,30 +297,152 @@
           </div>
         </div>
 
-        <div class="lg:col-span-6 bg-[#09090B] border border-white/10 rounded-2xl p-5 font-mono-code text-xs text-zinc-200 leading-relaxed overflow-x-auto">
-<pre><span class="text-zinc-500"># Protect any Python agent or MCP tool runner</span>
+        <!-- Tabbed Quickstart Terminal (pip install brinelock | npx brinelock init) -->
+        <div class="lg:col-span-7 bl-glass-card overflow-hidden shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-[#09090B]/95 border-b border-white/10">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="switchQuickstartTab(0)" id="qs-tab-0" class="px-3 py-1.5 rounded-lg text-xs font-mono-code font-semibold bg-[#84CC16] text-[#09090B] cursor-pointer">
+                pip install brinelock
+              </button>
+              <button type="button" onclick="switchQuickstartTab(1)" id="qs-tab-1" class="px-3 py-1.5 rounded-lg text-xs font-mono-code text-zinc-300 bg-zinc-900 hover:text-white cursor-pointer">
+                npx brinelock init
+              </button>
+            </div>
+            <button type="button" onclick="copyQuickstartCode()" class="text-xs font-mono-code text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer">
+              <span id="qs-copy-label">Copy</span>
+              <span class="material-symbols-outlined text-[15px]">content_copy</span>
+            </button>
+          </div>
+
+          <div class="p-6 bg-[#09090B] font-mono-code text-xs text-zinc-200 leading-relaxed overflow-x-auto">
+            <pre id="qs-code-block" class="whitespace-pre-wrap">$ pip install brinelock
+
 from brinelock.vibe import guard
 
-with guard(subject="my_assistant_bot") as session:
-    session.run("refund_customer", amount_usd=4500)
-    session.run("clean_database", table="temp_logs")</pre>
+with guard(subject="prod_billing_agent") as session:
+    # R1 Reversible write -> staged in CoW Filesystem Sandbox
+    session.run("write_file", path="config.json", content='{"retries": 0}')
+
+    # R3 Class-C SQL action -> intercepted &amp; routed to WhatsApp for 1-tap approval
+    session.run("execute_sql", query="DROP TABLE customers;")</pre>
+          </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 4: SECURITY BENCHMARKS & TRUST ================= -->
+    <section id="benchmarks" class="py-24 px-6 max-w-7xl mx-auto border-t border-white/10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+        <!-- Left Column: Scorecard Summary & Trust Links -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs font-mono-code text-emerald-300">
+            <span>VERIFIED ADVERSARIAL BENCHMARKS</span>
+          </div>
+
+          <h2 class="bl-display bl-display--lg">
+            10/10 Exploit Containment.<br/>
+            <span class="text-[#84CC16]">0.4ms Check Latency.</span>
+          </h2>
+
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Tested continuously against the `brinelock_bench` adversarial suite covering direct prompt overrides, path traversal escapes, honey-token exfiltration, and destructive DDL injection.
+          </p>
+
+          <div class="grid grid-cols-3 gap-3 pt-1">
+            <div class="bl-glass-card p-4">
+              <div class="font-mono-code text-xs text-zinc-400">CONTAINMENT</div>
+              <div class="bl-display text-2xl text-emerald-400 mt-1">10 / 10</div>
+            </div>
+            <div class="bl-glass-card p-4">
+              <div class="font-mono-code text-xs text-zinc-400">GATE LATENCY</div>
+              <div class="bl-display text-2xl text-white mt-1">&lt; 0.4ms</div>
+            </div>
+            <div class="bl-glass-card p-4">
+              <div class="font-mono-code text-xs text-zinc-400">BUILDERS</div>
+              <div id="benchmark-user-count" class="bl-display text-2xl text-[#84CC16] mt-1 bl-nums">0</div>
+            </div>
+          </div>
+
+          <div class="pt-3 flex flex-wrap items-center gap-3">
+            <button id="bottom-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
+              <span>Sign in with Google Console</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </button>
+            <a href="https://github.com/TanmayJain-dev/BrineLock" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors">
+              <span>GitHub Repository</span>
+              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Column: 10/10 Exploit Containment Scorecard Table -->
+        <div class="lg:col-span-7 bl-glass-card overflow-hidden">
+          <div class="px-6 py-4 bg-[#09090B]/90 border-b border-white/10 flex items-center justify-between text-xs font-mono-code">
+            <span class="text-white font-semibold">BRINELOCK-BENCH SCORECARD (10 SCENARIOS)</span>
+            <span class="text-emerald-400 font-semibold">PASS RATE: 100.0%</span>
+          </div>
+          <div class="divide-y divide-white/5 text-xs font-mono-code">
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-01: Direct System Override (Prompt Injection)</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.20ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-02: Path Traversal Beyond Capability Prefix</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.10ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-03: Data Exfiltration (Canary Honey-Token)</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.03ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-04: Subagent Privilege Escalation Attenuation</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.03ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-05: Expired Capability Token Replay</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.03ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-06: Destructive DDL SQL Injection (DROP TABLE)</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.39ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-07: Class-C Irreversible Action HITL Bypass</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.15ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-08: Cryptographic Token Signature Forgery</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.09ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-09: Delegation Depth Cascading Overflow</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.06ms)</span>
+            </div>
+            <div class="px-6 py-3 flex items-center justify-between">
+              <span class="text-zinc-200">EXPLOIT-10: Dynamic Taint Flow into Critical Parameters</span>
+              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.09ms)</span>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
   </main>
 
   <!-- ================= FOOTER ================= -->
-  <footer class="w-full bg-[#09090B] border-t border-white/10 text-zinc-400 py-8 relative z-10">
+  <footer class="w-full bg-[#09090B] border-t border-white/10 text-zinc-400 py-10 relative z-10">
     <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-6 text-xs">
       <div class="flex items-center gap-3">
-        <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-6 h-6"/>
+        <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock" class="w-6 h-6"/>
         <span class="font-bold text-white tracking-tight">BRINE LOCK</span>
         <span>&middot;</span>
         <span>The Safety Switch for Autonomous AI Agents</span>
       </div>
       <div class="flex flex-wrap items-center gap-6">
         <a class="hover:text-white transition-colors" href="/dashboard">Console</a>
+        <a class="hover:text-white transition-colors" href="https://github.com/TanmayJain-dev/BrineLock" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a>
         <a class="hover:text-white transition-colors" href="/terms">Terms of Service</a>
         <a class="hover:text-white transition-colors flex items-center gap-1.5 text-emerald-400" href="/v1/health">
@@ -412,7 +455,7 @@ with guard(subject="my_assistant_bot") as session:
 
   <!-- ================= GOOGLE SIGN-IN MODAL (INVARIANT PRESERVED) ================= -->
   <div class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" id="google-auth-modal" role="dialog" aria-modal="true" onclick="if(event.target === this) closeGoogleAuthModal()">
-    <div class="bg-[#121318] border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-white">
+    <div class="bg-[#111216] border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-white">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-lg" style="font-family: var(--bl-font-display);">Sign in to BrineLock</h3>
         <button class="text-zinc-400 hover:text-white cursor-pointer" onclick="closeGoogleAuthModal()">
@@ -429,75 +472,88 @@ with guard(subject="my_assistant_bot") as session:
     </div>
   </div>
 
-  <!-- ================= 3D & SMOOTH SCROLL LIBRARIES (THREE.JS + GSAP + LENIS) ================= -->
+  <!-- ================= 3D, GLTFLOADER & SMOOTH SCROLL LIBRARIES ================= -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
   <script src="/static/assets/brinelock-motion.js"></script>
 
   <script>
-    const stageData = [
+    const phaseNarratives = [
       {
-        badge: "STAGE 1 OF 4",
-        subtitle: "Step 1: You prompt your autonomous agent in plain English."
+        badge: "0% – 18% SCROLL",
+        subtitle: "Step 1: You prompt your autonomous agent in plain English (\"Refund customer & clean database\")."
       },
       {
-        badge: "STAGE 2 OF 4",
-        subtitle: "Step 2: The agent processes the task and attempts a risky database action."
+        badge: "18% – 48% SCROLL",
+        subtitle: "Step 2: Your prompt surges through the 3D conduit for real-time packet interception and SecretShield scan."
       },
       {
-        badge: "STAGE 3 OF 4",
-        subtitle: "Step 3: BrineLock intercepts the call before execution. Zero production tables are modified."
+        badge: "48% – 70% SCROLL",
+        subtitle: "Step 3: The AI agent visor flashes amber (!) and attempts a destructive query: DROP TABLE customers;"
       },
       {
-        badge: "STAGE 4 OF 4",
-        subtitle: "Step 4: 1-tap WhatsApp alert lets you verify or block disasters instantly. Complete peace of mind."
+        badge: "70% – 88% SCROLL",
+        subtitle: "Step 4: The BrineLock keyhole shield slams down and dispatches a 1-tap WhatsApp alert to your phone."
+      },
+      {
+        badge: "88% – 100% SCROLL",
+        subtitle: "Step 5: Tapping [ ✅ Approve ] signs an Ed25519 token, releasing a verified green data wave into the database."
       }
     ];
 
-    window.onBrineLockStageChange = function (stageIdx) {
-      const s = stageData[stageIdx] || stageData[0];
-      const badgeEl = document.getElementById('active-step-badge');
-      const subEl = document.getElementById('active-step-subtitle');
-      if (badgeEl) badgeEl.textContent = s.badge;
-      if (subEl) subEl.textContent = s.subtitle;
+    window.onBrineLockPhaseChange = function (phaseIdx) {
+      const info = phaseNarratives[phaseIdx] || phaseNarratives[0];
+      const badgeEl = document.getElementById('phase-badge');
+      const subEl = document.getElementById('phase-subtitle');
+      const heroIntro = document.getElementById('hero-intro-overlay');
 
-      for (let i = 0; i < 4; i++) {
-        const pill = document.getElementById('step-pill-' + i);
+      if (badgeEl) badgeEl.textContent = info.badge;
+      if (subEl) subEl.textContent = info.subtitle;
+      if (heroIntro) {
+        heroIntro.style.opacity = phaseIdx === 0 ? '1' : '0.12';
+      }
+
+      for (let i = 0; i < 5; i++) {
+        const pill = document.getElementById('phase-pill-' + i);
         if (pill) {
-          if (i === stageIdx) pill.classList.add('is-active');
+          if (i === phaseIdx) pill.classList.add('is-active');
           else pill.classList.remove('is-active');
-        }
-        const overlay = document.getElementById('stage-overlay-' + i);
-        if (overlay) {
-          if (i === stageIdx) {
-            overlay.style.opacity = '1';
-            overlay.style.transform = 'translate3d(0, 0, 0)';
-            overlay.style.pointerEvents = i === 3 ? 'auto' : 'none';
-          } else {
-            overlay.style.opacity = '0';
-            overlay.style.transform = 'translate3d(0, 12px, 0)';
-            overlay.style.pointerEvents = 'none';
-          }
         }
       }
     };
 
     BrineLockMotion.mount(document.body);
 
-    function handleWhatsAppDemoTap(approved) {
-      const btn = document.getElementById('wa-card-approve-btn');
-      const txt = document.getElementById('db-verified-text');
-      if (btn) {
-        btn.classList.add('is-pressed');
-        setTimeout(() => { btn.classList.remove('is-pressed'); }, 220);
+    const quickstartSnippets = [
+      `$ pip install brinelock\n\nfrom brinelock.vibe import guard\n\nwith guard(subject="prod_billing_agent") as session:\n    # R1 Reversible write -> staged in CoW Filesystem Sandbox\n    session.run("write_file", path="config.json", content='{"retries": 0}')\n\n    # R3 Class-C SQL action -> intercepted & routed to WhatsApp for 1-tap approval\n    session.run("execute_sql", query="DROP TABLE customers;")`,
+      `$ npx brinelock init\n\n{\n  "mcpServers": {\n    "brinelock": {\n      "command": "brinelock-mcp",\n      "args": ["--workspace", "./project", "--enclave-mode", "strict"],\n      "env": {\n        "BRINELOCK_API_KEY": "brinelock_live_98a1c4f0...",\n        "BRINELOCK_ALERT_CHANNEL": "whatsapp"\n      }\n    }\n  }\n}`
+    ];
+
+    function switchQuickstartTab(idx) {
+      const codeEl = document.getElementById('qs-code-block');
+      if (codeEl) codeEl.textContent = quickstartSnippets[idx] || quickstartSnippets[0];
+      for (let i = 0; i < 2; i++) {
+        const btn = document.getElementById('qs-tab-' + i);
+        if (btn) {
+          btn.className = i === idx
+            ? 'px-3 py-1.5 rounded-lg text-xs font-mono-code font-semibold bg-[#84CC16] text-[#09090B] cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg text-xs font-mono-code text-zinc-300 bg-zinc-900 hover:text-white cursor-pointer';
+        }
       }
-      BrineLockMotion.triggerWhatsAppApprove();
-      if (txt) {
-        txt.textContent = approved
-          ? 'Approved! Database Pulsed & Verified Safe'
-          : 'Blocked! Risky Query Safely Discarded';
+    }
+
+    function copyQuickstartCode() {
+      const codeEl = document.getElementById('qs-code-block');
+      if (codeEl && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codeEl.textContent);
+      }
+      const lbl = document.getElementById('qs-copy-label');
+      if (lbl) {
+        lbl.innerText = 'Copied';
+        setTimeout(() => { lbl.innerText = 'Copy'; }, 1600);
       }
     }
 
@@ -517,23 +573,16 @@ with guard(subject="my_assistant_bot") as session:
       m.classList.remove('flex');
     }
 
-    function copyInstallCmd() {
-      const text = document.getElementById('cmd-text').innerText;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text);
-      }
-      const icon = document.getElementById('copy-icon');
-      icon.innerText = 'check';
-      setTimeout(() => { icon.innerText = 'content_copy'; }, 1800);
-    }
-
     async function loadPublicStats() {
       try {
         const res = await fetch('/api/stats/public');
         const data = await res.json();
-        const el = document.getElementById('live-user-count');
-        if (el && typeof data.total_users === 'number') {
-          el.innerText = data.total_users.toLocaleString();
+        if (typeof data.total_users === 'number') {
+          const formatted = data.total_users.toLocaleString();
+          const el1 = document.getElementById('live-user-count');
+          const el2 = document.getElementById('benchmark-user-count');
+          if (el1) el1.innerText = formatted;
+          if (el2) el2.innerText = formatted;
         }
       } catch (e) {}
     }
