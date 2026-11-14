@@ -76,6 +76,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 - **Session Revocation on Logout:** Hardened `AuthStore.revoke_session()` to explicitly purge active session tokens from SQLite/PostgreSQL upon user sign-out.
 - **Cross-Tenant Mobile Webhook Authorization:** Reinforced `_process_mobile_decision()` in `app.py` to prevent unauthorized Telegram or WhatsApp senders from approving actions owned by foreign user accounts.
 - **Dual-Inherited Traversal Defense:** Implemented `WorkspaceTraversalError(PermissionError, ValueError)` in `CowFilesystem` and hardened path resolution in `VibeSession` preventing sandbox breakouts.
+- **Comprehensive Spec-Parity & Security Audit Baseline:** Integrated Rishabh's audit deliverables (`docs/SECURITY_AUDIT.md`, `docs/SPEC_PARITY.md`) validating runtime containment across the 30-point architectural specification matrix and ignoring `uv.lock`.
 - **Test Coverage Expansion:** Added `test_security_audit_and_admin.py` bringing total passing unit tests to 116.
 
 ### v1.5.0 (Rebranding to BrineLock, Google OAuth 2.0 & Finite State Machines)
