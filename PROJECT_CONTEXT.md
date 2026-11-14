@@ -69,6 +69,15 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 
 ## 5. Architectural Changelog
 
+### v2.1.0 (Persistent 3D Conduit Background, Voice Narration & UI Polish)
+- **Persistent Full-Page 3D Conduit Canvas:** Fixed `#bl-conduit-canvas` across the entire viewport (`position: fixed; inset: 0; z-index: 0; pointer-events: none`). When scrolling past the 800vh pinned journey into lower sections (`#architecture`, `#ecosystem`, `#quickstart`, `#benchmarks`), the 3D camera smoothly docks into a deep, slow-orbiting perspective looking through the illuminated octagonal conduit tunnel behind semi-transparent glassmorphic cards (`rgba(9, 9, 11, 0.82)` with `backdrop-blur-xl`), completely eliminating flat black abysses or generic particle backgrounds.
+- **Voiceover Narration & Audio Guide System:** Integrated toggleable audio guide (`[ 🔈 Voice Guide: OFF / ON ]`) in the bottom story HUD bar using the Web Speech API (`window.speechSynthesis`) to narrate Phases 0–4 with natural cadence alongside synthesized Web Audio API frequency confirmation blips on phase transitions.
+- **Vertically Centered Hero & Punchier Headline:** Re-centered hero overlay in the viewport (`min-h-[calc(100vh-4rem)] flex items-center justify-center text-center px-6`) with elevated headline: *"Give Autonomous Agents Hands. Keep Absolute Control at the Boundary."*
+- **Purged Header & Waypoint Clutter:** Removed the "5 builders" counter badge, removed redundant "Console" link from nav, removed "3D Conduit" and "4-Layer Defense" anchor hashes, and purged the 5 bulky waypoint buttons from the hero.
+- **User Profile Avatar in Auth State:** Replaced raw email address with a stylized initial circle avatar + `@username` handle, followed by "Open Console" and "Log Out".
+- **Purged Debug Percentages:** Removed `0% - 18% SCROLL` and all percentage ranges from the HUD, replacing them with clean narrative phase tags (`PHASE 01 · PROMPT DISPATCH`, `PHASE 02 · IN-FLIGHT CONDUIT`, etc.).
+- **Preserved Core Invariants:** Maintained crystal emblem favicons, live stats `/api/stats/public`, Google OAuth modal triggers, 122/122 passing unit tests, and 100% benchmark containment.
+
 ### v2.0.0 (Extended 3D Conduit & Character Narrative Engine)
 - **Unified 800vh Spatial Narrative & Reinstated 3D Conduit:** Merged the deep, cinematic 3D octagonal conduit tunnel with a continuous 5-station character storytelling journey:
   1. *Station 1 (Z = 0 Developer Workstation):* Sculpted developer character with continuous typing micro-motion (`Math.sin(t * 11.5)`), breathing torso, beveled laptop casting soft lime face light, interactive terminal typing `"Refund customer & clean database"`, and a thick rugged CatmullRom network cable plunging into the conduit.

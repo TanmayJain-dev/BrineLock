@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <title>BrineLock | The Safety Switch &amp; Execution-Boundary Gateway for AI Agents</title>
-  <meta name="description" content="Give AI Agents Tools. Never Wake Up to Dropped Tables. BrineLock intercepts autonomous agent tool calls at the execution boundary with CoW filesystem sandboxes, shadow database dry-runs, ephemeral Ed25519 capability tokens, and 1-tap WhatsApp approvals."/>
+  <meta name="description" content="Give Autonomous Agents Hands. Keep Absolute Control at the Boundary. BrineLock enforces non-bypassable cryptographic boundaries around filesystem, database, and API tool calls with 1-tap WhatsApp approvals."/>
   <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2"/>
   <link rel="alternate icon" type="image/png" href="/static/assets/brinelock-icon.png"/>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
@@ -19,6 +19,9 @@
 </head>
 <body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden relative">
 
+  <!-- ================= PERSISTENT FULL-PAGE 3D CONDUIT BACKGROUND CANVAS ================= -->
+  <canvas id="bl-conduit-canvas" aria-label="3D Conduit and Character Narrative Engine"></canvas>
+
   <!-- ================= STICKY TOP BAR ================= -->
   <header class="sticky top-0 z-50 w-full bg-[#09090B]/85 backdrop-blur-xl border-b border-white/10">
     <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
@@ -27,21 +30,9 @@
           <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock crystal keyhole emblem" class="w-8 h-8"/>
           <span>BRINE LOCK</span>
         </a>
-        <!-- Live Public Registered Users Badge (/api/stats/public) -->
-        <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono-code text-zinc-400" title="Total registered developers and operators">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span id="live-user-count" class="bl-nums text-zinc-200 font-semibold">0</span>
-          <span>builders</span>
-        </div>
       </div>
 
-      <nav class="hidden md:flex items-center space-x-7 text-sm font-medium text-zinc-400">
-        <a class="text-white hover:text-[#84CC16] transition-colors flex items-center gap-1.5" href="/dashboard">
-          <span class="material-symbols-outlined text-[16px]">dashboard</span>
-          <span>Console</span>
-        </a>
-        <a class="hover:text-white transition-colors" href="#journey-pin-track">3D Conduit</a>
-        <a class="hover:text-white transition-colors" href="#architecture">4-Layer Defense</a>
+      <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-zinc-400">
         <a class="hover:text-white transition-colors" href="#ecosystem">Ecosystem</a>
         <a class="hover:text-white transition-colors" href="#quickstart">Quickstart</a>
         <a class="hover:text-white transition-colors" href="#benchmarks">Benchmarks</a>
@@ -67,63 +58,41 @@
     <section id="journey-pin-track" class="bl-journey-pin-track" style="height: 800vh;">
       <div class="bl-journey-sticky-stage">
 
-        <!-- Full-Viewport 3D Conduit & Character Narrative WebGL Stage -->
-        <canvas id="bl-conduit-canvas" aria-label="3D Conduit and Character Narrative Engine"></canvas>
+        <!-- Overlay Layer: Vertically Centered Hero + Clean Narrative Headlines + Bottom HUD -->
+        <div class="relative z-10 max-w-7xl mx-auto h-full flex flex-col justify-between pb-6 pointer-events-none">
 
-        <!-- Overlay Layer: Hero Opening (0%–18%) + Clean Narrative Headlines (18%–100%) -->
-        <div class="relative z-10 max-w-7xl mx-auto px-6 h-full flex flex-col justify-between py-6 pointer-events-none">
-
-          <!-- Top Hero Headline & Phase Waypoint Strip -->
-          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-            <div id="hero-intro-overlay" class="max-w-xl space-y-4 pointer-events-auto transition-opacity duration-300">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-medium text-zinc-300">
-                <span class="w-2 h-2 rounded-full bg-[#84CC16]"></span>
-                <span>The Safety Switch for Autonomous AI Agents</span>
+          <!-- Vertically Centered Hero Content -->
+          <div class="min-h-[calc(100vh-4rem)] flex items-center justify-center text-center px-6">
+            <div id="hero-intro-overlay" class="max-w-3xl mx-auto space-y-5 pointer-events-auto transition-opacity duration-300">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-medium text-zinc-300 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-[#84CC16] animate-pulse"></span>
+                <span>The Execution-Boundary Gateway for AI Agents</span>
               </div>
 
-              <h1 class="bl-display bl-display--xl">
-                Give AI Agents Tools.<br/>
-                <span class="text-[#84CC16]">Never Wake Up to Dropped Tables.</span>
+              <h1 class="bl-display bl-display--xl text-white">
+                Give Autonomous Agents Hands.<br/>
+                <span class="text-[#84CC16]">Keep Absolute Control at the Boundary.</span>
               </h1>
 
-              <p class="bl-body text-zinc-300">
-                Scroll down to follow your prompt from the keyboard through the 3D execution conduit, where BrineLock intercepts destructive queries before they touch production.
+              <p class="bl-body text-zinc-300 mx-auto text-base sm:text-lg max-w-2xl">
+                System prompts are advisory. BrineLock enforces non-bypassable cryptographic boundaries around filesystem, database, and API tool calls with 1-tap WhatsApp approvals.
               </p>
 
-              <div class="pt-1 flex flex-wrap items-center gap-3">
-                <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
+              <div class="pt-2 flex flex-wrap items-center justify-center gap-4">
+                <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-7 py-3.5 text-sm shadow-lg cursor-pointer">
                   <span>Sign in with Google for API Key</span>
                   <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
-                <a href="#quickstart" class="px-4 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors">
+                <a href="#quickstart" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
                   pip install brinelock
                 </a>
               </div>
             </div>
-
-            <!-- 5-Station Interactive Phase Selector Pills -->
-            <div class="flex flex-wrap items-center gap-2 pointer-events-auto text-xs font-medium">
-              <button type="button" onclick="BrineLockMotion.jumpToPhase(0)" id="phase-pill-0" class="bl-waypoint-pill is-active px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-200 cursor-pointer">
-                01. Developer Prompt
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToPhase(1)" id="phase-pill-1" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
-                02. Conduit Dive
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToPhase(2)" id="phase-pill-2" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
-                03. Agent &amp; Rogue Query
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToPhase(3)" id="phase-pill-3" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
-                04. Shield &amp; WhatsApp
-              </button>
-              <button type="button" onclick="BrineLockMotion.jumpToPhase(4)" id="phase-pill-4" class="bl-waypoint-pill px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-950/85 text-zinc-400 hover:text-white cursor-pointer">
-                05. Safe Clearance
-              </button>
-            </div>
           </div>
 
-          <!-- Center Floating Conduit Narrative Headlines (18%–48% Scroll: NO Raw JSON Cards) -->
-          <div class="relative flex-1 flex items-center justify-center">
-            <div id="conduit-cue-01" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/75 backdrop-blur-md border border-[#84CC16]/40">
+          <!-- Center Floating Conduit Narrative Headlines -->
+          <div class="absolute inset-0 flex items-center justify-center px-6 pointer-events-none">
+            <div id="conduit-cue-01" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 01</div>
               <h2 class="bl-display bl-display--lg text-white">01. Real-Time Packet Interception</h2>
               <p class="text-sm text-zinc-300 mt-2">
@@ -131,7 +100,7 @@
               </p>
             </div>
 
-            <div id="conduit-cue-02" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/75 backdrop-blur-md border border-[#84CC16]/40">
+            <div id="conduit-cue-02" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 02</div>
               <h2 class="bl-display bl-display--lg text-white">02. In-Conduit Taint Flow &amp; Secret Shield</h2>
               <p class="text-sm text-zinc-300 mt-2">
@@ -140,19 +109,28 @@
             </div>
           </div>
 
-          <!-- Bottom Story Subtitle Bar Synchronized Across All 5 Scroll Phases -->
-          <div class="bg-zinc-950/85 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pointer-events-auto">
-            <div class="flex items-center gap-3.5">
-              <span id="phase-badge" class="px-3 py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-xs whitespace-nowrap">
-                0% &ndash; 18% SCROLL
-              </span>
-              <p id="phase-subtitle" class="text-sm sm:text-base font-semibold text-white">
-                Step 1: You prompt your autonomous agent in plain English (&ldquo;Refund customer &amp; clean database&rdquo;).
-              </p>
-            </div>
+          <!-- Bottom Story HUD Bar (Clean Phase Tag + Subtitle + Voice Guide Toggle + Progress Bar) -->
+          <div class="px-6 w-full">
+            <div class="bg-zinc-950/85 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pointer-events-auto">
+              <div class="flex flex-wrap items-center gap-3.5">
+                <span id="phase-badge" class="px-3 py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-xs font-mono-code whitespace-nowrap">
+                  PHASE 01 &middot; PROMPT DISPATCH
+                </span>
+                <p id="phase-subtitle" class="text-sm sm:text-base font-semibold text-white">
+                  Step 1: You prompt your autonomous agent in plain English (&ldquo;Refund customer &amp; clean database&rdquo;).
+                </p>
+              </div>
 
-            <div class="w-full sm:w-48 h-2 rounded-full bg-zinc-900 overflow-hidden shrink-0">
-              <div id="bl-journey-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
+              <div class="flex items-center gap-4 shrink-0">
+                <button id="bl-audio-toggle" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 text-xs font-mono-code text-zinc-300 hover:text-white hover:border-[#84CC16]/50 transition-colors cursor-pointer">
+                  <span id="bl-audio-icon" class="material-symbols-outlined text-[15px]">volume_off</span>
+                  <span id="bl-audio-label">Voice Guide: OFF</span>
+                </button>
+
+                <div class="w-32 sm:w-44 h-2 rounded-full bg-zinc-900 overflow-hidden shrink-0">
+                  <div id="bl-journey-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -163,7 +141,7 @@
     <!-- ================= SECTION 1: THE 4-LAYER CONTAINMENT ARCHITECTURE ================= -->
     <section id="architecture" class="py-24 px-6 max-w-7xl mx-auto">
       <div class="max-w-3xl mb-14 space-y-3">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
           <span>DEFENSE-IN-DEPTH ARCHITECTURE</span>
         </div>
         <h2 class="bl-display bl-display--lg">
@@ -228,7 +206,7 @@
     <!-- ================= SECTION 2: SUPPORTED ECOSYSTEM & INTEGRATIONS ================= -->
     <section id="ecosystem" class="py-20 px-6 max-w-7xl mx-auto border-t border-white/10">
       <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
           <span>UNIVERSAL AGENT ADAPTERS</span>
         </div>
         <h2 class="bl-display bl-display--lg">
@@ -277,7 +255,7 @@
     <section id="quickstart" class="py-20 px-6 max-w-6xl mx-auto border-t border-white/10">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-5 space-y-4">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
             <span>DEVELOPER QUICKSTART</span>
           </div>
           <h2 class="bl-display bl-display--lg">
@@ -291,7 +269,7 @@
               <span>Get Free API Key</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
-            <a href="/dashboard" class="px-5 py-3.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white transition-colors">
+            <a href="/dashboard" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white transition-colors">
               Open Console
             </a>
           </div>
@@ -314,7 +292,7 @@
             </button>
           </div>
 
-          <div class="p-6 bg-[#09090B] font-mono-code text-xs text-zinc-200 leading-relaxed overflow-x-auto">
+          <div class="p-6 bg-[#09090B]/95 font-mono-code text-xs text-zinc-200 leading-relaxed overflow-x-auto">
             <pre id="qs-code-block" class="whitespace-pre-wrap">$ pip install brinelock
 
 from brinelock.vibe import guard
@@ -360,7 +338,7 @@ with guard(subject="prod_billing_agent") as session:
             </div>
             <div class="bl-glass-card p-4">
               <div class="font-mono-code text-xs text-zinc-400">BUILDERS</div>
-              <div id="benchmark-user-count" class="bl-display text-2xl text-[#84CC16] mt-1 bl-nums">0</div>
+              <div id="live-user-count" class="bl-display text-2xl text-[#84CC16] mt-1 bl-nums">0</div>
             </div>
           </div>
 
@@ -369,7 +347,7 @@ with guard(subject="prod_billing_agent") as session:
               <span>Sign in with Google Console</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
-            <a href="https://github.com/TanmayJain-dev/BrineLock" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors">
+            <a href="https://github.com/TanmayJain-dev/BrineLock" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors">
               <span>GitHub Repository</span>
               <span class="material-symbols-outlined text-[16px]">open_in_new</span>
             </a>
@@ -432,7 +410,7 @@ with guard(subject="prod_billing_agent") as session:
   </main>
 
   <!-- ================= FOOTER ================= -->
-  <footer class="w-full bg-[#09090B] border-t border-white/10 text-zinc-400 py-10 relative z-10">
+  <footer class="w-full bg-[#09090B]/90 backdrop-blur-md border-t border-white/10 text-zinc-400 py-10 relative z-10">
     <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-6 text-xs">
       <div class="flex items-center gap-3">
         <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock" class="w-6 h-6"/>
@@ -483,24 +461,24 @@ with guard(subject="prod_billing_agent") as session:
   <script>
     const phaseNarratives = [
       {
-        badge: "0% – 18% SCROLL",
+        badge: "PHASE 01 \u00b7 PROMPT DISPATCH",
         subtitle: "Step 1: You prompt your autonomous agent in plain English (\"Refund customer & clean database\")."
       },
       {
-        badge: "18% – 48% SCROLL",
+        badge: "PHASE 02 \u00b7 IN-FLIGHT CONDUIT",
         subtitle: "Step 2: Your prompt surges through the 3D conduit for real-time packet interception and SecretShield scan."
       },
       {
-        badge: "48% – 70% SCROLL",
+        badge: "PHASE 03 \u00b7 ROGUE EXECUTION ATTEMPT",
         subtitle: "Step 3: The AI agent visor flashes amber (!) and attempts a destructive query: DROP TABLE customers;"
       },
       {
-        badge: "70% – 88% SCROLL",
+        badge: "PHASE 04 \u00b7 HITL INTERCEPT & WHATSAPP",
         subtitle: "Step 4: The BrineLock keyhole shield slams down and dispatches a 1-tap WhatsApp alert to your phone."
       },
       {
-        badge: "88% – 100% SCROLL",
-        subtitle: "Step 5: Tapping [ ✅ Approve ] signs an Ed25519 token, releasing a verified green data wave into the database."
+        badge: "PHASE 05 \u00b7 GOVERNED RESOLUTION",
+        subtitle: "Step 5: Tapping [ \u2705 Approve ] signs an Ed25519 token, releasing a verified green data wave into the database."
       }
     ];
 
@@ -513,15 +491,8 @@ with guard(subject="prod_billing_agent") as session:
       if (badgeEl) badgeEl.textContent = info.badge;
       if (subEl) subEl.textContent = info.subtitle;
       if (heroIntro) {
-        heroIntro.style.opacity = phaseIdx === 0 ? '1' : '0.12';
-      }
-
-      for (let i = 0; i < 5; i++) {
-        const pill = document.getElementById('phase-pill-' + i);
-        if (pill) {
-          if (i === phaseIdx) pill.classList.add('is-active');
-          else pill.classList.remove('is-active');
-        }
+        heroIntro.style.opacity = phaseIdx === 0 ? '1' : '0';
+        heroIntro.style.pointerEvents = phaseIdx === 0 ? 'auto' : 'none';
       }
     };
 
@@ -579,10 +550,8 @@ with guard(subject="prod_billing_agent") as session:
         const data = await res.json();
         if (typeof data.total_users === 'number') {
           const formatted = data.total_users.toLocaleString();
-          const el1 = document.getElementById('live-user-count');
-          const el2 = document.getElementById('benchmark-user-count');
-          if (el1) el1.innerText = formatted;
-          if (el2) el2.innerText = formatted;
+          const el = document.getElementById('live-user-count');
+          if (el) el.innerText = formatted;
         }
       } catch (e) {}
     }
@@ -594,17 +563,27 @@ with guard(subject="prod_billing_agent") as session:
         if (data.authenticated && data.user) {
           const nav = document.getElementById('nav-auth-actions');
           if (nav) {
+            const username = data.user.username || data.user.email.split('@')[0];
+            const initial = username.charAt(0).toUpperCase();
+
             nav.innerHTML = `
-              <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-medium text-white">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>${escapeHtml(data.user.email)}</span>
-              </span>
-              <a href="/dashboard" class="bl-cta-primary px-4 py-2 text-sm shadow-sm">
-                <span>Open Console</span>
-              </a>
-              <button onclick="logoutUser()" class="px-3 py-2 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer">
-                Log Out
-              </button>
+              <div class="flex items-center gap-3">
+                <!-- User Avatar & Handle -->
+                <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700">
+                  <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#84CC16] to-emerald-400 text-[#09090B] font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
+                    ${initial}
+                  </div>
+                  <span class="text-xs font-semibold text-zinc-200">@${escapeHtml(username)}</span>
+                </div>
+                
+                <a href="/dashboard" class="bl-cta-primary px-4 py-2 text-xs sm:text-sm shadow-sm">
+                  <span>Open Console</span>
+                </a>
+                
+                <button onclick="logoutUser()" class="px-3 py-2 rounded-lg border border-zinc-800 text-xs font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer">
+                  Log Out
+                </button>
+              </div>
             `;
           }
           const heroBtn = document.getElementById('hero-auth-cta');

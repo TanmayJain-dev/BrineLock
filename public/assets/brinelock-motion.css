@@ -1,12 +1,12 @@
 /*
- * BrineLock 3D Conduit & Character Narrative Design System (brinelock-motion.css)
- * Midnight-Lime Palette (#09090B, #84CC16) | 800vh Pinned 3D Conduit Track
+ * BrineLock 3D Conduit Persistence, Voice Narration & UI/UX Design System (brinelock-motion.css)
+ * Midnight-Lime Palette (#09090B, #84CC16) | Fixed Full-Page 3D Conduit Canvas
  * Strictly GPU-Accelerated DOM Layers (transform: translate3d/scale/rotate & opacity).
  */
 :root {
   --bl-canvas: #09090B;
   --bl-surface: #111216;
-  --bl-surface-glass: rgba(17, 18, 22, 0.78);
+  --bl-surface-glass: rgba(9, 9, 11, 0.82);
   --bl-ink: #F4F4F5;
   --bl-ink-soft: #A1A1AA;
   --bl-accent: #84CC16;
@@ -44,6 +44,18 @@ html.lenis body {
 
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+/* Fixed Persistent 3D Conduit Canvas Across Entire Page */
+#bl-conduit-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+  transform: translate3d(0, 0, 0);
 }
 
 /* Typography Hierarchy */
@@ -108,7 +120,7 @@ html.lenis body {
   transform: translate3d(0, 1px, 0) scale(0.975);
 }
 
-/* 800vh Pinned 3D Conduit & Character Journey Track */
+/* 800vh Pinned 3D Conduit & Character Journey Track (Transparent so Fixed 3D Canvas Shows Through) */
 #journey-pin-track,
 .bl-journey-pin-track {
   position: relative;
@@ -122,19 +134,10 @@ html.lenis body {
   height: 100vh;
   width: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #131620 0%, #09090B 78%);
+  background: transparent;
 }
 
-#bl-conduit-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  transform: translate3d(0, 0, 0);
-}
-
-/* Clean Floating Narrative Headlines Over the 3D Stage (Zero Raw JSON Boxes) */
+/* Clean Floating Narrative Headlines Over the 3D Stage */
 .bl-narrative-cue {
   position: absolute;
   pointer-events: none;
@@ -149,35 +152,20 @@ html.lenis body {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Glass Surface for Product Architecture & Benchmark Sections Below the 3D Track */
+/* Glassmorphic Card Readability Above Persistent 3D Conduit Background */
 .bl-glass-card {
-  background: var(--bl-surface-glass);
+  background: rgba(9, 9, 11, 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1.25rem;
   transform: translate3d(0, 0, 0);
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
-  will-change: transform;
-}
-
-.bl-glass-card:hover {
-  transform: translate3d(0, -3px, 0);
-  border-color: rgba(132, 204, 22, 0.4);
-}
-
-/* Waypoint Navigation Pills */
-.bl-waypoint-pill {
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, border-color 0.25s ease;
-  transform: translate3d(0, 0, 0);
   will-change: transform, opacity;
 }
 
-.bl-waypoint-pill.is-active {
-  background-color: rgba(132, 204, 22, 0.16);
-  border-color: #84CC16;
-  color: #FFFFFF;
-  transform: translate3d(0, -1px, 0) scale(1.03);
+.bl-glass-card:hover {
+  border-color: rgba(132, 204, 22, 0.4);
 }
 
 /* GPU-Only Progress Bar */
@@ -199,8 +187,7 @@ html.lenis body {
     height: 90vh !important;
   }
   .bl-narrative-cue,
-  .bl-glass-card,
-  .bl-waypoint-pill {
+  .bl-glass-card {
     transform: none !important;
     transition: none !important;
   }

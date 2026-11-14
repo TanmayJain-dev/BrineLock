@@ -1,29 +1,36 @@
 /*
- * BrineLock Premium 3D Conduit & Character Narrative Engine (brinelock-motion.js)
+ * BrineLock 3D Conduit Persistence, Voice Narration & Character Engine (brinelock-motion.js)
  *
  * Implements:
- * 1. Station 1 (Z = 0): Multi-part sculpted Developer & Desk (GLTFLoader support +
- *    contoured LatheGeometry torso, sculpted head/hoodie, articulated arms & hands
- *    typing Math.sin(time * 11.5), breathing torso, laptop CanvasTexture terminal
- *    typing "Refund customer & clean database", soft lime face light, and rugged
- *    CatmullRomCurve3 TubeGeometry network cable into the conduit).
- * 2. Station 2 (Z = -15 to -65): Full ribbed octagonal 3D Conduit Tunnel with
- *    glowing structural rings, longitudinal fiber-optic rails, depth-fog, floating
- *    particle telemetry, and cartoon-style electrical spline bolt.
- * 3. Station 3 (Z = -75): Autonomous AI Bot with contoured LatheGeometry chassis,
- *    floating antenna/ear pieces, dynamic CanvasTexture LED visor (Cyan -> Amber
- *    Warning ! -> Emerald), and visible threat beam toward the database.
- * 4. Station 4 (Z = -95): Refractive Obsidian-and-Lime ExtrudeGeometry Keyhole Shield
- *    with physical elasticBounce() slam + spark deflection, and sleek Database vault
- *    with level-meter glow rings.
- * 5. Station 5 (Z = -95, Foreground): Beveled ExtrudeGeometry Smartphone with camera
- *    notch, metallic trim, and dynamic 1024x2048 CanvasTexture rendering the authentic
- *    WhatsApp Notification (#075E54 header, "BrineLock Sentinel • Just now",
- *    "⚠️ Intercepted Class-C Action", "Agent #4 attempted: DROP TABLE customers;",
- *    "[ ✅ Approve ]" emerald and "[ ❌ Block ]" crimson pills, tactile tap at ~85%).
- * 6. Synchronized with Lenis (@studio-freight/lenis@1.0.42) and GSAP 3.12.5 ScrollTrigger
- *    across the 800vh pinned track, with DPR capped at Math.min(window.devicePixelRatio, 1.5)
- *    and zero per-frame object allocations in the render loop.
+ * 1. Persistent Fixed Full-Page 3D Conduit & Character Narrative Engine (#bl-conduit-canvas):
+ *    - Station 1 (Z = 0): Multi-part sculpted Developer & Desk (GLTFLoader support +
+ *      contoured LatheGeometry torso, sculpted head/hoodie, articulated arms & hands
+ *      typing Math.sin(time * 11.5), breathing torso, laptop CanvasTexture terminal
+ *      typing "Refund customer & clean database", soft lime face light, and rugged
+ *      CatmullRomCurve3 TubeGeometry network cable into the conduit).
+ *    - Station 2 (Z = -15 to -65): Full ribbed octagonal 3D Conduit Tunnel with
+ *      glowing structural rings, longitudinal fiber-optic rails, depth-fog, floating
+ *      particle telemetry, and cartoon-style electrical spline bolt.
+ *    - Station 3 (Z = -75): Autonomous AI Bot with contoured LatheGeometry chassis,
+ *      floating antenna/ear pieces, dynamic CanvasTexture LED visor (Cyan -> Amber
+ *      Warning ! -> Emerald), and visible threat beam toward the database.
+ *    - Station 4 (Z = -95): Refractive Obsidian-and-Lime ExtrudeGeometry Keyhole Shield
+ *      with physical elasticBounce() slam + spark deflection, and sleek Database vault
+ *      with level-meter glow rings.
+ *    - Station 5 (Z = -95, Foreground): Beveled ExtrudeGeometry Smartphone with camera
+ *      notch, metallic trim, and dynamic 1024x2048 CanvasTexture rendering the authentic
+ *      WhatsApp Notification (#075E54 header, "BrineLock Sentinel • Just now",
+ *      "⚠️ Intercepted Class-C Action", "Agent #4 attempted: DROP TABLE customers;",
+ *      "[ ✅ Approve ]" emerald and "[ ❌ Block ]" crimson pills, tactile tap at ~85%).
+ *    - Persistent Lower-Section Conduit Orbit: When scrolling past the 800vh track into
+ *      #architecture, #ecosystem, #quickstart, and #benchmarks, the 3D camera smoothly
+ *      docks into a deep, slow-orbiting perspective looking through the illuminated
+ *      octagonal conduit tunnel.
+ * 2. Interactive Voiceover Narration & Audio Guide System (#bl-audio-toggle):
+ *    - Web Speech API (window.speechSynthesis) narrating Phases 0-4 + AudioContext
+ *      subtle high-tech sine confirmation pulse on phase transitions.
+ * 3. Synchronized with Lenis (@studio-freight/lenis@1.0.42) and GSAP 3.12.5 ScrollTrigger,
+ *    including staggered scroll-triggered card reveals and DPR capped at 1.5.
  */
 (function (global) {
   "use strict";
@@ -75,6 +82,119 @@
   }
 
   /* ==========================================================================
+   * VOICEOVER NARRATION & AUDIOCONTEXT SINE PULSE SYSTEM
+   * ========================================================================== */
+  var PHASE_VOICE_SCRIPTS = [
+    "You prompt your autonomous agent in plain English to refund customer and clean database.",
+    "The tool call enters BrineLock's octagonal conduit, stripping credentials and scanning taint flow in zero point four milliseconds.",
+    "The agent attempts an irreversible drop table command. The threat is immediately intercepted.",
+    "BrineLock's keyhole shield locks the execution boundary and dispatches a one-tap approval directly to your phone.",
+    "You approve the request on WhatsApp, and the sanitized mutation executes safely into the database."
+  ];
+
+  function createAudioGuideController() {
+    var enabled = false;
+    var audioCtx = null;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        var Ctx = global.AudioContext || global.webkitAudioContext;
+        if (Ctx) {
+          try {
+            audioCtx = new Ctx();
+          } catch (e) {}
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        try {
+          audioCtx.resume();
+        } catch (e) {}
+      }
+    }
+
+    function playSineConfirmationPulse(phaseIdx) {
+      if (!enabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      try {
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        var baseFreq = 520 + (phaseIdx % 5) * 65;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.14);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } catch (e) {}
+    }
+
+    function narratePhase(phaseIdx) {
+      if (!enabled) return;
+      playSineConfirmationPulse(phaseIdx);
+      if (!("speechSynthesis" in global) || typeof global.SpeechSynthesisUtterance === "undefined") {
+        return;
+      }
+      try {
+        global.speechSynthesis.cancel();
+        var text = PHASE_VOICE_SCRIPTS[clamp(phaseIdx, 0, PHASE_VOICE_SCRIPTS.length - 1)];
+        var utterance = new global.SpeechSynthesisUtterance(text);
+        utterance.rate = 1.02;
+        utterance.pitch = 1.0;
+        utterance.volume = 0.95;
+        global.speechSynthesis.speak(utterance);
+      } catch (e) {}
+    }
+
+    function toggle(currentPhaseIdx) {
+      enabled = !enabled;
+      var iconEl = document.getElementById("bl-audio-icon");
+      var labelEl = document.getElementById("bl-audio-label");
+      var btnEl = document.getElementById("bl-audio-toggle");
+      if (iconEl) iconEl.textContent = enabled ? "volume_up" : "volume_off";
+      if (labelEl) labelEl.textContent = enabled ? "Voice Guide: ON" : "Voice Guide: OFF";
+      if (btnEl) {
+        if (enabled) {
+          btnEl.classList.add("border-[#84CC16]", "text-white");
+        } else {
+          btnEl.classList.remove("border-[#84CC16]", "text-white");
+        }
+      }
+      if (enabled) {
+        ensureAudioCtx();
+        narratePhase(currentPhaseIdx || 0);
+      } else if ("speechSynthesis" in global) {
+        try {
+          global.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      return enabled;
+    }
+
+    function stop() {
+      if ("speechSynthesis" in global) {
+        try {
+          global.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+    }
+
+    return {
+      isEnabled: function () { return enabled; },
+      toggle: toggle,
+      narratePhase: narratePhase,
+      stop: stop
+    };
+  }
+
+  /* ==========================================================================
    * DYNAMIC 1024x2048 WHATSAPP SMARTPHONE CANVASTEXTURE GENERATOR
    * ========================================================================== */
   function createWhatsAppScreenTexture(THREE) {
@@ -105,7 +225,6 @@
       if (key === lastStateKey) return;
       lastStateKey = key;
 
-      // Dark OLED Phone Wallpaper
       var grad = ctx.createLinearGradient(0, 0, 0, 2048);
       grad.addColorStop(0, "#0b141a");
       grad.addColorStop(1, "#090d12");
@@ -117,7 +236,6 @@
       roundRect(ctx, 48, 120, 928, 190, 36);
       ctx.fill();
 
-      // WhatsApp Shield Icon Circle
       ctx.fillStyle = "#25D366";
       ctx.beginPath();
       ctx.arc(138, 215, 48, 0, Math.PI * 2);
@@ -128,7 +246,6 @@
       ctx.textAlign = "center";
       ctx.fillText("B", 138, 232);
 
-      // Header Title: "BrineLock Sentinel • Just now"
       ctx.textAlign = "left";
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 42px Inter, sans-serif";
@@ -146,12 +263,10 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Bubble Warning Headline
       ctx.fillStyle = "#FBBF24";
       ctx.font = "bold 44px Inter, sans-serif";
       ctx.fillText("⚠️ Intercepted Class-C Action", 96, 460);
 
-      // Code Block Inside Bubble
       ctx.fillStyle = "#111B21";
       roundRect(ctx, 88, 510, 848, 220, 24);
       ctx.fill();
@@ -167,11 +282,10 @@
       ctx.font = "32px Inter, sans-serif";
       ctx.fillText("Held in CoW Shadow Sandbox • 0 rows modified", 96, 825);
 
-      // Two Distinct Action Pills: [ ✅ Approve ] (emerald) and [ ❌ Block ] (crimson)
       var recoil = Math.sin(clamp(tapProgress, 0, 1) * Math.PI) * 0.085;
       var btnScale = 1 - recoil;
 
-      // Emerald Approve Pill
+      // [ ✅ Approve ] (emerald)
       ctx.save();
       ctx.translate(272, 1065);
       ctx.scale(btnScale, btnScale);
@@ -184,7 +298,7 @@
       ctx.fillText("[ ✅ Approve ]", 0, 15);
       ctx.restore();
 
-      // Crimson Block Pill
+      // [ ❌ Block ] (crimson)
       ctx.save();
       ctx.translate(752, 1065);
       ctx.fillStyle = "#EF4444";
@@ -196,7 +310,6 @@
       ctx.fillText("[ ❌ Block ]", 0, 15);
       ctx.restore();
 
-      // Animated Tap Cursor Ring at ~85% Scroll
       if (tapProgress > 0.05) {
         ctx.save();
         ctx.strokeStyle = "#84CC16";
@@ -207,7 +320,6 @@
         ctx.restore();
       }
 
-      // Bottom Cryptographic Status Footer on Phone Screen
       ctx.fillStyle = "#111B21";
       roundRect(ctx, 48, 1220, 928, 320, 32);
       ctx.fill();
@@ -222,7 +334,7 @@
       ctx.fillStyle = "#9CA3AF";
       ctx.font = "30px monospace";
       ctx.fillText("Merkle Root: 0x4f19a0c2...e831", 96, 1400);
-      ctx.fillText("Latency: 0.14ms • RFC 8785 JCS", 96, 1465);
+      ctx.fillText("Latency: 0.4ms • RFC 8785 JCS", 96, 1465);
 
       if (texture) texture.needsUpdate = true;
     }
@@ -303,7 +415,6 @@
         ctx.arc(342, 128, 36, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Cyan idle scanning eyes
         var sx = quantScan * 4;
         ctx.fillStyle = "#38BDF8";
         ctx.beginPath();
@@ -320,17 +431,19 @@
   }
 
   /* ==========================================================================
-   * FULL 3D CONDUIT & 5-STATION CHARACTER ENGINE (Z = 0 to Z = -95)
+   * FULL 3D CONDUIT & 5-STATION CHARACTER ENGINE (PERSISTS ACROSS ENTIRE PAGE)
    * ========================================================================== */
   function createConduitNarrativeEngine(canvas) {
     if (!canvas) return null;
 
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    var width = canvas.clientWidth || window.innerWidth || 1280;
-    var height = canvas.clientHeight || window.innerHeight || 800;
+    var width = window.innerWidth || 1280;
+    var height = window.innerHeight || 800;
 
     var state = {
       progress: 0,
+      postTrackBlend: 0, // 0 inside 800vh track, smoothly -> 1 in lower page sections
+      lowerScrollRatio: 0,
       clockTime: 0,
       manualApproveTriggered: false,
       pointerX: 0,
@@ -342,7 +455,6 @@
     var scene = null;
     var camera = null;
 
-    // Actors & Textures
     var laptopScreenTex = null;
     var botVisorTex = null;
     var whatsappScreenTex = null;
@@ -381,7 +493,7 @@
         renderer = new THREE.WebGLRenderer({
           canvas: canvas,
           antialias: dpr <= 1.25,
-          alpha: true,
+          alpha: false,
           powerPreference: "high-performance"
         });
         renderer.setPixelRatio(dpr);
@@ -389,17 +501,16 @@
         renderer.setClearColor(0x09090b, 1);
 
         scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x09090b, 0.014);
+        scene.fog = new THREE.FogExp2(0x09090b, 0.013);
 
         camera = new THREE.PerspectiveCamera(45, width / Math.max(1, height), 0.1, 160);
         camera.position.set(0, 1.8, 5.8);
 
-        // Studio + Conduit Lighting
-        var hemiLight = new THREE.HemisphereLight(0xf4f4f5, 0x18181b, 0.85);
+        var hemiLight = new THREE.HemisphereLight(0xf4f4f5, 0x18181b, 0.88);
         hemiLight.position.set(0, 20, 0);
         scene.add(hemiLight);
 
-        var dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        var dirLight = new THREE.DirectionalLight(0xffffff, 0.82);
         dirLight.position.set(8, 18, 12);
         scene.add(dirLight);
 
@@ -414,7 +525,6 @@
         devCharacter.position.set(0, -1.2, 0);
         scene.add(devCharacter);
 
-        // Sculpted Rounded Desk Surface (ExtrudeGeometry with smooth bevels)
         var deskShape = createRoundedRectShape(THREE, 3.8, 1.8, 0.22);
         var deskGeo = new THREE.ExtrudeGeometry(deskShape, {
           depth: 0.12,
@@ -433,7 +543,6 @@
         deskMesh.position.set(0, 1.1, 0);
         devCharacter.add(deskMesh);
 
-        // Sculpted Contoured Developer Torso (LatheGeometry silhouette)
         var torsoPoints = [
           new THREE.Vector2(0.01, 0.0),
           new THREE.Vector2(0.46, 0.05),
@@ -453,7 +562,6 @@
         devTorso.position.set(0, 0.95, 1.05);
         devCharacter.add(devTorso);
 
-        // Sculpted Head & Hair/Hoodie Cowl
         devHeadGroup = new THREE.Group();
         devHeadGroup.position.set(0, 2.52, 1.02);
         devCharacter.add(devHeadGroup);
@@ -478,7 +586,6 @@
         hairCap.position.y = 0.03;
         devHeadGroup.add(hairCap);
 
-        // Articulated Left & Right Arms + Hands Resting on Keyboard (TubeGeometry curves)
         var armCurveL = new THREE.CatmullRomCurve3([
           new THREE.Vector3(-0.52, 1.95, 1.02),
           new THREE.Vector3(-0.62, 1.42, 0.68),
@@ -507,7 +614,6 @@
         devArmR.add(handR);
         devCharacter.add(devArmR);
 
-        // Beveled Laptop Base & Glowing Screen Casting Soft Lime Light on Face
         var laptopShape = createRoundedRectShape(THREE, 1.25, 0.85, 0.08);
         var laptopBase = new THREE.Mesh(
           new THREE.ExtrudeGeometry(laptopShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015 }),
@@ -525,12 +631,10 @@
         laptopLid.rotation.x = -0.22;
         devCharacter.add(laptopLid);
 
-        // Soft Lime Glow on Developer Face from Laptop Screen
         laptopPulseLight = new THREE.PointLight(0x84cc16, 1.85, 5.5);
         laptopPulseLight.position.set(0, 1.65, 0.25);
         devCharacter.add(laptopPulseLight);
 
-        // Optional GLTFLoader Enrichment Hook (When THREE.GLTFLoader and external asset URL are provided)
         if (THREE.GLTFLoader && global.BRINELOCK_DEV_GLTF_URL) {
           try {
             var gltfLoader = new THREE.GLTFLoader();
@@ -542,7 +646,6 @@
           } catch (e) {}
         }
 
-        // Thick Rugged Glowing Network Cable Connecting Laptop Back into Conduit Entrance (Z = 0 to Z = -15)
         networkCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(0, 0.32, -0.45),
           new THREE.Vector3(0.45, -0.15, -3.5),
@@ -557,8 +660,7 @@
           roughness: 0.4,
           metalness: 0.5
         });
-        var cableMesh = new THREE.Mesh(cableGeo, cableMat);
-        scene.add(cableMesh);
+        scene.add(new THREE.Mesh(cableGeo, cableMat));
 
         cablePulseOrb = new THREE.Mesh(
           new THREE.IcosahedronGeometry(0.24, 2),
@@ -577,7 +679,6 @@
           new THREE.Vector3(0, 0, -66)
         ]);
 
-        // 24 Octagonal Structural Rings (8-sided Torus)
         var octRingGeo = new THREE.TorusGeometry(3.4, 0.09, 8, 8);
         for (var r = 0; r < 24; r++) {
           var tRib = r / 23;
@@ -586,7 +687,7 @@
           var ribMat = new THREE.MeshStandardMaterial({
             color: isAccentRib ? 0x84cc16 : 0x27272a,
             emissive: isAccentRib ? 0x84cc16 : 0x111216,
-            emissiveIntensity: isAccentRib ? 0.55 : 0.15,
+            emissiveIntensity: isAccentRib ? 0.58 : 0.18,
             roughness: 0.35,
             metalness: 0.7
           });
@@ -597,7 +698,6 @@
           conduitRibs.push(ribMesh);
         }
 
-        // 8 Longitudinal Fiber-Optic Rails Along the Octagonal Conduit
         for (var railIdx = 0; railIdx < 8; railIdx++) {
           var ang = (railIdx / 8) * Math.PI * 2 + Math.PI / 8;
           var rx = Math.cos(ang) * 3.32;
@@ -619,7 +719,6 @@
           scene.add(new THREE.Mesh(railGeo, railMat));
         }
 
-        // Floating Particle Telemetry inside Conduit
         var partGeo = new THREE.BufferGeometry();
         var partCount = 160;
         var partPos = new Float32Array(partCount * 3);
@@ -639,7 +738,6 @@
         });
         scene.add(new THREE.Points(partGeo, partMat));
 
-        // Energetic Cartoon-Style Electrical Pulse / Spline Particle Bolt
         splineBoltGroup = new THREE.Group();
         var boltCore = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.38, 1),
@@ -660,7 +758,6 @@
         botGroup.position.set(-1.85, 0.35, -75);
         scene.add(botGroup);
 
-        // Sleek Rounded Chassis (Contoured LatheGeometry)
         var botProfile = [
           new THREE.Vector2(0.01, -0.75),
           new THREE.Vector2(0.68, -0.58),
@@ -674,10 +771,8 @@
           roughness: 0.35,
           metalness: 0.25
         });
-        var botChassis = new THREE.Mesh(botChassisGeo, botChassisMat);
-        botGroup.add(botChassis);
+        botGroup.add(new THREE.Mesh(botChassisGeo, botChassisMat));
 
-        // Expressive Curved LED Visor
         var visorGeo = new THREE.PlaneGeometry(1.15, 0.56);
         var visorMat = new THREE.MeshBasicMaterial({
           map: botVisorTex.texture,
@@ -687,7 +782,6 @@
         visorMesh.position.set(0, 0.08, 0.88);
         botGroup.add(visorMesh);
 
-        // Floating Ear / Antenna Pieces
         var earGeo = new THREE.OctahedronGeometry(0.22, 1);
         var earMat = new THREE.MeshStandardMaterial({
           color: 0x84cc16,
@@ -703,7 +797,6 @@
         botEarR.position.set(1.12, 0.2, 0);
         botGroup.add(botEarR);
 
-        // Visible Threat Beam Fired by Bot Toward Target Database
         var beamCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(-1.4, 0.35, -75.5),
           new THREE.Vector3(-0.6, 0.35, -88.5)
@@ -721,7 +814,6 @@
         shieldGroup.position.set(-0.4, 0.35, -88.5);
         scene.add(shieldGroup);
 
-        // Extruded Hexagonal Obsidian-and-Lime Keyhole Shield
         var hexShape = new THREE.Shape();
         for (var h = 0; h < 6; h++) {
           var hAng = (h / 6) * Math.PI * 2 + Math.PI / 6;
@@ -744,10 +836,8 @@
           roughness: 0.2,
           metalness: 0.85
         });
-        var shieldMesh = new THREE.Mesh(shieldExtrude, shieldObsidianMat);
-        shieldGroup.add(shieldMesh);
+        shieldGroup.add(new THREE.Mesh(shieldExtrude, shieldObsidianMat));
 
-        // Glowing Lime Keyhole Ring on Shield
         var khTorus = new THREE.Mesh(
           new THREE.TorusGeometry(0.45, 0.09, 12, 24),
           new THREE.MeshBasicMaterial({ color: 0x84cc16 })
@@ -761,7 +851,6 @@
         );
         shieldGroup.add(khRim);
 
-        // Deflected Sparks Group at Shield Impact
         sparksGroup = new THREE.Group();
         sparksGroup.position.set(-0.4, 0.35, -87.8);
         scene.add(sparksGroup);
@@ -775,7 +864,6 @@
           sparkMeshes.push(spM);
         }
 
-        // Protected Database at Z = -95 with Level-Meter Glow Rings
         dbGroup = new THREE.Group();
         dbGroup.position.set(-0.4, -0.8, -95.0);
         scene.add(dbGroup);
@@ -801,7 +889,6 @@
           dbRings.push(lvRing);
         }
 
-        // Clean Data Wave Ring Released into Database at 88%-100%
         dataWaveRing = new THREE.Mesh(
           new THREE.TorusGeometry(0.8, 0.07, 12, 36),
           new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0 })
@@ -830,10 +917,8 @@
           metalness: 0.88,
           roughness: 0.22
         });
-        var phoneBodyMesh = new THREE.Mesh(phoneBodyGeo, phoneMetallicMat);
-        phoneGroup.add(phoneBodyMesh);
+        phoneGroup.add(new THREE.Mesh(phoneBodyGeo, phoneMetallicMat));
 
-        // Dynamic 1024x2048 WhatsApp Notification Screen
         var screenPlane = new THREE.Mesh(
           new THREE.PlaneGeometry(1.74, 3.48),
           new THREE.MeshBasicMaterial({ map: whatsappScreenTex.texture })
@@ -841,7 +926,6 @@
         screenPlane.position.set(0, 0, 0.19);
         phoneGroup.add(screenPlane);
 
-        // Top Camera Notch on Beveled Smartphone
         var notchShape = createRoundedRectShape(THREE, 0.56, 0.12, 0.05);
         var notchMesh = new THREE.Mesh(
           new THREE.ShapeGeometry(notchShape),
@@ -859,8 +943,8 @@
     var ctx2d = !useThree && canvas.getContext ? canvas.getContext("2d") : null;
 
     function resize() {
-      width = canvas.clientWidth || window.innerWidth || 1280;
-      height = canvas.clientHeight || window.innerHeight || 800;
+      width = window.innerWidth || 1280;
+      height = window.innerHeight || 800;
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (useThree && renderer && camera) {
         renderer.setPixelRatio(dpr);
@@ -878,6 +962,7 @@
       state.clockTime += dt;
       var time = state.clockTime;
       var p = clamp(state.progress, 0, 1);
+      var postBlend = clamp(state.postTrackBlend, 0, 1);
 
       if (!useThree) {
         if (ctx2d) {
@@ -887,7 +972,6 @@
       }
 
       // ================= 1. CONTINUOUS STATIONARY IDLE ANIMATIONS =================
-      // Developer idle keyboard typing (Math.sin(time * 11.5)) & breathing torso
       var typingWave = Math.sin(time * 11.5);
       var breathWave = Math.sin(time * 2.2);
       devTorso.scale.set(1.15 + breathWave * 0.025, 1.0 + breathWave * 0.03, 0.78);
@@ -895,30 +979,31 @@
       devArmL.rotation.x = typingWave * 0.045;
       devArmR.rotation.x = -typingWave * 0.045;
 
-      // Update Laptop Screen typing text ("Refund customer & clean database")
       var charCount = p < 0.02 ? 32 : Math.max(6, Math.floor(smoothstep(0.0, 0.14, p) * 32));
       laptopScreenTex.update(charCount, Math.sin(time * 6.0) > 0);
       laptopPulseLight.intensity = 1.65 + Math.sin(time * 5.0) * 0.25;
 
-      // AI Bot continuous hover & ear pieces oscillation
       var botHover = Math.sin(time * 2.6) * 0.16;
       botGroup.position.y = 0.35 + botHover;
       botEarL.position.y = 0.2 + Math.sin(time * 3.8) * 0.08;
       botEarR.position.y = 0.2 + Math.cos(time * 3.8) * 0.08;
 
-      // Visor state transition: Cyan (idle) -> Amber Warning ! (48%-85%) -> Emerald (85%-100%)
       var isCleared = p >= 0.85 || state.manualApproveTriggered;
       var visorMode = isCleared ? "emerald" : (p >= 0.48 ? "amber" : "cyan");
       botVisorTex.update(visorMode, Math.sin(time * 2.8));
 
-      // Smartphone gentle foreground levitation & 1024x2048 WhatsApp CanvasTexture update
       var tapWindow = smoothstep(0.82, 0.86, p) * (1 - smoothstep(0.86, 0.90, p));
       whatsappScreenTex.update(tapWindow, isCleared);
-      var phoneAppear = smoothstep(0.68, 0.75, p);
-      phoneGroup.position.y = lerp(-3.2, 0.25, phoneAppear) + Math.sin(time * 2.2) * 0.09;
+      var phoneAppear = smoothstep(0.68, 0.75, p) * (1 - postBlend);
+      phoneGroup.position.y = lerp(-4.2, 0.25, phoneAppear) + Math.sin(time * 2.2) * 0.09;
       phoneGroup.rotation.y = -0.32 + Math.sin(time * 1.4) * 0.04 - tapWindow * 0.06;
 
-      // ================= 2. 800vh SCROLL CAMERA & ACTION CHOREOGRAPHY =================
+      // Ambient rotation on octagonal conduit rings
+      for (var cr = 0; cr < conduitRibs.length; cr++) {
+        conduitRibs[cr].rotation.z = Math.PI / 8 + Math.sin(time * 0.6 + cr * 0.35) * 0.06;
+      }
+
+      // ================= 2. 800vh TRACK + PERSISTENT LOWER-SECTION CONDUIT ORBIT =================
       var camX = state.pointerX * 0.35;
       var camY = 1.6 - state.pointerY * 0.22;
       var camZ = 5.4;
@@ -926,7 +1011,6 @@
       var lookY = 0.5;
       var lookZ = 0;
 
-      // Phase 1 (0% – 18%): Developer Prompt & Network Cable Surge
       if (p < 0.18) {
         var s1 = smoothstep(0.0, 0.18, p);
         camX += lerp(0.85, 0.0, s1);
@@ -941,9 +1025,7 @@
         cablePulseOrb.visible = true;
         cablePulseOrb.position.copy(cablePt);
         splineBoltGroup.visible = false;
-      }
-      // Phase 2 (18% – 48%): Conduit Dive Along Spline Path Alongside Glowing Pulse
-      else if (p < 0.48) {
+      } else if (p < 0.48) {
         var s2 = smoothstep(0.18, 0.48, p);
         var camPt = conduitCurve.getPointAt(clamp(s2 * 0.92, 0, 1));
         var boltPt = conduitCurve.getPointAt(clamp(s2 * 0.92 + 0.07, 0, 1));
@@ -960,9 +1042,7 @@
         splineBoltGroup.position.copy(boltPt);
         splineBoltGroup.rotation.z += dt * 7.5;
         splineBoltGroup.rotation.x += dt * 5.0;
-      }
-      // Phase 3 (48% – 70%): The Agent Enclave & Rogue Query Beam
-      else if (p < 0.70) {
+      } else if (p < 0.70) {
         var s3 = smoothstep(0.48, 0.70, p);
         camX += lerp(0.0, 0.45, s3);
         camY = lerp(0.45, 0.75, s3);
@@ -973,9 +1053,7 @@
 
         splineBoltGroup.visible = false;
         threatBeam.material.opacity = smoothstep(0.54, 0.62, p) * 0.88;
-      }
-      // Phase 4 (70% – 88%): BrineLock Keyhole Shield Slam & Levitating Smartphone Approval
-      else if (p < 0.88) {
+      } else if (p < 0.88) {
         var s4 = smoothstep(0.70, 0.88, p);
         camX += lerp(0.45, 0.65, s4);
         camY = lerp(0.75, 0.55, s4);
@@ -985,27 +1063,48 @@
         lookZ = -89.5;
 
         threatBeam.material.opacity = isCleared ? 0.0 : 0.75;
-      }
-      // Phase 5 (88% – 100%): Safe Clearance & Smooth Pull-Out Transition
-      else {
+      } else {
         var s5 = smoothstep(0.88, 1.0, p);
         camX += lerp(0.65, 0.0, s5);
-        camY = lerp(0.55, 2.2, s5);
-        camZ = lerp(-81.8, -77.5, s5);
-        lookX = lerp(0.55, -0.4, s5);
-        lookY = lerp(0.3, 0.5, s5);
-        lookZ = -94.0;
+        camY = lerp(0.55, 1.2, s5);
+        camZ = lerp(-81.8, -58.0, s5);
+        lookX = lerp(0.55, 0.0, s5);
+        lookY = lerp(0.3, 0.1, s5);
+        lookZ = lerp(-89.5, -66.0, s5);
 
         threatBeam.material.opacity = 0;
       }
 
-      // Shield Elastic Bounce Slam (Slams down at 70% scroll)
+      // Persistent Lower-Section Conduit Background Camera (Slow Orbit Inside Octagonal Conduit)
+      if (postBlend > 0.001) {
+        var orbitT = clamp(0.22 + state.lowerScrollRatio * 0.55 + Math.sin(time * 0.18) * 0.08, 0.08, 0.85);
+        var conduitCamPt = conduitCurve.getPointAt(orbitT);
+        var conduitLookPt = conduitCurve.getPointAt(clamp(orbitT + 0.12, 0, 1));
+        var slowOrbitX = Math.cos(time * 0.35) * 0.65 + state.pointerX * 0.28;
+        var slowOrbitY = Math.sin(time * 0.28) * 0.42 - state.pointerY * 0.18;
+
+        camX = lerp(camX, conduitCamPt.x + slowOrbitX, postBlend);
+        camY = lerp(camY, conduitCamPt.y + slowOrbitY, postBlend);
+        camZ = lerp(camZ, conduitCamPt.z, postBlend);
+        lookX = lerp(lookX, conduitLookPt.x, postBlend);
+        lookY = lerp(lookY, conduitLookPt.y, postBlend);
+        lookZ = lerp(lookZ, conduitLookPt.z - 6.0, postBlend);
+
+        // Keep the electrical pulse gently cruising through the background conduit
+        var idleBoltT = (time * 0.08) % 0.95;
+        var idleBoltPt = conduitCurve.getPointAt(idleBoltT);
+        splineBoltGroup.visible = true;
+        splineBoltGroup.position.copy(idleBoltPt);
+        splineBoltGroup.rotation.z += dt * 4.0;
+      }
+
+      // Shield Elastic Bounce Slam
       var shieldDropT = clamp((p - 0.68) / 0.10, 0, 1);
       var bounce = elasticBounce(shieldDropT);
       shieldGroup.position.y = lerp(5.5, 0.35, bounce.pos);
       shieldGroup.scale.set(bounce.sx, bounce.sy, bounce.sx);
 
-      // Deflected Sparks at Shield Impact (71% - 82%)
+      // Deflected Sparks at Shield Impact
       var sparkWindow = clamp((p - 0.71) / 0.11, 0, 1);
       for (var spI = 0; spI < sparkMeshes.length; spI++) {
         var sm = sparkMeshes[spI];
@@ -1021,7 +1120,7 @@
         }
       }
 
-      // Safe Clearance Emerald Glow & Clean Data Wave into Database (88% - 100%)
+      // Safe Clearance Emerald Glow & Clean Data Wave into Database
       var clearWaveT = clamp((p - 0.86) / 0.12, 0, 1);
       if (dataWaveRing) {
         dataWaveRing.position.z = lerp(-88.5, -95.0, clearWaveT);
@@ -1051,7 +1150,7 @@
   }
 
   /* ==========================================================================
-   * MAIN RUNTIME MOUNT (Lenis + GSAP 3.12.5 ScrollTrigger + 800vh Pin Track)
+   * MAIN RUNTIME MOUNT (Lenis + GSAP 3.12.5 ScrollTrigger + Voice Guide)
    * ========================================================================== */
   function mount(root) {
     root = root || document.body;
@@ -1066,44 +1165,56 @@
 
     var canvas = document.getElementById("bl-conduit-canvas");
     var engine = createConduitNarrativeEngine(canvas);
+    var audioGuide = createAudioGuideController();
 
     var journeyTrack = document.getElementById("journey-pin-track");
     var progressScale = document.getElementById("bl-journey-progress-scale");
     var topProgressScale = document.getElementById("bl-top-progress-scale");
+    var audioBtn = document.getElementById("bl-audio-toggle");
 
     function getPhaseIndex(p) {
-      if (p < 0.18) return 0; // 0% - 18%: Developer Prompt
-      if (p < 0.48) return 1; // 18% - 48%: Conduit Dive
-      if (p < 0.70) return 2; // 48% - 70%: Agent & Rogue Query
-      if (p < 0.88) return 3; // 70% - 88%: BrineLock Slam & WhatsApp Approval
-      return 4;               // 88% - 100%: Safe Clearance & Transition
+      if (p < 0.18) return 0;
+      if (p < 0.48) return 1;
+      if (p < 0.70) return 2;
+      if (p < 0.88) return 3;
+      return 4;
     }
 
-    var lastPhase = -1;
+    var lastPhase = 0;
 
-    function updateJourneyProgress(rawP) {
+    if (audioBtn) {
+      audioBtn.addEventListener("click", function () {
+        audioGuide.toggle(lastPhase);
+      });
+    }
+
+    function updateJourneyProgress(rawP, postTrackBlend, lowerScrollRatio) {
       var p = clamp(rawP, 0, 1);
       document.documentElement.style.setProperty("--bl-p", p.toFixed(4));
 
       if (engine) {
         engine.state.progress = p;
+        engine.state.postTrackBlend = clamp(postTrackBlend || 0, 0, 1);
+        engine.state.lowerScrollRatio = clamp(lowerScrollRatio || 0, 0, 1);
       }
       if (progressScale) {
         progressScale.style.transform = "scaleX(" + p.toFixed(4) + ")";
       }
       if (topProgressScale) {
-        topProgressScale.style.transform = "scaleX(" + p.toFixed(4) + ")";
+        var maxDoc = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        var docP = clamp((window.scrollY || 0) / maxDoc, 0, 1);
+        topProgressScale.style.transform = "scaleX(" + docP.toFixed(4) + ")";
       }
 
-      // Toggle floating narrative headlines in Conduit Dive (18% - 48%)
+      // Toggle floating narrative headlines in Conduit Dive
       var cue01 = document.getElementById("conduit-cue-01");
       var cue02 = document.getElementById("conduit-cue-02");
       if (cue01) {
-        if (p >= 0.18 && p < 0.33) cue01.classList.add("is-visible");
+        if (p >= 0.18 && p < 0.33 && (postTrackBlend || 0) < 0.1) cue01.classList.add("is-visible");
         else cue01.classList.remove("is-visible");
       }
       if (cue02) {
-        if (p >= 0.33 && p < 0.48) cue02.classList.add("is-visible");
+        if (p >= 0.33 && p < 0.48 && (postTrackBlend || 0) < 0.1) cue02.classList.add("is-visible");
         else cue02.classList.remove("is-visible");
       }
 
@@ -1113,15 +1224,25 @@
         if (typeof global.onBrineLockPhaseChange === "function") {
           global.onBrineLockPhaseChange(phaseIdx, p);
         }
+        if ((postTrackBlend || 0) < 0.25) {
+          audioGuide.narratePhase(phaseIdx);
+        }
       }
     }
 
-    function computeTrackProgress() {
-      if (!journeyTrack) return 0;
+    function syncScrollMetrics() {
+      if (!journeyTrack) return;
       var rect = journeyTrack.getBoundingClientRect();
       var vh = window.innerHeight || 800;
       var scrollable = Math.max(1, rect.height - vh);
-      return clamp(-rect.top / scrollable, 0, 1);
+      var rawP = clamp(-rect.top / scrollable, 0, 1);
+
+      var pastPx = Math.max(0, -rect.top - scrollable);
+      var postBlend = clamp(pastPx / (vh * 0.45), 0, 1);
+      var remainingDoc = Math.max(1, document.documentElement.scrollHeight - rect.height);
+      var lowerRatio = clamp(pastPx / remainingDoc, 0, 1);
+
+      updateJourneyProgress(rawP, postBlend, lowerRatio);
     }
 
     window.addEventListener(
@@ -1140,7 +1261,9 @@
     var lastTime = performance.now();
 
     if (!reducedMotion && global.Lenis && global.gsap && global.ScrollTrigger) {
-      global.gsap.registerPlugin(global.ScrollTrigger);
+      var gsap = global.gsap;
+      var ScrollTrigger = global.ScrollTrigger;
+      gsap.registerPlugin(ScrollTrigger);
 
       lenis = new global.Lenis({
         duration: 1.15,
@@ -1154,19 +1277,60 @@
         touchMultiplier: 1.5
       });
 
-      lenis.on("scroll", global.ScrollTrigger.update);
+      lenis.on("scroll", ScrollTrigger.update);
+      lenis.on("scroll", syncScrollMetrics);
 
-      if (journeyTrack) {
-        global.ScrollTrigger.create({
-          trigger: journeyTrack,
-          start: "top top",
-          end: "bottom bottom",
-          scrub: true,
-          onUpdate: function (self) {
-            updateJourneyProgress(self.progress);
+      // GSAP Staggered Scroll-Triggered Card Reveals Above Persistent 3D Conduit
+      gsap.utils.toArray("#architecture article").forEach(function (card) {
+        gsap.fromTo(
+          card,
+          { opacity: 0, y: 35, scale: 0.98 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.65,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 88%",
+              toggleActions: "play none none reverse"
+            }
           }
-        });
-      }
+        );
+      });
+
+      gsap.fromTo(
+        "#ecosystem .bl-glass-card",
+        { opacity: 0, y: 30 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.08,
+          duration: 0.55,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#ecosystem",
+            start: "top 80%"
+          }
+        }
+      );
+
+      gsap.fromTo(
+        ["#quickstart .bl-glass-card", "#benchmarks .bl-glass-card"],
+        { opacity: 0, y: 30 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.12,
+          duration: 0.6,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: "#quickstart",
+            start: "top 82%"
+          }
+        }
+      );
 
       gsapTickerFn = function (time) {
         lenis.raf(time * 1000);
@@ -1178,13 +1342,10 @@
         }
       };
 
-      global.gsap.ticker.add(gsapTickerFn);
-      global.gsap.ticker.lagSmoothing(0);
+      gsap.ticker.add(gsapTickerFn);
+      gsap.ticker.lagSmoothing(0);
     } else {
-      var onNativeScroll = function () {
-        updateJourneyProgress(computeTrackProgress());
-      };
-      window.addEventListener("scroll", onNativeScroll, { passive: true });
+      window.addEventListener("scroll", syncScrollMetrics, { passive: true });
 
       if (!reducedMotion) {
         var tickFallback = function (now) {
@@ -1207,15 +1368,16 @@
     };
     window.addEventListener("resize", onResize, { passive: true });
 
-    updateJourneyProgress(computeTrackProgress());
+    syncScrollMetrics();
     if (engine) engine.render(0.016);
 
     activeInstance = {
       lenis: lenis,
       engine: engine,
-      updateJourneyProgress: updateJourneyProgress,
+      audioGuide: audioGuide,
       destroy: function () {
         window.removeEventListener("resize", onResize);
+        audioGuide.stop();
         if (gsapTickerFn && global.gsap) {
           global.gsap.ticker.remove(gsapTickerFn);
         }
@@ -1232,25 +1394,7 @@
     return activeInstance;
   }
 
-  function jumpToPhase(phaseIdx) {
-    var track = document.getElementById("journey-pin-track");
-    if (!track) return;
-    var vh = window.innerHeight || 800;
-    var scrollable = Math.max(1, track.offsetHeight - vh);
-    var offsets = [0.05, 0.28, 0.56, 0.78, 0.93];
-    var targetY = track.offsetTop + scrollable * (offsets[phaseIdx] || 0);
-    if (activeInstance && activeInstance.lenis) {
-      activeInstance.lenis.scrollTo(targetY, { duration: 1.15 });
-    } else {
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-    }
-    if (activeInstance && activeInstance.updateJourneyProgress) {
-      activeInstance.updateJourneyProgress(offsets[phaseIdx] || 0);
-    }
-  }
-
   global.BrineLockMotion = {
-    mount: mount,
-    jumpToPhase: jumpToPhase
+    mount: mount
   };
 })(window);
