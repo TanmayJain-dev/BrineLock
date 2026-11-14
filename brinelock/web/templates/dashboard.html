@@ -165,6 +165,33 @@
       animation: shimmer 1.5s infinite;
       content: '';
     }
+
+
+/* Responsive console layout */
+@media (max-width: 767px) {
+  body { background-attachment: scroll; }
+  header > div { min-height: 4rem; height: auto; gap: 0.5rem; }
+  header .font-headline { font-size: 0.92rem; }
+  header .flex.items-center.gap-2.sm\\:gap-3 { gap: 0.35rem; }
+  .undo-action-label { display: none; }
+  #user-account-pill { width: 2.35rem; height: 2.35rem; justify-content: center; padding: 0; }
+  .account-pill-label { display: none; }
+  #main-content { padding-top: 1.1rem; padding-bottom: 2rem; }
+  #main-content .glass-card { min-width: 0; }
+  [role="tablist"] { gap: 1.15rem; padding-right: 0.5rem; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  [role="tablist"] [role="tab"] { min-height: 2.8rem; }
+  .tab-pane { min-width: 0; }
+  .tab-pane .overflow-x-auto { max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .tab-pane pre, .tab-pane code { overflow-wrap: anywhere; }
+  #profile-dropdown { right: 0; max-width: calc(100vw - 1.5rem); }
+  #sound-btn, header button[aria-label="Refresh telemetry"] { flex: 0 0 2.25rem; }
+}
+@media (max-width: 380px) {
+  header .font-headline { font-size: 0.82rem; }
+  header img { width: 1.65rem; height: 1.65rem; }
+  #main-content { padding-left: 0.75rem; padding-right: 0.75rem; }
+  #main-content .glass-card { padding: 0.9rem; }
+}
   </style>
 </head>
 <body class="bg-[#09090B] text-zinc-100 font-body min-h-screen antialiased flex flex-col justify-between selection:bg-primary selection:text-on-primary">
@@ -191,7 +218,7 @@
         <!-- 1-Click Undo Last Action Button -->
         <button onclick="triggerUndo()" class="px-3 py-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer" title="Compensate and revert last committed operation (Ctrl+Z or Cmd+Z)" aria-label="Undo last action">
           <span class="material-symbols-outlined text-[16px] text-amber-500">undo</span>
-          <span>Undo Action (Z)</span>
+          <span class="undo-action-label">Undo Action (Z)</span>
         </button>
 
         <!-- Refresh Live Telemetry -->
@@ -203,7 +230,7 @@
         <div class="relative" id="profile-menu-wrapper">
           <button id="user-account-pill" onclick="handleAccountClick()" class="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer" aria-haspopup="true" aria-expanded="false">
             <span class="material-symbols-outlined text-[16px]">account_circle</span>
-            <span>Sign in with Google</span>
+            <span class="account-pill-label">Sign in with Google</span>
           </button>
           
           <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-[#18181B] border border-zinc-700 rounded-xl shadow-2xl py-1.5 z-50 text-xs font-medium divide-y divide-zinc-800" role="menu">
