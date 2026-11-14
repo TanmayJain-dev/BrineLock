@@ -445,8 +445,11 @@
 
     var state = {
       progress: 0,
-      postTrackBlend: 0, // 0 inside 800vh track, smoothly -> 1 in lower page sections
+      targetProgress: 0,
+      postTrackBlend: 0,
+      targetPostTrackBlend: 0,
       lowerScrollRatio: 0,
+      targetLowerScrollRatio: 0,
       clockTime: 0,
       manualApproveTriggered: false,
       pointerX: 0,
@@ -1184,6 +1187,26 @@
     }
 
     var lastPhase = 0;
+    var hasSyncedVisualState = false;
+    var focusButtons = Array.prototype.slice.call(document.querySelectorAll("[data-bl-focus-option]"));
+
+    function setVisualFocus(mode) {
+      var focus = mode === "scene" ? "scene" : "story";
+      document.documentElement.setAttribute("data-bl-focus", focus);
+      focusButtons.forEach(function (button) {
+        button.setAttribute("aria-pressed", button.getAttribute("data-bl-focus-option") === focus ? "true" : "false");
+      });
+    }
+
+    var focusClickHandlers = [];
+    focusButtons.forEach(function (button) {
+      var handler = function () {
+        setVisualFocus(button.getAttribute("data-bl-focus-option"));
+      };
+      focusClickHandlers.push({ button: button, handler: handler });
+      button.addEventListener("click", handler);
+    });
+    setVisualFocus(document.documentElement.getAttribute("data-bl-focus") === "scene" ? "scene" : "story");
 
     if (audioBtn) {
       audioBtn.addEventListener("click", function () {
@@ -1193,44 +1216,79 @@
 
     function updateJourneyProgress(rawP, postTrackBlend, lowerScrollRatio) {
       var p = clamp(rawP, 0, 1);
-      document.documentElement.style.setProperty("--bl-p", p.toFixed(4));
+      var blend = clamp(postTrackBlend || 0, 0, 1);
+      var lowerRatio = clamp(lowerScrollRatio || 0, 0, 1);
 
       if (engine) {
-        engine.state.progress = p;
-        engine.state.postTrackBlend = clamp(postTrackBlend || 0, 0, 1);
-        engine.state.lowerScrollRatio = clamp(lowerScrollRatio || 0, 0, 1);
+        engine.state.targetProgress = p;
+        engine.state.targetPostTrackBlend = blend;
+        engine.state.targetLowerScrollRatio = lowerRatio;
+        if (!hasSyncedVisualState || reducedMotion) {
+          engine.state.progress = p;
+          engine.state.postTrackBlend = blend;
+          engine.state.lowerScrollRatio = lowerRatio;
+        }
       }
-      if (progressScale) {
-        progressScale.style.transform = "scaleX(" + p.toFixed(4) + ")";
-      }
+
       if (topProgressScale) {
         var maxDoc = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         var docP = clamp((window.scrollY || 0) / maxDoc, 0, 1);
         topProgressScale.style.transform = "scaleX(" + docP.toFixed(4) + ")";
       }
 
-      // Toggle floating narrative headlines in Conduit Dive
+      if (!hasSyncedVisualState || reducedMotion) {
+        hasSyncedVisualState = true;
+        updateVisualPresentation();
+      }
+    }
+
+    function moveToward(current, target, maxDelta) {
+      var difference = target - current;
+      if (Math.abs(difference) <= maxDelta) return target;
+      return current + (difference > 0 ? maxDelta : -maxDelta);
+    }
+
+    function updateVisualPresentation() {
+      var state = engine ? engine.state : { progress: 0, postTrackBlend: 0 };
+      var p = clamp(state.progress, 0, 1);
+      var postBlend = clamp(state.postTrackBlend, 0, 1);
+      document.documentElement.style.setProperty("--bl-p", p.toFixed(4));
+      if (progressScale) progressScale.style.transform = "scaleX(" + p.toFixed(4) + ")";
+
       var cue01 = document.getElementById("conduit-cue-01");
       var cue02 = document.getElementById("conduit-cue-02");
       if (cue01) {
-        if (p >= 0.18 && p < 0.33 && (postTrackBlend || 0) < 0.1) cue01.classList.add("is-visible");
+        if (p >= 0.18 && p < 0.33 && postBlend < 0.1) cue01.classList.add("is-visible");
         else cue01.classList.remove("is-visible");
       }
       if (cue02) {
-        if (p >= 0.33 && p < 0.48 && (postTrackBlend || 0) < 0.1) cue02.classList.add("is-visible");
+        if (p >= 0.33 && p < 0.48 && postBlend < 0.1) cue02.classList.add("is-visible");
         else cue02.classList.remove("is-visible");
       }
 
       var phaseIdx = getPhaseIndex(p);
       if (phaseIdx !== lastPhase) {
         lastPhase = phaseIdx;
-        if (typeof global.onBrineLockPhaseChange === "function") {
-          global.onBrineLockPhaseChange(phaseIdx, p);
-        }
-        if ((postTrackBlend || 0) < 0.25) {
-          audioGuide.narratePhase(phaseIdx);
-        }
+        if (typeof global.onBrineLockPhaseChange === "function") global.onBrineLockPhaseChange(phaseIdx, p);
+        if (postBlend < 0.25) audioGuide.narratePhase(phaseIdx);
       }
+    }
+
+    function advanceVisualProgress(dt) {
+      if (!engine) return;
+      var state = engine.state;
+      if (reducedMotion) {
+        state.progress = state.targetProgress;
+        state.postTrackBlend = state.targetPostTrackBlend;
+        state.lowerScrollRatio = state.targetLowerScrollRatio;
+      } else {
+        var elapsed = Math.max(0, dt || 0);
+        // Fixed progress rates prevent fast swipes from accelerating the 3D story.
+        state.progress = moveToward(state.progress, state.targetProgress, elapsed * 0.42);
+        state.postTrackBlend = moveToward(state.postTrackBlend, state.targetPostTrackBlend, elapsed * 0.85);
+        state.lowerScrollRatio = moveToward(state.lowerScrollRatio, state.targetLowerScrollRatio, elapsed * 0.85);
+      }
+      updateVisualPresentation();
     }
 
     function syncScrollMetrics() {
@@ -1341,6 +1399,7 @@
           var now = performance.now();
           var dt = Math.min(0.05, (now - lastTime) / 1000);
           lastTime = now;
+          advanceVisualProgress(dt);
           engine.render(dt);
         }
       };
@@ -1355,6 +1414,7 @@
           var dt = Math.min(0.05, (now - lastTime) / 1000);
           lastTime = now;
           if (!document.hidden && engine) {
+            advanceVisualProgress(dt);
             engine.render(dt);
           }
           rafId = window.requestAnimationFrame(tickFallback);
@@ -1381,6 +1441,9 @@
       destroy: function () {
         window.removeEventListener("resize", onResize);
         audioGuide.stop();
+        focusClickHandlers.forEach(function (entry) {
+          entry.button.removeEventListener("click", entry.handler);
+        });
         if (gsapTickerFn && global.gsap) {
           global.gsap.ticker.remove(gsapTickerFn);
         }
