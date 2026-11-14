@@ -216,3 +216,35 @@ html.lenis body {
     transition: none !important;
   }
 }
+
+
+/* Mobile-first layout refinements */
+@media (max-width: 767px) {
+  #bl-conduit-canvas { height: 100dvh; }
+  .bl-journey-sticky-stage { height: 100svh; }
+  .bl-mobile-nav summary::-webkit-details-marker { display: none; }
+  .bl-mobile-nav-panel { display: grid; gap: 0.25rem; }
+  .bl-mobile-nav-panel a { display: block; border-radius: 0.55rem; padding: 0.75rem 0.8rem; color: #e4e4e7; font-size: 0.9rem; }
+  .bl-mobile-nav-panel a:hover, .bl-mobile-nav-panel a:focus-visible { background: #27272a; color: #fff; }
+  #journey-pin-track, .bl-journey-pin-track { height: 500svh; }
+  .bl-display--xl { font-size: clamp(2rem, 8.5vw, 3rem); line-height: 1.06; }
+  .bl-display--lg { font-size: clamp(1.65rem, 7vw, 2.3rem); }
+  .bl-body { font-size: 0.98rem; line-height: 1.58; }
+  #hero-intro-overlay { max-width: 38rem; }
+  #hero-intro-overlay .bl-display--xl br { display: none; }
+  .bl-narrative-cue { width: calc(100% - 2rem); padding: 1rem !important; border-radius: 1rem; }
+  .bl-narrative-cue h2 { font-size: clamp(1.45rem, 6vw, 2rem); }
+  .bl-narrative-cue p { font-size: 0.9rem; line-height: 1.5; }
+  #phase-badge { font-size: 0.58rem; padding: 0.3rem 0.45rem; white-space: normal; line-height: 1.25; max-width: 7.2rem; }
+  #phase-subtitle { font-size: 0.72rem; line-height: 1.35; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #journey-pin-track .absolute.bottom-3 > div { align-items: center; padding: 0.55rem 0.65rem; gap: 0.5rem; }
+  #bl-audio-toggle { flex: 0 0 2.25rem; }
+  #architecture, #ecosystem, #quickstart, #benchmarks { scroll-margin-top: 5rem; }
+  #architecture, #ecosystem, #quickstart, #benchmarks { padding-top: 4rem; padding-bottom: 4rem; }
+}
+
+@media (max-width: 380px) {
+  #nav-auth-actions .bl-cta-primary { padding: 0.55rem 0.7rem; font-size: 0.72rem; }
+  #hero-intro-overlay .bl-body { font-size: 0.9rem; }
+  #phase-subtitle { -webkit-line-clamp: 1; }
+}
