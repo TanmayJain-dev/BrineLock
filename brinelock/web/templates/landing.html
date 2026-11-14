@@ -61,11 +61,11 @@
         <!-- Overlay Layer: Vertically Centered Hero + Clean Narrative Headlines + Bottom HUD -->
         <div class="relative z-10 max-w-7xl mx-auto h-full pointer-events-none">
 
-          <!-- Vertically Centered Hero Content (Optically centered with clearance above the HUD) -->
-          <div class="absolute inset-0 flex items-center justify-center text-center px-6 pb-20 pointer-events-none">
-            <div id="hero-intro-overlay" class="max-w-3xl mx-auto space-y-5 pointer-events-auto transition-opacity duration-300">
-              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-medium text-zinc-300 shadow-sm">
-                <span class="w-2 h-2 rounded-full bg-[#84CC16] animate-pulse"></span>
+          <!-- Vertically Centered Hero Content (Confined safely within top-16 and bottom-20/24 so it never cuts into the HUD) -->
+          <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center text-center px-4 sm:px-6 pointer-events-none">
+            <div id="hero-intro-overlay" class="max-w-3xl mx-auto space-y-3 sm:space-y-4 pointer-events-auto transition-opacity duration-300">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
                 <span>The Execution-Boundary Gateway for AI Agents</span>
               </div>
 
@@ -74,16 +74,16 @@
                 <span class="text-[#84CC16]">Keep Absolute Control at the Boundary.</span>
               </h1>
 
-              <p class="bl-body text-zinc-300 mx-auto text-base sm:text-lg max-w-2xl">
+              <p class="bl-body text-zinc-300 mx-auto text-sm sm:text-base max-w-2xl">
                 System prompts are advisory. BrineLock enforces non-bypassable cryptographic boundaries around filesystem, database, and API tool calls with 1-tap WhatsApp approvals.
               </p>
 
-              <div class="pt-2 flex flex-wrap items-center justify-center gap-4">
-                <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-7 py-3.5 text-sm shadow-lg cursor-pointer">
+              <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
+                <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm shadow-lg cursor-pointer">
                   <span>Sign in with Google for API Key</span>
-                  <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[16px] sm:text-[18px]">arrow_forward</span>
                 </button>
-                <a href="#quickstart" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
+                <a href="#quickstart" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
                   pip install brinelock
                 </a>
               </div>
@@ -91,7 +91,7 @@
           </div>
 
           <!-- Center Floating Conduit Narrative Headlines -->
-          <div class="absolute inset-0 flex items-center justify-center px-6 pointer-events-none pb-20">
+          <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center px-4 sm:px-6 pointer-events-none">
             <div id="conduit-cue-01" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 01</div>
               <h2 class="bl-display bl-display--lg text-white">01. Real-Time Packet Interception</h2>
@@ -109,25 +109,25 @@
             </div>
           </div>
 
-          <!-- Bottom Story HUD Bar (Pinned cleanly to bottom-6 so it is 100% visible and never cut off) -->
-          <div class="absolute bottom-6 left-0 right-0 px-6 w-full z-20 pointer-events-none">
-            <div class="bg-zinc-950/90 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pointer-events-auto shadow-2xl">
-              <div class="flex flex-wrap items-center gap-3.5">
-                <span id="phase-badge" class="px-3 py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-xs font-mono-code whitespace-nowrap">
+          <!-- Bottom Story HUD Bar (Streamlined, compact single-row, pinned cleanly to bottom-3 sm:bottom-5) -->
+          <div class="absolute bottom-3 sm:bottom-5 left-0 right-0 px-4 sm:px-6 w-full z-20 pointer-events-none">
+            <div class="bg-zinc-950/90 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 flex flex-row items-center justify-between gap-3 pointer-events-auto shadow-2xl">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="phase-badge" class="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-[10px] sm:text-xs font-mono-code whitespace-nowrap shrink-0">
                   PHASE 01 &middot; PROMPT DISPATCH
                 </span>
-                <p id="phase-subtitle" class="text-sm sm:text-base font-semibold text-white">
+                <p id="phase-subtitle" class="text-xs sm:text-sm font-medium text-white truncate">
                   Step 1: You prompt your autonomous agent in plain English (&ldquo;Refund customer &amp; clean database&rdquo;).
                 </p>
               </div>
 
-              <div class="flex items-center gap-4 shrink-0">
-                <button id="bl-audio-toggle" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 text-xs font-mono-code text-zinc-300 hover:text-white hover:border-[#84CC16]/50 transition-colors cursor-pointer">
-                  <span id="bl-audio-icon" class="material-symbols-outlined text-[15px]">volume_off</span>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <button id="bl-audio-toggle" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-800 bg-zinc-900/90 text-[11px] sm:text-xs font-mono-code text-zinc-300 hover:text-white hover:border-[#84CC16]/50 transition-colors cursor-pointer whitespace-nowrap">
+                  <span id="bl-audio-icon" class="material-symbols-outlined text-[14px]">volume_off</span>
                   <span id="bl-audio-label">Voice Guide: OFF</span>
                 </button>
 
-                <div class="w-32 sm:w-44 h-2 rounded-full bg-zinc-900 overflow-hidden shrink-0">
+                <div class="hidden sm:block w-24 md:w-36 h-1.5 rounded-full bg-zinc-900 overflow-hidden shrink-0">
                   <div id="bl-journey-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
                 </div>
               </div>

@@ -95,6 +95,30 @@ html.lenis body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Height-responsive scaling for non-fullscreen viewports */
+@media (max-height: 840px) {
+  .bl-display--xl {
+    font-size: clamp(1.65rem, 3.4vw + 0.45rem, 2.75rem);
+    line-height: 1.1;
+  }
+  .bl-body {
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-height: 700px) {
+  .bl-display--xl {
+    font-size: clamp(1.35rem, 2.6vw + 0.35rem, 2.15rem);
+    line-height: 1.12;
+  }
+  .bl-body {
+    font-size: 0.84rem;
+    line-height: 1.42;
+    max-width: 52ch;
+  }
+}
+
 /* Primary CTA strictly uses --bl-accent (#84CC16) */
 .bl-cta-primary {
   background-color: var(--bl-accent);
