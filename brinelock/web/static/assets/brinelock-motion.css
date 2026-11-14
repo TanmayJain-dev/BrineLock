@@ -226,7 +226,7 @@ html.lenis body {
   .bl-mobile-nav-panel { display: grid; gap: 0.25rem; }
   .bl-mobile-nav-panel a { display: block; border-radius: 0.55rem; padding: 0.75rem 0.8rem; color: #e4e4e7; font-size: 0.9rem; }
   .bl-mobile-nav-panel a:hover, .bl-mobile-nav-panel a:focus-visible { background: #27272a; color: #fff; }
-  #journey-pin-track, .bl-journey-pin-track { height: 500svh; }
+  #journey-pin-track, .bl-journey-pin-track { height: 500svh !important; }
   .bl-display--xl { font-size: clamp(2rem, 8.5vw, 3rem); line-height: 1.06; }
   .bl-display--lg { font-size: clamp(1.65rem, 7vw, 2.3rem); }
   .bl-body { font-size: 0.98rem; line-height: 1.58; }
