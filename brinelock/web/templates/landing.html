@@ -32,8 +32,9 @@
         </a>
       </div>
 
-      <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-zinc-400">
-        <a class="hover:text-white transition-colors" href="#ecosystem">Ecosystem</a>
+      <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-zinc-400" aria-label="Main navigation">
+        <a class="hover:text-white transition-colors" href="#architecture">How it works</a>
+        <a class="hover:text-white transition-colors" href="#ecosystem">Integrations</a>
         <a class="hover:text-white transition-colors" href="#quickstart">Quickstart</a>
         <a class="hover:text-white transition-colors" href="#benchmarks">Benchmarks</a>
       </nav>
@@ -83,7 +84,7 @@
                   <span>Get your API key</span>
                   <span class="material-symbols-outlined text-[16px] sm:text-[18px]">arrow_forward</span>
                 </button>
-                <a href="#quickstart" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
+                <a href="#architecture" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
                   See how it works
                 </a>
               </div>
@@ -461,24 +462,24 @@ with guard(subject="prod_billing_agent") as session:
   <script>
     const phaseNarratives = [
       {
-        badge: "PHASE 01 \u00b7 PROMPT DISPATCH",
-        subtitle: "Step 1: You prompt your autonomous agent in plain English (\"Refund customer & clean database\")."
+        badge: "PHASE 01 · YOUR AGENT",
+        subtitle: "You ask your agent to do a task. It prepares a tool action, just as it normally would."
       },
       {
-        badge: "PHASE 02 \u00b7 IN-FLIGHT CONDUIT",
-        subtitle: "Step 2: Your prompt surges through the 3D conduit for real-time packet interception and SecretShield scan."
+        badge: "PHASE 02 · POLICY CHECK",
+        subtitle: "The proposed action reaches BrineLock first, where its tool, inputs, and permissions are checked."
       },
       {
-        badge: "PHASE 03 \u00b7 ROGUE EXECUTION ATTEMPT",
-        subtitle: "Step 3: The AI agent visor flashes amber (!) and attempts a destructive query: DROP TABLE customers;"
+        badge: "PHASE 03 · RISK DETECTED",
+        subtitle: "A destructive database command is flagged before it can run. The action is held instead of silently proceeding."
       },
       {
-        badge: "PHASE 04 \u00b7 HITL INTERCEPT & WHATSAPP",
-        subtitle: "Step 4: The BrineLock keyhole shield slams down and dispatches a 1-tap WhatsApp alert to your phone."
+        badge: "PHASE 04 · HUMAN APPROVAL",
+        subtitle: "You receive an approval request and can review the action before deciding whether it should continue."
       },
       {
-        badge: "PHASE 05 \u00b7 GOVERNED RESOLUTION",
-        subtitle: "Step 5: Tapping [ \u2705 Approve ] signs an Ed25519 token, releasing a verified green data wave into the database."
+        badge: "PHASE 05 · RECORDED DECISION",
+        subtitle: "Once approved, the permitted action can proceed. BrineLock records the decision in the audit trail."
       }
     ];
 
