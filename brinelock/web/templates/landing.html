@@ -54,8 +54,8 @@
 
   <main class="relative z-10">
 
-    <!-- ================= 800vh PINNED 3D CONDUIT & CHARACTER NARRATIVE ENGINE ================= -->
-    <section id="journey-pin-track" class="bl-journey-pin-track" style="height: 800vh;">
+    <!-- ================= PINNED 3D CONDUIT & CHARACTER NARRATIVE ENGINE ================= -->
+    <section id="journey-pin-track" class="bl-journey-pin-track" style="height: 550vh;">
       <div class="bl-journey-sticky-stage">
 
         <!-- Overlay Layer: Vertically Centered Hero + Clean Narrative Headlines + Bottom HUD -->
@@ -66,25 +66,25 @@
             <div id="hero-intro-overlay" class="max-w-3xl mx-auto space-y-3 sm:space-y-4 pointer-events-auto transition-opacity duration-300">
               <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
-                <span>The Execution-Boundary Gateway for AI Agents</span>
+                <span>A control layer for autonomous AI agents</span>
               </div>
 
               <h1 class="bl-display bl-display--xl text-white">
-                Give Autonomous Agents Hands.<br/>
-                <span class="text-[#84CC16]">Keep Absolute Control at the Boundary.</span>
+                Let AI agents do the work.<br/>
+                <span class="text-[#84CC16]">Stay in control of what they can change.</span>
               </h1>
 
               <p class="bl-body text-zinc-300 mx-auto text-sm sm:text-base max-w-2xl">
-                System prompts are advisory. BrineLock enforces non-bypassable cryptographic boundaries around filesystem, database, and API tool calls with 1-tap WhatsApp approvals.
+                BrineLock sits between your agent and its tools. It checks file, database, and API actions against your policies, pauses sensitive operations for approval, and keeps an auditable record of what happened.
               </p>
 
               <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
                 <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm shadow-lg cursor-pointer">
-                  <span>Sign in with Google for API Key</span>
+                  <span>Get your API key</span>
                   <span class="material-symbols-outlined text-[16px] sm:text-[18px]">arrow_forward</span>
                 </button>
                 <a href="#quickstart" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
-                  pip install brinelock
+                  See how it works
                 </a>
               </div>
             </div>
@@ -94,17 +94,17 @@
           <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center px-4 sm:px-6 pointer-events-none">
             <div id="conduit-cue-01" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 01</div>
-              <h2 class="bl-display bl-display--lg text-white">01. Real-Time Packet Interception</h2>
+              <h2 class="bl-display bl-display--lg text-white">Every tool call passes through one checkpoint</h2>
               <p class="text-sm text-zinc-300 mt-2">
-                Every tool invocation leaves the model runtime and enters BrineLock's octagonal execution conduit before any external socket or disk write can occur.
+                Your agent proposes an action. BrineLock checks it against your rules before it reaches a file, database, or connected service.
               </p>
             </div>
 
             <div id="conduit-cue-02" class="bl-narrative-cue text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
               <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 02</div>
-              <h2 class="bl-display bl-display--lg text-white">02. In-Conduit Taint Flow &amp; Secret Shield</h2>
+              <h2 class="bl-display bl-display--lg text-white">Sensitive actions pause for a decision</h2>
               <p class="text-sm text-zinc-300 mt-2">
-                As the electrical pulse races along the fiber-optic spline, SecretShield strips leaked credentials and tracks untrusted prompt-injection taint in 0.4ms.
+                Low-risk actions can continue within their permissions. Sensitive actions can be held for human approval, while policy checks and decisions are recorded.
               </p>
             </div>
           </div>
@@ -122,9 +122,9 @@
               </div>
 
               <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                <button id="bl-audio-toggle" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-800 bg-zinc-900/90 text-[11px] sm:text-xs font-mono-code text-zinc-300 hover:text-white hover:border-[#84CC16]/50 transition-colors cursor-pointer whitespace-nowrap">
+                <button id="bl-audio-toggle" type="button" aria-label="Turn voice guide on" title="Turn voice guide on" class="flex items-center justify-center w-9 h-9 rounded-full border border-zinc-800 bg-zinc-900/90 text-zinc-300 hover:text-white hover:border-[#84CC16]/50 transition-colors cursor-pointer">
                   <span id="bl-audio-icon" class="material-symbols-outlined text-[14px]">volume_off</span>
-                  <span id="bl-audio-label">Voice Guide: OFF</span>
+                  <span id="bl-audio-label" class="sr-only">Voice guide off</span>
                 </button>
 
                 <div class="hidden sm:block w-24 md:w-36 h-1.5 rounded-full bg-zinc-900 overflow-hidden shrink-0">
@@ -145,15 +145,15 @@
           <span>DEFENSE-IN-DEPTH ARCHITECTURE</span>
         </div>
         <h2 class="bl-display bl-display--lg">
-          The 4-Layer Containment Architecture
+          Protection at four practical layers
         </h2>
         <p class="bl-body">
-          System prompts are advisory. BrineLock enforces deterministic, cryptographic boundaries around every tool call your agent makes.
+          A clear checkpoint between an AI agent and the systems it can change. Each layer addresses a different failure mode—from unsafe edits to excessive permissions and missing audit trails.
         </p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Layer 1: CoW Filesystem Sandbox -->
+        <!-- Layer 1: Safer file changes -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-[#84CC16]/15 text-[#84CC16] font-mono-code text-xs font-semibold">LAYER 01</span>
@@ -161,11 +161,11 @@
           </div>
           <h3 class="bl-display text-xl text-white">CoW Filesystem Sandbox</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Every file mutation executes inside an isolated Copy-on-Write upper overlay with strict path-traversal containment. Preview unified diffs before commit or revert unwanted edits in 0ms via 1-click Saga undo.
+            File edits run in an isolated Copy-on-Write workspace. Review the proposed diff before it is committed, and roll back supported changes when an agent makes a mistake.
           </p>
         </article>
 
-        <!-- Layer 2: Shadow Database Dry-Runs -->
+        <!-- Layer 2: Database changes, tested first -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 font-mono-code text-xs font-semibold">LAYER 02</span>
@@ -173,11 +173,11 @@
           </div>
           <h3 class="bl-display text-xl text-white">Shadow Database Dry-Runs</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Relational queries run inside transactional SQLite savepoints first. Destructive DDL statements (`DROP TABLE customers;`, `TRUNCATE`) are intercepted automatically before a single production row is touched.
+            Database operations can be tested inside transactional savepoints before they touch production data. Destructive statements can be intercepted before they change real records.
           </p>
         </article>
 
-        <!-- Layer 3: Ephemeral Capability Tokens -->
+        <!-- Layer 3: Permissions that stay scoped -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 font-mono-code text-xs font-semibold">LAYER 03</span>
@@ -185,11 +185,11 @@
           </div>
           <h3 class="bl-display text-xl text-white">Ephemeral Capability Tokens</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Replaces static ambient credentials with Ed25519-signed capability tokens carrying monotonic attenuation caveats. Sub-agents can only narrow permissions and can never escalate privileges.
+            Short-lived, signed capability tokens define what each tool is allowed to do. Delegated agents can receive narrower permissions—not broader access than the agent that created them.
           </p>
         </article>
 
-        <!-- Layer 4: WORM Merkle Audit Ledger -->
+        <!-- Layer 4: A record you can verify -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 font-mono-code text-xs font-semibold">LAYER 04</span>
@@ -197,7 +197,7 @@
           </div>
           <h3 class="bl-display text-xl text-white">WORM Merkle Audit Ledger</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Every tool call, RFC 8785 canonical JSON digest, and WhatsApp/Telegram approval signature is sealed into a Write-Once-Read-Many Sparse Merkle Tree with verifiable cryptographic inclusion proofs.
+            Tool calls and approval decisions are written to an append-only audit ledger. Cryptographic hashes help you verify the history instead of relying on an agent's own explanation.
           </p>
         </article>
       </div>
@@ -210,10 +210,10 @@
           <span>UNIVERSAL AGENT ADAPTERS</span>
         </div>
         <h2 class="bl-display bl-display--lg">
-          Supported Ecosystem &amp; Integrations
+          Works with the tools you already use
         </h2>
         <p class="bl-body mx-auto">
-          Drop BrineLock into any MCP client or autonomous Python agent framework with zero changes to your model prompts.
+          Connect BrineLock to supported MCP clients and agent frameworks. Keep your existing prompts and add a policy checkpoint around tool execution.
         </p>
       </div>
 
@@ -259,10 +259,10 @@
             <span>DEVELOPER QUICKSTART</span>
           </div>
           <h2 class="bl-display bl-display--lg">
-            Wrap any agent in 60 seconds.
+            Add a safety checkpoint to your agent.
           </h2>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Install the Python SDK or bootstrap an MCP gateway config with `npx brinelock init`. Unseen tools are classified automatically on their first call.
+            Start with the Python SDK or initialize an MCP gateway, then connect the tools your agent already uses. Review the example below and adapt it to your runtime.
           </p>
           <div class="pt-2 flex flex-wrap items-center gap-3">
             <button onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
@@ -315,16 +315,16 @@ with guard(subject="prod_billing_agent") as session:
         <!-- Left Column: Scorecard Summary & Trust Links -->
         <div class="lg:col-span-5 space-y-5">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs font-mono-code text-emerald-300">
-            <span>VERIFIED ADVERSARIAL BENCHMARKS</span>
+            <span>PUBLISHED BENCHMARK SNAPSHOT</span>
           </div>
 
           <h2 class="bl-display bl-display--lg">
-            10/10 Exploit Containment.<br/>
-            <span class="text-[#84CC16]">0.4ms Check Latency.</span>
+            10 of 10 test scenarios blocked.<br/>
+            <span class="text-[#84CC16]">Under 0.4ms policy-check latency.</span>
           </h2>
 
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Tested continuously against the `brinelock_bench` adversarial suite covering direct prompt overrides, path traversal escapes, honey-token exfiltration, and destructive DDL injection.
+            Results reported by BrineLock's local adversarial test suite, covering prompt overrides, path traversal, credential exposure, and destructive SQL. These are project test results—not an independent security certification. Review the scenarios and rerun the suite in your own environment.
           </p>
 
           <div class="grid grid-cols-3 gap-3 pt-1">
