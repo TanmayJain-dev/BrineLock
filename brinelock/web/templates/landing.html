@@ -39,6 +39,19 @@
         <a class="hover:text-white transition-colors" href="#benchmarks">Benchmarks</a>
       </nav>
 
+      <details class="bl-mobile-nav md:hidden relative">
+        <summary class="flex h-10 w-10 list-none items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900/90 text-zinc-200 cursor-pointer" aria-label="Open site navigation">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </summary>
+        <nav class="bl-mobile-nav-panel absolute right-0 top-12 z-50 w-56 rounded-xl border border-zinc-700 bg-[#111216] p-2 shadow-2xl" aria-label="Mobile navigation">
+          <a href="#architecture">How it works</a>
+          <a href="#ecosystem">Integrations</a>
+          <a href="#quickstart">Quickstart</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a href="/dashboard">Open console</a>
+        </nav>
+      </details>
+
       <div id="nav-auth-actions" class="flex items-center gap-3">
         <button onclick="openGoogleAuthModal()" class="hidden sm:inline-block text-sm font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
           Sign In
