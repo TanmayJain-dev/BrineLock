@@ -53,7 +53,7 @@ class TestDashboardFrontendDesign(unittest.TestCase):
         self.assertIn("#121215", self.html, "Elevated glass card background missing")
         self.assertIn("Plus Jakarta Sans", self.html, "Headline font family missing")
         self.assertIn("JetBrains Mono", self.html, "Monospace font family missing")
-        self.assertIn("Guard Active", self.html, "Live Sentinel Guard Active badge missing")
+        self.assertIn("BrineLock Console", self.html, "BrineLock Console header missing")
 
     def test_accessibility_roles_and_landmarks(self):
         """WCAG 2.2 AA accessibility requirements: landmarks, aria roles, and focus."""
