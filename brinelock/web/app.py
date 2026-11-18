@@ -224,6 +224,42 @@ def create_app(session: Optional[VibeSession] = None):
     def google_site_verification_file():
         return "google-site-verification: googled0e25ff445c25d9a.html"
 
+    @app.get("/robots.txt")
+    def serve_robots_txt():
+        content = "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://brinelock.vercel.app/sitemap.xml\n"
+        return Response(content=content, media_type="text/plain")
+
+    @app.get("/sitemap.xml")
+    def serve_sitemap_xml():
+        content = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://brinelock.vercel.app/</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://brinelock.vercel.app/dashboard</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://brinelock.vercel.app/privacy</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://brinelock.vercel.app/terms</loc>
+    <lastmod>2026-11-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>"""
+        return Response(content=content, media_type="application/xml")
+
     @app.get("/dashboard", response_class=HTMLResponse)
     @app.get("/index", response_class=HTMLResponse)
     def dashboard_page():
