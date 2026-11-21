@@ -235,25 +235,25 @@ def create_app(session: Optional[VibeSession] = None):
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://brinelock.vercel.app/</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://brinelock.vercel.app/dashboard</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://brinelock.vercel.app/privacy</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://brinelock.vercel.app/terms</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-11-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -293,7 +293,9 @@ def create_app(session: Optional[VibeSession] = None):
         if os.path.exists(file_path):
             with open(file_path, "rb") as f:
                 content_type = "image/png"
-                if safe_name.endswith(".svg"):
+                if safe_name.endswith(".ico"):
+                    content_type = "image/x-icon"
+                elif safe_name.endswith(".svg"):
                     content_type = "image/svg+xml"
                 elif safe_name.endswith(".js"):
                     content_type = "application/javascript"
@@ -301,7 +303,11 @@ def create_app(session: Optional[VibeSession] = None):
                     content_type = "text/css"
                 elif safe_name.endswith(".webp"):
                     content_type = "image/webp"
-                return Response(content=f.read(), media_type=content_type)
+                return Response(
+                    content=f.read(),
+                    media_type=content_type,
+                    headers={"Cache-Control": "public, max-age=86400"}
+                )
         raise HTTPException(status_code=404, detail="Asset not found")
 
     @app.get("/logo.png")
@@ -316,16 +322,39 @@ def create_app(session: Optional[VibeSession] = None):
                     content_type = "image/x-icon"
                 elif safe_name.endswith(".svg"):
                     content_type = "image/svg+xml"
-                return Response(content=f.read(), media_type=content_type)
+                return Response(
+                    content=f.read(),
+                    media_type=content_type,
+                    headers={"Cache-Control": "public, max-age=86400"}
+                )
         raise HTTPException(status_code=404, detail="Image not found")
 
     @app.get("/favicon.ico")
     def serve_favicon():
-        fav_path = os.path.join(img_dir, "favicon.png")
+        fav_path = os.path.join(assets_dir, "favicon.ico")
+        if not os.path.exists(fav_path):
+            fav_path = os.path.join(img_dir, "favicon.ico")
         if os.path.exists(fav_path):
             with open(fav_path, "rb") as f:
-                return Response(content=f.read(), media_type="image/png")
+                return Response(
+                    content=f.read(),
+                    media_type="image/x-icon",
+                    headers={"Cache-Control": "public, max-age=86400"}
+                )
         raise HTTPException(status_code=404, detail="Favicon not found")
+
+    @app.get("/apple-touch-icon.png")
+    @app.get("/apple-touch-icon-precomposed.png")
+    def serve_apple_touch_icon():
+        icon_path = os.path.join(assets_dir, "apple-touch-icon.png")
+        if os.path.exists(icon_path):
+            with open(icon_path, "rb") as f:
+                return Response(
+                    content=f.read(),
+                    media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"}
+                )
+        raise HTTPException(status_code=404, detail="Icon not found")
 
     # =========================================================================
     # 2. User Authentication & Account Management
