@@ -226,7 +226,7 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/robots.txt")
     def serve_robots_txt():
-        content = "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://brinelock.vercel.app/sitemap.xml\n"
+        content = "User-agent: *\nAllow: /\nAllow: /api/auth/me\nAllow: /api/stats/public\nDisallow: /api/keys\nDisallow: /api/policies\nDisallow: /api/notifications\nDisallow: /api/auth/login\nDisallow: /api/auth/google\n\nSitemap: https://brinelock.vercel.app/sitemap.xml\n"
         return Response(content=content, media_type="text/plain")
 
     @app.get("/sitemap.xml")
@@ -285,6 +285,22 @@ def create_app(session: Optional[VibeSession] = None):
         return "<h1>BrineLock Terms of Service</h1>"
 
     assets_dir = os.path.join(os.path.dirname(__file__), "static", "assets")
+
+    @app.get("/static/assets/vendor/{filename}")
+    def serve_vendor_asset(filename: str):
+        safe_name = os.path.basename(filename)
+        file_path = os.path.join(assets_dir, "vendor", safe_name)
+        if os.path.exists(file_path):
+            with open(file_path, "rb") as f:
+                content_type = "application/javascript"
+                if safe_name.endswith(".css"):
+                    content_type = "text/css"
+                return Response(
+                    content=f.read(),
+                    media_type=content_type,
+                    headers={"Cache-Control": "public, max-age=86400"}
+                )
+        raise HTTPException(status_code=404, detail="Vendor asset not found")
 
     @app.get("/static/assets/{filename}")
     def serve_static_asset(filename: str):

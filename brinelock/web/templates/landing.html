@@ -62,7 +62,7 @@
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/static/assets/vendor/tailwindcss.js"></script>
   <link rel="stylesheet" href="/static/assets/brinelock-motion.css"/>
   <style>
     .font-mono-code { font-family: var(--bl-font-mono); }
@@ -520,12 +520,11 @@ with guard(subject="prod_billing_agent") as session:
     </div>
   </div>
 
-  <!-- ================= 3D, GLTFLOADER & SMOOTH SCROLL LIBRARIES ================= -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <!-- ================= LOCAL 3D & SMOOTH SCROLL LIBRARIES (Zero external CDN latency/timeout) ================= -->
+  <script src="/static/assets/vendor/three.min.js"></script>
+  <script src="/static/assets/vendor/gsap.min.js"></script>
+  <script src="/static/assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="/static/assets/vendor/lenis.min.js"></script>
   <script src="/static/assets/brinelock-motion.js"></script>
 
   <script>

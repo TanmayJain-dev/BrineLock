@@ -1,5 +1,11 @@
 User-agent: *
 Allow: /
-Disallow: /api/
+Allow: /api/auth/me
+Allow: /api/stats/public
+Disallow: /api/keys
+Disallow: /api/policies
+Disallow: /api/notifications
+Disallow: /api/auth/login
+Disallow: /api/auth/google
 
 Sitemap: https://brinelock.vercel.app/sitemap.xml
