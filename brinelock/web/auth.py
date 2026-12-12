@@ -13,6 +13,7 @@ import time
 import uuid
 import hmac
 import hashlib
+import sys
 import sqlite3
 from typing import Optional
 from dataclasses import dataclass, asdict
@@ -23,6 +24,11 @@ try:
     PSYCOPG2_AVAILABLE = True
 except ImportError:
     PSYCOPG2_AVAILABLE = False
+
+
+class DatabaseUnavailableError(RuntimeError):
+    """Raised when the configured PostgreSQL authentication database cannot be reached."""
+    pass
 
 
 @dataclass
@@ -54,9 +60,12 @@ class UserStore:
     SEED_EMAIL = "tanmay@brinelock.dev"
 
     def __init__(self, db_path: Optional[str] = None):
-        db_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+        db_url = None if db_path else (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL"))
         if db_url and db_url.startswith("postgres://"):
             db_url = db_url.replace("postgres://", "postgresql://", 1)
+
+        self._db_initialized = False
+        self._last_db_error: Optional[str] = None
 
         if db_url and PSYCOPG2_AVAILABLE:
             self.is_postgres = True
@@ -76,102 +85,123 @@ class UserStore:
             self.db_url = None
             self.is_postgres = False
 
-        self._init_db()
+        try:
+            self._init_db()
+        except DatabaseUnavailableError as exc:
+            # Allow serverless cold starts to boot static/marketing pages even if Postgres is down
+            self._last_db_error = str(exc)
+            print(f"[brinelock.auth] Warning: {exc}", file=sys.stderr)
+
+    def _connect_raw(self):
+        if self.is_postgres:
+            try:
+                return psycopg2.connect(self.db_url, connect_timeout=5)
+            except psycopg2.Error as exc:
+                raise DatabaseUnavailableError(
+                    f"PostgreSQL connection failed ({type(exc).__name__})."
+                ) from exc
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        return conn
 
     def _get_conn(self):
-        if self.is_postgres:
-            return psycopg2.connect(self.db_url)
-        else:
-            conn = sqlite3.connect(self.db_path)
-            conn.row_factory = sqlite3.Row
-            return conn
+        if self.is_postgres and not self._db_initialized:
+            self._init_db()
+        return self._connect_raw()
 
     def _init_db(self):
-        conn = self._get_conn()
-        cur = conn.cursor()
-        if self.is_postgres:
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id SERIAL PRIMARY KEY,
-                    email TEXT UNIQUE NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    salt TEXT NOT NULL,
-                    plan TEXT DEFAULT 'free',
-                    created_at DOUBLE PRECISION NOT NULL
-                );
-            """)
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS api_keys (
-                    key TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    label TEXT DEFAULT 'default',
-                    created_at DOUBLE PRECISION NOT NULL,
-                    last_used_at DOUBLE PRECISION,
-                    is_active INTEGER DEFAULT 1
-                );
-            """)
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS sessions (
-                    token TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    expires_at DOUBLE PRECISION NOT NULL
-                );
-            """)
-            for col_sql in (
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number TEXT DEFAULT ''",
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified INTEGER DEFAULT 0",
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT DEFAULT ''",
-                "ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_channel TEXT DEFAULT 'whatsapp'",
-            ):
-                cur.execute(col_sql)
-            conn.commit()
-            pass
-        else:
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS users (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    email TEXT UNIQUE NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    salt TEXT NOT NULL,
-                    plan TEXT DEFAULT 'free',
-                    created_at REAL NOT NULL
-                )
-            """)
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS api_keys (
-                    key TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL,
-                    label TEXT DEFAULT 'default',
-                    created_at REAL NOT NULL,
-                    last_used_at REAL,
-                    is_active INTEGER DEFAULT 1,
-                    FOREIGN KEY (user_id) REFERENCES users(id)
-                )
-            """)
-            cur.execute("""
-                CREATE TABLE IF NOT EXISTS sessions (
-                    token TEXT PRIMARY KEY,
-                    user_id INTEGER NOT NULL,
-                    expires_at REAL NOT NULL,
-                    FOREIGN KEY (user_id) REFERENCES users(id)
-                )
-            """)
-            existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(users)").fetchall()}
-            for col_name, col_def in (
-                ("display_name", "TEXT DEFAULT ''"),
-                ("organization_name", "TEXT DEFAULT ''"),
-                ("phone_number", "TEXT DEFAULT ''"),
-                ("phone_verified", "INTEGER DEFAULT 0"),
-                ("telegram_chat_id", "TEXT DEFAULT ''"),
-                ("preferred_channel", "TEXT DEFAULT 'whatsapp'"),
-            ):
-                if col_name not in existing_cols:
-                    cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
-            conn.commit()
-            pass
-        conn.close()
+        conn = self._connect_raw()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                try:
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS users (
+                            id SERIAL PRIMARY KEY,
+                            email TEXT UNIQUE NOT NULL,
+                            password_hash TEXT NOT NULL,
+                            salt TEXT NOT NULL,
+                            plan TEXT DEFAULT 'free',
+                            created_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS api_keys (
+                            key TEXT PRIMARY KEY,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            label TEXT DEFAULT 'default',
+                            created_at DOUBLE PRECISION NOT NULL,
+                            last_used_at DOUBLE PRECISION,
+                            is_active INTEGER DEFAULT 1
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS sessions (
+                            token TEXT PRIMARY KEY,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            expires_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
+                    for col_sql in (
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number TEXT DEFAULT ''",
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified INTEGER DEFAULT 0",
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT DEFAULT ''",
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_channel TEXT DEFAULT 'whatsapp'",
+                    ):
+                        cur.execute(col_sql)
+                    conn.commit()
+                except psycopg2.Error as exc:
+                    raise DatabaseUnavailableError(
+                        f"PostgreSQL schema initialization failed ({type(exc).__name__})."
+                    ) from exc
+            else:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS users (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        email TEXT UNIQUE NOT NULL,
+                        password_hash TEXT NOT NULL,
+                        salt TEXT NOT NULL,
+                        plan TEXT DEFAULT 'free',
+                        created_at REAL NOT NULL
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS api_keys (
+                        key TEXT PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        label TEXT DEFAULT 'default',
+                        created_at REAL NOT NULL,
+                        last_used_at REAL,
+                        is_active INTEGER DEFAULT 1,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS sessions (
+                        token TEXT PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        expires_at REAL NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(users)").fetchall()}
+                for col_name, col_def in (
+                    ("display_name", "TEXT DEFAULT ''"),
+                    ("organization_name", "TEXT DEFAULT ''"),
+                    ("phone_number", "TEXT DEFAULT ''"),
+                    ("phone_verified", "INTEGER DEFAULT 0"),
+                    ("telegram_chat_id", "TEXT DEFAULT ''"),
+                    ("preferred_channel", "TEXT DEFAULT 'whatsapp'"),
+                ):
+                    if col_name not in existing_cols:
+                        cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
+                conn.commit()
+            self._db_initialized = True
+            self._last_db_error = None
+        finally:
+            conn.close()
 
     def _hash_password(self, password: str, salt: bytes) -> str:
         return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000).hex()

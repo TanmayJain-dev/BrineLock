@@ -51,7 +51,9 @@ from brinelock.core.exceptions import (
     SentinelError,
 )
 from brinelock.core.secret_shield import SecretShieldViolationError
-from brinelock.web.auth import AuthStore, UserAccount
+from brinelock.web.auth import AuthStore, DatabaseUnavailableError, PSYCOPG2_AVAILABLE, UserAccount
+if PSYCOPG2_AVAILABLE:
+    import psycopg2
 from brinelock.notifications import OTPManager, MobileNotifier, NotificationProviderNotConfiguredError
 from brinelock.core.ai_classifier import AIToolClassifier
 from brinelock.core.taxonomy import ActionClass
@@ -150,6 +152,21 @@ def create_app(session: Optional[VibeSession] = None):
     default_approval_mgr = ApprovalConsoleManager(authority=default_session.authority)
     user_sessions: dict[int, VibeSession] = {}
     user_approval_mgrs: dict[int, ApprovalConsoleManager] = {}
+
+    @app.exception_handler(DatabaseUnavailableError)
+    async def db_unavailable_handler(request: Request, exc: DatabaseUnavailableError):
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Authentication database is temporarily unavailable. Check DATABASE_URL."},
+        )
+
+    if PSYCOPG2_AVAILABLE:
+        @app.exception_handler(psycopg2.Error)
+        async def psycopg2_error_handler(request: Request, exc: Exception):
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Authentication database is temporarily unavailable. Check DATABASE_URL."},
+            )
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next):
@@ -520,17 +537,27 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/api/auth/me")
     def get_current_user(request: Request):
-        user = resolve_user_from_req(request)
-        if user:
-            keys = auth_store.list_api_keys(user.id)
-            u_dict = user.to_dict()
-            u_dict["is_admin"] = _is_admin_request(request, user)
+        try:
+            user = resolve_user_from_req(request)
+            if user:
+                keys = auth_store.list_api_keys(user.id)
+                u_dict = user.to_dict()
+                u_dict["is_admin"] = _is_admin_request(request, user)
+                return {
+                    "authenticated": True,
+                    "is_admin": u_dict["is_admin"],
+                    "user": u_dict,
+                    "api_keys": keys,
+                    "primary_api_key": keys[0]["key"] if keys else auth_store.create_api_key(user.id),
+                }
+        except DatabaseUnavailableError:
             return {
-                "authenticated": True,
-                "is_admin": u_dict["is_admin"],
-                "user": u_dict,
-                "api_keys": keys,
-                "primary_api_key": keys[0]["key"] if keys else auth_store.create_api_key(user.id),
+                "authenticated": False,
+                "is_admin": False,
+                "user": None,
+                "api_keys": [],
+                "primary_api_key": None,
+                "db_unavailable": True,
             }
         return {
             "authenticated": False,
@@ -542,9 +569,15 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/api/stats/public")
     def get_public_stats():
-        return {
-            "total_users": auth_store.count_users(),
-        }
+        try:
+            return {
+                "total_users": auth_store.count_users(),
+            }
+        except DatabaseUnavailableError:
+            return {
+                "total_users": 0,
+                "db_unavailable": True,
+            }
 
     @app.get("/api/admin/users")
     def admin_list_users(request: Request):
@@ -950,7 +983,13 @@ def create_app(session: Optional[VibeSession] = None):
     # =========================================================================
     @app.get("/api/status")
     def get_status(request: Request):
-        user = resolve_user_from_req(request)
+        db_unavailable = False
+        try:
+            user = resolve_user_from_req(request)
+        except DatabaseUnavailableError:
+            user = None
+            db_unavailable = True
+
         if user:
             sess, app_mgr = get_or_create_user_session(user.id)
         else:
@@ -975,6 +1014,7 @@ def create_app(session: Optional[VibeSession] = None):
             "entries": formatted_entries,
             "user": user.to_dict() if user else None,
             "policy": sess.policy_studio.active_profile.to_dict(),
+            "db_unavailable": db_unavailable,
         }
 
     @app.post("/api/approve/{request_id}")
@@ -1175,8 +1215,10 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/v1/health")
     def health_check():
+        db_ok = (not auth_store.is_postgres) or auth_store._db_initialized
         return {
-            "status": "healthy",
+            "status": "healthy" if db_ok else "degraded",
+            "database": "connected" if db_ok else "unreachable",
             "version": "1.6.0",
             "service": "brinelock-cloud-gateway",
             "timestamp": time.time(),

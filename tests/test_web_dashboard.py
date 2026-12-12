@@ -206,6 +206,42 @@ class TestWebPlatform(unittest.TestCase):
         res_fake = self.client.get("/google1234567890abcdef.html")
         self.assertEqual(res_fake.status_code, 404)
 
+    def test_unreachable_postgres_graceful_degradation(self):
+        from unittest.mock import patch
+        import psycopg2
+        from fastapi.testclient import TestClient
+        from brinelock.web.app import create_app
+
+        old_db_url = os.environ.get("DATABASE_URL")
+        os.environ["DATABASE_URL"] = "postgresql://user:pass@127.0.0.1:1/unreachable_db"
+        try:
+            with patch("brinelock.web.auth.psycopg2.connect", side_effect=psycopg2.OperationalError("SSL connection closed")):
+                degraded_app = create_app(session=self.session)
+                degraded_client = TestClient(degraded_app)
+
+                self.assertEqual(degraded_client.get("/").status_code, 200)
+                self.assertEqual(degraded_client.get("/favicon.ico").status_code, 200)
+
+                health = degraded_client.get("/v1/health")
+                self.assertEqual(health.status_code, 200)
+                self.assertEqual(health.json()["database"], "unreachable")
+
+                stats = degraded_client.get("/api/stats/public")
+                self.assertEqual(stats.status_code, 200)
+                self.assertTrue(stats.json().get("db_unavailable"))
+
+                me = degraded_client.get("/api/auth/me")
+                self.assertEqual(me.status_code, 200)
+                self.assertFalse(me.json()["authenticated"])
+
+                login_res = degraded_client.post("/api/auth/login", json={"email": "a@b.com", "password": "password123"})
+                self.assertEqual(login_res.status_code, 503)
+        finally:
+            if old_db_url is None:
+                os.environ.pop("DATABASE_URL", None)
+            else:
+                os.environ["DATABASE_URL"] = old_db_url
+
 
 if __name__ == "__main__":
     unittest.main()
