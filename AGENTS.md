@@ -7,6 +7,7 @@
 * **Hardware Constraints:** 2 CPU cores, ~4 GB RAM, HDD. Run ONE heavy process at a time. Always wrap potentially hanging commands in `timeout`.
 * **Token Reduction:** Follow Decision Ladder. Use `ast-grep`, `rg`, `jq`, `tokei`. Strip output with `rtk`.
 * **Zero Secret Leakage:** Never print or inline API keys or tokens. Read from environment variables only.
+* **No Temporary Databases:** NEVER provision or connect time-expiring or ephemeral databases (such as Render Free 30-day Postgres or serverless `/tmp` SQLite) for production. Always use non-expiring managed Postgres (Neon `brinelock-db` via Vercel Marketplace), and keep startup resilient so unreachable DBs never crash non-DB routes.
 
 ## 2. Shared Source of Truth
 * All high-level decisions, architecture choices, competitive analyses, and project status MUST be maintained in `PROJECT_CONTEXT.md`.
