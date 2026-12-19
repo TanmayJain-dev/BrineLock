@@ -15,4 +15,4 @@ ENV HOST=0.0.0.0
 
 EXPOSE 8000
 
-CMD ["python", "-m", "brinelock", "dashboard"]
+CMD ["sh", "-c", "uvicorn brinelock.web.app:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -684,7 +684,9 @@ class UserStore:
             if not raw:
                 return None
             return json.loads(raw)
-        except Exception:
+        except DatabaseUnavailableError:
+            raise
+        except json.JSONDecodeError:
             return None
         finally:
             conn.close()

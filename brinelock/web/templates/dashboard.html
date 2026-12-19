@@ -2085,10 +2085,15 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ shadow_audit_mode: nextShadow })
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const data = await res.json();
         renderPCRETelemetry(data.telemetry);
         showToast(nextShadow ? 'Switched to Zero-Drop Shadow Audit Mode' : 'Promoted to Active Fail-Closed Enforcement', 'success');
+      } else if (res.status === 401) {
+        promptGoogleSignIn();
+        showToast(data.detail || 'Sign in required to change enforcement mode', 'error');
+      } else {
+        showToast(data.detail || 'Failed to update enforcement mode', 'error');
       }
     }
 
@@ -2099,10 +2104,15 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ enabled })
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const data = await res.json();
         renderPCRETelemetry(data.telemetry);
         showToast(`${invId} ${enabled ? 'enabled' : 'paused'}`, 'info');
+      } else if (res.status === 401) {
+        promptGoogleSignIn();
+        showToast(data.detail || 'Sign in required to edit invariants', 'error');
+      } else {
+        showToast(data.detail || `Failed to update ${invId}`, 'error');
       }
     }
 
@@ -2115,10 +2125,15 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ threshold: num })
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const data = await res.json();
         renderPCRETelemetry(data.telemetry);
         showToast(`Updated ${invId} cap to $${num.toLocaleString()}`, 'success');
+      } else if (res.status === 401) {
+        promptGoogleSignIn();
+        showToast(data.detail || 'Sign in required to update cap', 'error');
+      } else {
+        showToast(data.detail || `Failed to update ${invId} threshold`, 'error');
       }
     }
 

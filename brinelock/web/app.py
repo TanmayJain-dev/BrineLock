@@ -226,15 +226,13 @@ def create_app(session: Optional[VibeSession] = None):
         if not user:
             return default_pcre_verifier
         if user.id not in user_pcre_verifiers:
-            v = PCREVerifier(shadow_audit_mode=False)
-            try:
-                saved_cfg = auth_store.get_pcre_config(user.id)
-                if saved_cfg:
-                    v.load_config(saved_cfg)
-            except Exception:
-                pass
-            user_pcre_verifiers[user.id] = v
-        return user_pcre_verifiers[user.id]
+            user_pcre_verifiers[user.id] = PCREVerifier(shadow_audit_mode=False)
+        v = user_pcre_verifiers[user.id]
+        # Always sync persisted config from DB (fail-closed if DB unreachable) to prevent multi-instance drift
+        saved_cfg = auth_store.get_pcre_config(user.id)
+        if saved_cfg:
+            v.load_config(saved_cfg)
+        return v
 
     def resolve_user_from_req(request: Request) -> Optional[UserAccount]:
         auth_hdr = request.headers.get("Authorization")
@@ -1251,8 +1249,14 @@ def create_app(session: Optional[VibeSession] = None):
         if pcre_result.proof_header:
             response.headers["X-BrineLock-Proof"] = pcre_result.proof_header
 
-        # Fail-closed PCRE enforcement before any tool executor runs
-        if pcre_result.enforcement_action == "BLOCK" and not payload.hitl_approval_token:
+        # Fail-closed PCRE enforcement before any tool executor runs (requires cryptographic HITL proof to override)
+        has_valid_hitl = bool(
+            payload.hitl_approval_token
+            and sess.authority.verify_hitl_approval(
+                payload.hitl_approval_token, payload.tool_name, payload.arguments
+            )
+        )
+        if pcre_result.enforcement_action == "BLOCK" and not has_valid_hitl:
             reason = (pcre_result.counterexample or {}).get("reason", "PCRE formal invariant violation")
             req_item = app_mgr.queue_request(
                 tool_name=payload.tool_name,

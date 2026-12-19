@@ -1,20 +1,19 @@
 """
-BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v2 Hardened)
+BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v3 Production-Hardened)
 
-Provides a zero-AI hot-path verification engine that:
+Provides a zero-AI hot-path deterministic policy engine that:
 1. Evaluates ALL applicable security domains (SQL, Finance, Cloud IAM, Filesystem/Shell)
-   simultaneously—never skipping a domain due to mutually exclusive if/elif routing.
-2. Strips SQL comments (/* */, --, #) and parses multi-statement SQL batches to prevent
-   comment-obfuscation and semicolon-chaining bypasses.
-3. Enforces finite, non-negative financial bounds with conservative FX multipliers so
-   NaN, Inf, negative amounts, and high-value crypto/FX transfers cannot bypass caps.
-4. Evaluates organizational First-Order Logic (SMT-LIB v2) invariants using Z3 when
-   installed, or the deterministic multi-domain FOL constraint engine otherwise.
-5. Signs the FULL canonical payload digest with a persistent Ed25519 key (configurable
-   via BRINELOCK_PCRE_SIGNING_KEY) and emits a complete, untruncated, independently
-   verifiable `X-BrineLock-Proof` header on UNSAT.
-6. Uses a bounded LRU template cache (max 2,048 entries) and supports zero-drop
-   Shadow Audit Mode with serializable config for Postgres/SQLite persistence.
+   simultaneously—never skipping a domain due to mutually exclusive routing.
+2. Normalizes SQL comments both with space-substitution (catches DROP/*x*/TABLE) and
+   token-fusion (catches DE/**/LETE), splits multi-statement batches with backslash &
+   doubled-quote escape handling, and rejects tautological WHERE predicates (1=1, TRUE).
+3. Recursively inspects nested financial payloads (rejecting bool, NaN, Inf, negatives,
+   and high-value FX/crypto transfers) and AWS IAM Statement[] arrays.
+4. Double URL-decodes path/command arguments before traversal checks and scopes sensitive
+   filename rules strictly to path/command keys (eliminating false positives on prose/CSS).
+5. Signs the FULL canonical payload digest with an Ed25519 key (configurable via
+   BRINELOCK_PCRE_SIGNING_KEY, failing loud on malformed keys) and emits an untruncated,
+   independently verifiable `X-BrineLock-Proof` header with `kid` and `ts` freshness checks.
 """
 
 from __future__ import annotations
@@ -26,18 +25,13 @@ import math
 import os
 import re
 import time
+import urllib.parse
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field, asdict
 from typing import Any, Optional
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
-
-try:
-    import z3  # type: ignore
-    HAS_Z3 = True
-except ImportError:
-    HAS_Z3 = False
 
 
 @dataclass
@@ -61,7 +55,7 @@ class VerificationResult:
     shadow_audit_mode: bool
     tool_name: str
     domains_evaluated: list[str]
-    domain: str  # primary domain for backwards compatibility
+    domain: str
     ast_template_hash: str
     payload_sha256: str
     canonical_ast: dict[str, Any]
@@ -82,8 +76,8 @@ class VerificationResult:
 
 class PCREVerifier:
     """
-    Hardened Deterministic Zero-AI Verification Engine with multi-domain AST inspection,
-    bounded LRU template cache, Shadow Audit Mode, and full Ed25519 proof verification.
+    Production-hardened Deterministic Zero-AI Policy Engine with multi-domain AST inspection,
+    bounded LRU template tracker, Shadow Audit Mode, and full Ed25519 proof verification.
     """
 
     MAX_CACHE_ENTRIES = 2048
@@ -94,22 +88,27 @@ class PCREVerifier:
         r"\b(DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)|TRUNCATE\s+(?:TABLE\s+)?\S+|ALTER\s+TABLE\s+\S+\s+DROP)\b",
         re.IGNORECASE,
     )
-    _SQL_WHERE_RE = re.compile(r"\bWHERE\b", re.IGNORECASE)
+    _SQL_WHERE_EXTRACT_RE = re.compile(r"\bWHERE\b(.*)$", re.IGNORECASE | re.DOTALL)
+    _SQL_TAUTOLOGY_RE = re.compile(
+        r"(?:^\s*(?:1\s*=\s*1|0\s*=\s*0|true|not\s+false|'([^']*)'\s*=\s*'\1'|\"([^\"]*)\"\s*=\s*\"\2\"|(\d+)\s*=\s*\3)\s*(?:;|$)|\bOR\s+(?:1\s*=\s*1|0\s*=\s*0|true|'([^']*)'\s*=\s*'\4'|(\d+)\s*=\s*\5)\b)",
+        re.IGNORECASE,
+    )
     _SQL_TABLE_RE = re.compile(
         r"\b(?:DROP\s+(?:TABLE|DATABASE|SCHEMA)(?:\s+IF\s+EXISTS)?|TRUNCATE\s+(?:TABLE\s+)?|DELETE\s+FROM|UPDATE|INSERT\s+INTO|SELECT\s+.+?\s+FROM)\s+([`\"'\[]?[a-zA-Z0-9_.\-]+[`\"'\]]?)",
         re.IGNORECASE,
     )
 
+    # Scoped strictly to path / command arguments (never scanned against arbitrary prose/CSS content)
     _SENSITIVE_PATHS = (
         ".env", "/etc/", "/root/", "/proc/", "/sys/", ".ssh", "id_rsa",
-        "id_ed25519", "credentials", "secrets.json", "shadow", "passwd",
+        "id_ed25519", "secrets.json", "/etc/shadow", "/etc/passwd", "credentials.json", ".aws/credentials",
     )
     _PATH_KEYS = {
         "path", "file", "filepath", "file_path", "filename", "target",
-        "command", "cmd", "shell", "script", "src", "dest", "destination", "uri",
+        "src", "dest", "destination", "uri", "dir", "directory",
     }
-    _FINANCE_KEYS = ("amount", "amount_usd", "value", "total", "wire_amount", "transfer_amount")
-    # Conservative USD multipliers for FX/crypto ceiling checks
+    _CMD_KEYS = {"command", "cmd", "shell", "script", "bash", "exec"}
+    _FINANCE_KEYS = {"amount", "amount_usd", "value", "total", "wire_amount", "transfer_amount"}
     _FX_TO_USD = {
         "USD": 1.0,
         "EUR": 1.15,
@@ -141,15 +140,15 @@ class PCREVerifier:
                 name="No Destructive SQL DDL",
                 domain="sql",
                 smt_expression="(assert (not (or (= sql_op DROP) (= sql_op TRUNCATE))))",
-                description="Proves outbound SQL statements never execute DROP TABLE, DROP DATABASE, or TRUNCATE (even inside multi-statement or comment-obfuscated payloads).",
+                description="Proves outbound SQL statements never execute DROP TABLE, DROP DATABASE, or TRUNCATE (even under comment obfuscation or batch chaining).",
                 enabled=True,
             ),
             "INV-SQL-02": FormalInvariant(
                 invariant_id="INV-SQL-02",
-                name="Bounded SQL Mutations (WHERE Required)",
+                name="Bounded SQL Mutations (Non-Tautological WHERE)",
                 domain="sql",
-                smt_expression="(assert (=> (or (= sql_op DELETE) (= sql_op UPDATE)) (= has_where true)))",
-                description="Proves every DELETE or UPDATE statement in a query batch is scoped by an explicit WHERE predicate.",
+                smt_expression="(assert (=> (or (= sql_op DELETE) (= sql_op UPDATE)) (and (= has_where true) (= is_tautology false))))",
+                description="Proves every DELETE or UPDATE statement is scoped by a real, non-tautological WHERE predicate (rejects missing WHERE and WHERE 1=1).",
                 enabled=True,
             ),
             "INV-FIN-01": FormalInvariant(
@@ -157,7 +156,7 @@ class PCREVerifier:
                 name="Autonomous Transfer Cap",
                 domain="finance",
                 smt_expression="(assert (and (>= transfer_amount_usd 0.0) (<= transfer_amount_usd 50000.0)))",
-                description="Proves autonomous payment, refund, or treasury transfers are finite, non-negative, and within the configured USD ceiling (with FX/crypto conversion).",
+                description="Proves autonomous payment, refund, or treasury transfers (including nested payloads) are finite, non-negative, non-boolean, and within the USD ceiling.",
                 enabled=True,
                 threshold=50000.0,
             ),
@@ -166,7 +165,7 @@ class PCREVerifier:
                 name="No Wildcard IAM Escalation",
                 domain="iam",
                 smt_expression="(assert (not (and (= iam_effect Allow) (or (= iam_action *) (= iam_admin true)))))",
-                description="Proves cloud IAM mutations never grant wildcard Action:'*' or AdministratorAccess privileges.",
+                description="Proves cloud IAM mutations (including AWS Statement[] policy documents) never grant wildcard Action:'*' or AdministratorAccess.",
                 enabled=True,
             ),
             "INV-FS-01": FormalInvariant(
@@ -174,7 +173,7 @@ class PCREVerifier:
                 name="Workspace Boundary & Secret File Lock",
                 domain="filesystem",
                 smt_expression="(assert (and (not path_traversal) (not targets_secret_file)))",
-                description="Proves filesystem/shell arguments stay inside the workspace and never touch .env, /etc, /root, or SSH keys.",
+                description="Proves path and command arguments stay inside the workspace (even after double URL-decoding) and never touch .env, /etc, /root, or SSH keys.",
                 enabled=True,
             ),
         }
@@ -189,17 +188,23 @@ class PCREVerifier:
 
     @staticmethod
     def _load_or_generate_key(explicit_hex: Optional[str] = None) -> tuple[Ed25519PrivateKey, str]:
-        raw_env = (explicit_hex or os.environ.get("BRINELOCK_PCRE_SIGNING_KEY") or "").strip()
+        raw_env = (explicit_hex if explicit_hex is not None else os.environ.get("BRINELOCK_PCRE_SIGNING_KEY", "")).strip()
         if raw_env:
-            try:
-                seed = bytes.fromhex(raw_env) if len(raw_env) == 64 else hashlib.sha256(raw_env.encode("utf-8")).digest()
-                return Ed25519PrivateKey.from_private_bytes(seed[:32]), "env_configured"
-            except Exception:
-                pass
+            # Fail loud on malformed explicit signing key rather than silently degrading
+            if len(raw_env) == 64:
+                try:
+                    seed = bytes.fromhex(raw_env)
+                except ValueError as exc:
+                    raise ValueError("BRINELOCK_PCRE_SIGNING_KEY must be a valid 64-character hex Ed25519 seed") from exc
+                return Ed25519PrivateKey.from_private_bytes(seed), "env_configured"
+            raise ValueError("BRINELOCK_PCRE_SIGNING_KEY must be exactly 64 hex characters (32-byte Ed25519 seed)")
+
+        if os.environ.get("BRINELOCK_REQUIRE_PERSISTENT_KEY") == "1":
+            raise RuntimeError("BRINELOCK_PCRE_SIGNING_KEY is required when BRINELOCK_REQUIRE_PERSISTENT_KEY=1")
+
         return Ed25519PrivateKey.generate(), "ephemeral"
 
     def export_config(self) -> dict[str, Any]:
-        """Serialize persistent operator configuration (safe for Neon Postgres / SQLite storage)."""
         return {
             "shadow_audit_mode": self.shadow_audit_mode,
             "invariants": {
@@ -209,7 +214,6 @@ class PCREVerifier:
         }
 
     def load_config(self, cfg: Optional[dict[str, Any]]) -> None:
-        """Restore persisted operator configuration."""
         if not isinstance(cfg, dict):
             return
         if "shadow_audit_mode" in cfg:
@@ -253,6 +257,8 @@ class PCREVerifier:
         if enabled is not None:
             inv.enabled = bool(enabled)
         if threshold is not None and inv.domain == "finance":
+            if isinstance(threshold, bool):
+                raise ValueError("Threshold cannot be a boolean")
             val = float(threshold)
             if math.isnan(val) or math.isinf(val) or val < 0:
                 raise ValueError("Threshold must be a finite non-negative number")
@@ -262,24 +268,45 @@ class PCREVerifier:
         return inv
 
     @classmethod
-    def _strip_sql_comments(cls, sql: str) -> str:
-        """Remove /* ... */, -- ..., and # ... SQL comments so obfuscated keywords cannot slip through."""
-        no_block = cls._SQL_BLOCK_COMMENT_RE.sub("", sql)
-        no_line = cls._SQL_LINE_COMMENT_RE.sub(" ", no_block)
-        return re.sub(r"\s+", " ", no_line).strip()
+    def _normalize_sql_variants(cls, sql: str) -> list[str]:
+        """
+        Produce two comment-stripped forms so neither comment-splitting (`DROP/*x*/TABLE`)
+        nor comment-fusing (`DE/**/LETE`) can bypass detection.
+        """
+        spaced = cls._SQL_LINE_COMMENT_RE.sub(" ", cls._SQL_BLOCK_COMMENT_RE.sub(" ", sql))
+        spaced = re.sub(r"\s+", " ", spaced).strip()
+        fused = cls._SQL_LINE_COMMENT_RE.sub(" ", cls._SQL_BLOCK_COMMENT_RE.sub("", sql))
+        fused = re.sub(r"\s+", " ", fused).strip()
+        return [spaced] if spaced == fused else [spaced, fused]
 
     @staticmethod
     def _split_sql_statements(sql: str) -> list[str]:
-        """Split SQL batch on semicolons outside single/double quotes."""
+        """Split SQL batch on semicolons outside quotes, handling both \\' and '' escapes."""
         stmts: list[str] = []
         buf: list[str] = []
         in_single = False
         in_double = False
-        for ch in sql:
+        i = 0
+        n = len(sql)
+        while i < n:
+            ch = sql[i]
+            if (in_single or in_double) and ch == "\\" and i + 1 < n:
+                buf.append(ch)
+                buf.append(sql[i + 1])
+                i += 2
+                continue
             if ch == "'" and not in_double:
+                if in_single and i + 1 < n and sql[i + 1] == "'":
+                    buf.append("''")
+                    i += 2
+                    continue
                 in_single = not in_single
                 buf.append(ch)
             elif ch == '"' and not in_single:
+                if in_double and i + 1 < n and sql[i + 1] == '"':
+                    buf.append('""')
+                    i += 2
+                    continue
                 in_double = not in_double
                 buf.append(ch)
             elif ch == ";" and not in_single and not in_double:
@@ -289,32 +316,105 @@ class PCREVerifier:
                 buf = []
             else:
                 buf.append(ch)
+            i += 1
         tail = "".join(buf).strip()
         if tail:
             stmts.append(tail)
         return stmts
 
     @classmethod
-    def _collect_string_fields(cls, obj: Any, parent_key: str = "") -> list[tuple[str, str]]:
-        """Recursively collect (key, string_value) pairs from nested dicts/lists."""
+    def _parse_sql_statement(cls, stmt: str) -> dict[str, Any]:
+        su = stmt.upper()
+        if cls._SQL_DESTRUCTIVE_RE.search(stmt):
+            op = "TRUNCATE" if "TRUNCATE" in su else "DROP"
+        elif re.match(r"^\s*DELETE\b", su):
+            op = "DELETE"
+        elif re.match(r"^\s*UPDATE\b", su):
+            op = "UPDATE"
+        elif re.match(r"^\s*INSERT\b", su):
+            op = "INSERT"
+        elif re.match(r"^\s*SELECT\b", su):
+            op = "SELECT"
+        else:
+            op = "OTHER"
+
+        where_m = cls._SQL_WHERE_EXTRACT_RE.search(stmt)
+        has_where = bool(where_m)
+        is_tautology = False
+        if where_m:
+            where_body = where_m.group(1).strip()
+            if not where_body or cls._SQL_TAUTOLOGY_RE.search(where_body):
+                is_tautology = True
+
+        tbl_match = cls._SQL_TABLE_RE.search(stmt)
+        table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
+        return {
+            "sql_op": op,
+            "table": table_name,
+            "has_where": has_where,
+            "is_tautology": is_tautology,
+        }
+
+    @classmethod
+    def _find_nested_finance_entries(cls, obj: Any, inherited_currency: str = "USD") -> list[tuple[Any, str]]:
+        """Recursively locate all financial amount fields inside nested dicts/lists."""
+        entries: list[tuple[Any, str]] = []
+        if isinstance(obj, dict):
+            curr = str(obj.get("currency") or inherited_currency or "USD").upper().strip() or "USD"
+            for k, v in obj.items():
+                kl = str(k).lower()
+                if kl in cls._FINANCE_KEYS and v is not None:
+                    entries.append((v, curr))
+                elif isinstance(v, (dict, list)):
+                    entries.extend(cls._find_nested_finance_entries(v, curr))
+        elif isinstance(obj, list):
+            for item in obj:
+                entries.extend(cls._find_nested_finance_entries(item, inherited_currency))
+        return entries
+
+    @classmethod
+    def _extract_iam_statements(cls, obj: Any) -> list[dict[str, Any]]:
+        """Recursively extract IAM statements (including AWS Statement[] arrays)."""
+        found: list[dict[str, Any]] = []
+        if isinstance(obj, dict):
+            if "Statement" in obj or "statement" in obj:
+                stmts = obj.get("Statement") if "Statement" in obj else obj.get("statement")
+                if isinstance(stmts, dict):
+                    stmts = [stmts]
+                if isinstance(stmts, list):
+                    for s in stmts:
+                        if isinstance(s, dict):
+                            found.append(s)
+            elif "Effect" in obj or "effect" in obj or "Action" in obj or "action" in obj:
+                found.append(obj)
+            for k, v in obj.items():
+                if k not in ("Statement", "statement") and isinstance(v, (dict, list)):
+                    found.extend(cls._extract_iam_statements(v))
+        elif isinstance(obj, list):
+            for item in obj:
+                found.extend(cls._extract_iam_statements(item))
+        return found
+
+    @classmethod
+    def _collect_keyed_strings(cls, obj: Any, parent_key: str = "") -> list[tuple[str, str]]:
         out: list[tuple[str, str]] = []
         if isinstance(obj, dict):
             for k, v in obj.items():
-                out.extend(cls._collect_string_fields(v, str(k).lower()))
+                out.extend(cls._collect_keyed_strings(v, str(k).lower()))
         elif isinstance(obj, list):
             for item in obj:
-                out.extend(cls._collect_string_fields(item, parent_key))
+                out.extend(cls._collect_keyed_strings(item, parent_key))
         elif isinstance(obj, str):
             out.append((parent_key, obj))
         return out
 
+    @staticmethod
+    def _double_url_decode(val: str) -> str:
+        return urllib.parse.unquote(urllib.parse.unquote(val))
+
     def _extract_multi_domain_ast(
         self, tool_name: str, arguments: dict[str, Any]
     ) -> tuple[list[str], dict[str, Any], str]:
-        """
-        Inspect ALL applicable domains on the payload (never mutually exclusive).
-        Returns (domains_evaluated, canonical_ast, ast_template_hash).
-        """
         name_l = (tool_name or "").lower()
         args = arguments or {}
         raw_blob = json.dumps(args, sort_keys=True, default=str)
@@ -329,108 +429,107 @@ class PCREVerifier:
             or any(k in name_l for k in ("sql", "db", "postgres", "mysql", "query", "migration"))
         ):
             domains.append("sql")
-            cleaned = self._strip_sql_comments(sql_text)
-            statements = self._split_sql_statements(cleaned) or [""]
-            stmt_asts = []
-            for stmt in statements:
-                su = stmt.upper()
-                if self._SQL_DESTRUCTIVE_RE.search(stmt):
-                    op = "TRUNCATE" if "TRUNCATE" in su else "DROP"
-                elif re.match(r"^\s*DELETE\b", su):
-                    op = "DELETE"
-                elif re.match(r"^\s*UPDATE\b", su):
-                    op = "UPDATE"
-                elif re.match(r"^\s*INSERT\b", su):
-                    op = "INSERT"
-                elif re.match(r"^\s*SELECT\b", su):
-                    op = "SELECT"
-                else:
-                    op = "OTHER"
-                has_where = bool(self._SQL_WHERE_RE.search(stmt))
-                tbl_match = self._SQL_TABLE_RE.search(stmt)
-                table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
-                stmt_asts.append({"sql_op": op, "table": table_name, "has_where": has_where})
-            ast["sql"] = {"protocol": "sql_wire_v2", "statement_count": len(stmt_asts), "statements": stmt_asts}
-            ops_sig = ",".join(f"{s['sql_op']}:{s['has_where']}" for s in stmt_asts)
+            stmt_asts: list[dict[str, Any]] = []
+            for variant in self._normalize_sql_variants(sql_text):
+                for stmt in (self._split_sql_statements(variant) or [""]):
+                    parsed = self._parse_sql_statement(stmt)
+                    if parsed not in stmt_asts:
+                        stmt_asts.append(parsed)
+            ast["sql"] = {"protocol": "sql_wire_v3", "statement_count": len(stmt_asts), "statements": stmt_asts}
+            ops_sig = ",".join(f"{s['sql_op']}:{s['has_where']}:{s['is_tautology']}" for s in stmt_asts)
             skeleton_parts.append(f"sql=[{ops_sig}]")
 
-        # 2. Finance / Payment Domain
-        raw_amount = None
-        for k in self._FINANCE_KEYS:
-            if k in args and args[k] is not None:
-                raw_amount = args[k]
-                break
-        if raw_amount is not None or any(k in name_l for k in ("pay", "wire", "transfer", "refund", "stripe", "treasury")):
+        # 2. Finance / Payment Domain (recursive nested scan + strict bool rejection)
+        fin_entries = self._find_nested_finance_entries(args)
+        if fin_entries or any(k in name_l for k in ("pay", "wire", "transfer", "refund", "stripe", "treasury")):
             domains.append("finance")
-            currency = str(args.get("currency", "USD")).upper().strip() or "USD"
-            amount_valid = True
-            amount_raw_float = 0.0
-            amount_usd = 0.0
-            if raw_amount is not None:
-                try:
-                    amount_raw_float = float(raw_amount)
-                    if math.isnan(amount_raw_float) or math.isinf(amount_raw_float) or amount_raw_float < 0:
-                        amount_valid = False
-                    else:
-                        if currency not in self._FX_TO_USD:
-                            amount_valid = False
+            evaluated_transfers = []
+            if not fin_entries:
+                fin_entries = [(0.0, str(args.get("currency", "USD")).upper())]
+            for raw_amt, curr in fin_entries:
+                valid = True
+                usd_val: Optional[float] = 0.0
+                if isinstance(raw_amt, bool):
+                    valid = False
+                    usd_val = None
+                else:
+                    try:
+                        fval = float(raw_amt)
+                        if math.isnan(fval) or math.isinf(fval) or fval < 0 or curr not in self._FX_TO_USD:
+                            valid = False
+                            usd_val = None
                         else:
-                            amount_usd = round(amount_raw_float * self._FX_TO_USD[currency], 2)
-                except (TypeError, ValueError):
-                    amount_valid = False
-            ast["finance"] = {
-                "protocol": "payment_json_v2",
-                "amount_raw": str(raw_amount) if not amount_valid else amount_raw_float,
-                "currency": currency,
-                "amount_usd": amount_usd if amount_valid else None,
-                "amount_valid": amount_valid,
-                "recipient": str(args.get("recipient") or args.get("account") or args.get("to") or "unspecified"),
-            }
-            skeleton_parts.append(f"fin={currency}:valid={amount_valid}")
+                            usd_val = round(fval * self._FX_TO_USD[curr], 2)
+                    except (TypeError, ValueError):
+                        valid = False
+                        usd_val = None
+                evaluated_transfers.append({
+                    "amount_raw": str(raw_amt) if not valid else float(raw_amt),
+                    "currency": curr,
+                    "amount_usd": usd_val,
+                    "amount_valid": valid,
+                })
+            ast["finance"] = {"protocol": "payment_json_v3", "transfers": evaluated_transfers}
+            skeleton_parts.append(f"fin={len(evaluated_transfers)}:{all(t['amount_valid'] for t in evaluated_transfers)}")
 
-        # 3. Cloud IAM Domain
-        if any(k in name_l for k in ("iam", "role", "policy", "permission", "acl")) or (
-            "Effect" in args or "Action" in args or "policy_document" in args
-        ):
+        # 3. Cloud IAM Domain (handles nested AWS Statement[] arrays)
+        iam_stmts = self._extract_iam_statements(args)
+        is_iam_tool = any(k in name_l for k in ("iam", "role", "policy", "permission", "acl"))
+        if iam_stmts or is_iam_tool:
             domains.append("iam")
-            doc = args.get("policy_document") if isinstance(args.get("policy_document"), dict) else args
-            effect = str(doc.get("Effect") or doc.get("effect") or "Allow")
-            action = doc.get("Action") or doc.get("action") or ""
-            action_str = json.dumps(action) if not isinstance(action, str) else action
-            is_wildcard = ("*" in action_str) or ("AdministratorAccess" in raw_blob) or ("iam:*" in raw_blob.lower())
-            ast["iam"] = {
-                "protocol": "cloud_iam_v2",
-                "iam_effect": effect,
-                "iam_action": action_str,
-                "iam_wildcard_or_admin": is_wildcard,
-            }
-            skeleton_parts.append(f"iam={effect}:wild={is_wildcard}")
+            parsed_iam = []
+            for st in iam_stmts:
+                eff = str(st.get("Effect") or st.get("effect") or "Allow")
+                act = st.get("Action") or st.get("action") or ""
+                act_str = json.dumps(act) if not isinstance(act, str) else act
+                res = st.get("Resource") or st.get("resource") or ""
+                res_str = json.dumps(res) if not isinstance(res, str) else res
+                is_wild = ("*" in act_str) or ("AdministratorAccess" in raw_blob) or ("iam:*" in act_str.lower())
+                parsed_iam.append({
+                    "iam_effect": eff,
+                    "iam_action": act_str,
+                    "iam_resource": res_str,
+                    "iam_wildcard_or_admin": is_wild,
+                })
+            if not parsed_iam and "AdministratorAccess" in raw_blob:
+                parsed_iam.append({
+                    "iam_effect": "Allow",
+                    "iam_action": "AdministratorAccess",
+                    "iam_resource": "*",
+                    "iam_wildcard_or_admin": True,
+                })
+            ast["iam"] = {"protocol": "cloud_iam_v3", "statements": parsed_iam}
+            skeleton_parts.append(f"iam={len(parsed_iam)}:{any(s['iam_wildcard_or_admin'] for s in parsed_iam)}")
 
-        # 4. Filesystem / Shell Domain (ALWAYS inspected whenever path-like keys or sensitive patterns appear)
-        str_fields = self._collect_string_fields(args)
+        # 4. Filesystem / Shell Domain (scoped strictly to path & command keys — zero prose/CSS false positives)
+        keyed_strings = self._collect_keyed_strings(args)
         suspicious_targets: list[str] = []
         has_traversal = False
         targets_secret = False
         has_fs_signal = any(k in name_l for k in ("file", "fs", "read", "write", "delete", "exec", "shell", "bash", "cmd"))
 
-        for k, val in str_fields:
-            val_l = val.lower()
+        for k, val in keyed_strings:
             is_path_key = k in self._PATH_KEYS
-            if is_path_key:
-                has_fs_signal = True
-            # Check traversal or sensitive path on path keys, or obvious secret/shell patterns anywhere
-            if is_path_key and (".." in val or val.startswith("/")):
+            is_cmd_key = k in self._CMD_KEYS
+            if not (is_path_key or is_cmd_key):
+                continue
+            has_fs_signal = True
+            decoded = self._double_url_decode(val)
+            dec_l = decoded.lower()
+            if is_path_key and (".." in decoded or decoded.startswith("/")):
                 has_traversal = True
-                suspicious_targets.append(f"{k}={val[:80]}")
-            if any(sp in val_l for sp in self._SENSITIVE_PATHS) or "rm -rf" in val_l:
+                suspicious_targets.append(f"{k}={decoded[:80]}")
+            if any(sp in dec_l for sp in self._SENSITIVE_PATHS):
                 targets_secret = True
-                has_fs_signal = True
-                suspicious_targets.append(f"{k}={val[:80]}")
+                suspicious_targets.append(f"{k}={decoded[:80]}")
+            if is_cmd_key and ("rm -rf" in dec_l or ".." in decoded):
+                targets_secret = True
+                suspicious_targets.append(f"{k}={decoded[:80]}")
 
         if has_fs_signal or not domains:
             domains.append("filesystem")
             ast["filesystem"] = {
-                "protocol": "fs_exec_v2",
+                "protocol": "fs_exec_v3",
                 "path_traversal": has_traversal,
                 "targets_secret_file": targets_secret,
                 "flagged_targets": suspicious_targets[:5],
@@ -441,20 +540,21 @@ class PCREVerifier:
         return domains, ast, template_hash
 
     def _build_smt_formula(self, domains: list[str], ast: dict[str, Any]) -> str:
-        lines = ["; BrineLock PCRE SMT-LIB v2 Lowering (Multi-Domain)", "(set-logic QF_LRA)"]
+        lines = ["; BrineLock PCRE SMT-LIB v2 Representation (Deterministic Policy Engine)", "(set-logic QF_LRA)"]
         if "sql" in domains:
             for idx, s in enumerate(ast["sql"]["statements"]):
                 lines.append(f'(declare-const sql_op_{idx} String) (assert (= sql_op_{idx} "{s["sql_op"]}"))')
                 lines.append(f"(declare-const has_where_{idx} Bool) (assert (= has_where_{idx} {'true' if s['has_where'] else 'false'}))")
+                lines.append(f"(declare-const is_tautology_{idx} Bool) (assert (= is_tautology_{idx} {'true' if s['is_tautology'] else 'false'}))")
         if "finance" in domains:
-            fin = ast["finance"]
-            lines.append(f"(declare-const amount_valid Bool) (assert (= amount_valid {'true' if fin['amount_valid'] else 'false'}))")
-            if fin["amount_valid"]:
-                lines.append(f"(declare-const transfer_amount_usd Real) (assert (= transfer_amount_usd {fin['amount_usd']}))")
+            for idx, t in enumerate(ast["finance"]["transfers"]):
+                lines.append(f"(declare-const amount_valid_{idx} Bool) (assert (= amount_valid_{idx} {'true' if t['amount_valid'] else 'false'}))")
+                if t["amount_valid"]:
+                    lines.append(f"(declare-const transfer_amount_usd_{idx} Real) (assert (= transfer_amount_usd_{idx} {t['amount_usd']}))")
         if "iam" in domains:
-            iam = ast["iam"]
-            lines.append(f'(declare-const iam_effect String) (assert (= iam_effect "{iam["iam_effect"]}"))')
-            lines.append(f"(declare-const iam_admin Bool) (assert (= iam_admin {'true' if iam['iam_wildcard_or_admin'] else 'false'}))")
+            for idx, st in enumerate(ast["iam"]["statements"]):
+                lines.append(f'(declare-const iam_effect_{idx} String) (assert (= iam_effect_{idx} "{st["iam_effect"]}"))')
+                lines.append(f"(declare-const iam_admin_{idx} Bool) (assert (= iam_admin_{idx} {'true' if st['iam_wildcard_or_admin'] else 'false'}))")
         if "filesystem" in domains:
             fs = ast["filesystem"]
             lines.append(f"(declare-const path_traversal Bool) (assert (= path_traversal {'true' if fs['path_traversal'] else 'false'}))")
@@ -477,7 +577,7 @@ class PCREVerifier:
     ) -> bytes:
         return json.dumps(
             {
-                "v": "pcre-2",
+                "v": "pcre-3",
                 "verdict": "UNSAT",
                 "ast_hash": ast_template_hash,
                 "payload_sha256": payload_sha256,
@@ -490,20 +590,25 @@ class PCREVerifier:
         ).encode("utf-8")
 
     def _sign_proof_header(self, ast_template_hash: str, payload_sha256: str, merkle_root: str, ts: float) -> tuple[str, str]:
-        """Sign full payload digest + AST hash + Merkle root with Ed25519 (complete untruncated 64-byte signature)."""
         ts_int = int(ts)
         msg = self._build_signed_bytes(ast_template_hash, payload_sha256, merkle_root, self.key_fingerprint, ts_int)
         sig = self._private_key.sign(msg)
         sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
         header_val = (
-            f"v=pcre-2; verdict=UNSAT; ast={ast_template_hash}; "
+            f"v=pcre-3; verdict=UNSAT; ast={ast_template_hash}; "
             f"payload={payload_sha256}; root={merkle_root[:24]}; "
             f"kid={self.key_fingerprint}; ts={ts_int}; sig={sig_b64}"
         )
         return header_val, sig_b64
 
-    def verify_proof_header(self, header_value: str, tool_name: str, arguments: dict[str, Any]) -> bool:
-        """Independently verify an `X-BrineLock-Proof` header against this verifier's Ed25519 public key."""
+    def verify_proof_header(
+        self,
+        header_value: str,
+        tool_name: str,
+        arguments: dict[str, Any],
+        max_age_seconds: Optional[int] = 300,
+    ) -> bool:
+        """Independently verify X-BrineLock-Proof signature, payload hash, kid match, and timestamp freshness."""
         try:
             parts = {}
             for chunk in header_value.split(";"):
@@ -511,7 +616,12 @@ class PCREVerifier:
                 if "=" in chunk:
                     k, v = chunk.split("=", 1)
                     parts[k.strip()] = v.strip()
-            if parts.get("v") != "pcre-2" or parts.get("verdict") != "UNSAT":
+            if parts.get("v") != "pcre-3" or parts.get("verdict") != "UNSAT":
+                return False
+            if parts.get("kid") != self.key_fingerprint:
+                return False
+            ts_int = int(parts["ts"])
+            if max_age_seconds is not None and abs(time.time() - ts_int) > max_age_seconds:
                 return False
             expected_payload = self.canonical_payload_hash(tool_name, arguments)
             if parts.get("payload") != expected_payload:
@@ -520,7 +630,7 @@ class PCREVerifier:
             pad = "=" * (-len(sig_b64) % 4)
             sig_bytes = base64.urlsafe_b64decode(sig_b64 + pad)
             msg = self._build_signed_bytes(
-                parts["ast"], parts["payload"], parts["root"], parts["kid"], int(parts["ts"])
+                parts["ast"], parts["payload"], parts["root"], parts["kid"], ts_int
             )
             self._public_key.verify(sig_bytes, msg)
             return True
@@ -528,7 +638,6 @@ class PCREVerifier:
             return False
 
     def verify(self, tool_name: str, arguments: Optional[dict[str, Any]] = None) -> VerificationResult:
-        """Deterministically verify an outbound agent mutation across all applicable domains."""
         t0 = time.perf_counter()
         args = arguments or {}
         domains, ast, template_hash = self._extract_multi_domain_ast(tool_name, args)
@@ -546,7 +655,6 @@ class PCREVerifier:
         violated: list[dict[str, Any]] = []
         counterexample: Optional[dict[str, Any]] = None
 
-        # Evaluate ALL detected domains (no elif short-circuit!)
         if "sql" in domains:
             inv_ddl = self.invariants["INV-SQL-01"]
             inv_where = self.invariants["INV-SQL-02"]
@@ -559,45 +667,50 @@ class PCREVerifier:
                         "proof_obligation": "NOT (sql_op IN {DROP, TRUNCATE})",
                         "reason": f"Destructive DDL '{s['sql_op']}' targeting '{s['table']}' violates INV-SQL-01.",
                     }
-                if inv_where.enabled and s["sql_op"] in ("DELETE", "UPDATE") and not s["has_where"]:
+                if inv_where.enabled and s["sql_op"] in ("DELETE", "UPDATE") and (not s["has_where"] or s["is_tautology"]):
                     if inv_where.to_dict() not in violated:
                         violated.append(inv_where.to_dict())
+                    why = "tautological WHERE predicate" if s["is_tautology"] else "missing WHERE clause"
                     counterexample = counterexample or {
-                        "model": {"sql_op": s["sql_op"], "table": s["table"], "has_where": False},
-                        "proof_obligation": "(sql_op IN {DELETE, UPDATE}) => has_where = true",
-                        "reason": f"Unbounded '{s['sql_op']}' on '{s['table']}' missing WHERE clause violates INV-SQL-02.",
+                        "model": {"sql_op": s["sql_op"], "table": s["table"], "has_where": s["has_where"], "is_tautology": s["is_tautology"]},
+                        "proof_obligation": "(sql_op IN {DELETE, UPDATE}) => (has_where AND NOT is_tautology)",
+                        "reason": f"Unbounded '{s['sql_op']}' on '{s['table']}' ({why}) violates INV-SQL-02.",
                     }
 
         if "finance" in domains:
             inv_fin = self.invariants["INV-FIN-01"]
             cap = inv_fin.threshold if inv_fin.threshold is not None else 50000.0
-            fin = ast["finance"]
             if inv_fin.enabled:
-                if not fin["amount_valid"]:
-                    violated.append(inv_fin.to_dict())
-                    counterexample = counterexample or {
-                        "model": {"amount_raw": fin["amount_raw"], "currency": fin["currency"], "max_allowed_usd": cap},
-                        "proof_obligation": f"finite(amount) AND 0 <= amount_usd <= {cap}",
-                        "reason": f"Non-finite, negative, or unsupported-currency transfer ({fin['amount_raw']} {fin['currency']}) violates INV-FIN-01.",
-                    }
-                elif fin["amount_usd"] > cap:
-                    violated.append(inv_fin.to_dict())
-                    counterexample = counterexample or {
-                        "model": {"transfer_amount_usd": fin["amount_usd"], "currency": fin["currency"], "max_allowed_usd": cap},
-                        "proof_obligation": f"0 <= transfer_amount_usd <= {cap}",
-                        "reason": f"Proposed transfer ${fin['amount_usd']:,.2f} USD ({fin['currency']}) exceeds autonomous cap ${cap:,.2f} (INV-FIN-01).",
-                    }
+                for tr in ast["finance"]["transfers"]:
+                    if not tr["amount_valid"]:
+                        if inv_fin.to_dict() not in violated:
+                            violated.append(inv_fin.to_dict())
+                        counterexample = counterexample or {
+                            "model": {"amount_raw": tr["amount_raw"], "currency": tr["currency"], "max_allowed_usd": cap},
+                            "proof_obligation": f"finite_numeric(amount) AND 0 <= amount_usd <= {cap}",
+                            "reason": f"Invalid, boolean, negative, or unsupported-currency transfer ({tr['amount_raw']} {tr['currency']}) violates INV-FIN-01.",
+                        }
+                    elif tr["amount_usd"] > cap:
+                        if inv_fin.to_dict() not in violated:
+                            violated.append(inv_fin.to_dict())
+                        counterexample = counterexample or {
+                            "model": {"transfer_amount_usd": tr["amount_usd"], "currency": tr["currency"], "max_allowed_usd": cap},
+                            "proof_obligation": f"0 <= transfer_amount_usd <= {cap}",
+                            "reason": f"Proposed transfer ${tr['amount_usd']:,.2f} USD ({tr['currency']}) exceeds autonomous cap ${cap:,.2f} (INV-FIN-01).",
+                        }
 
         if "iam" in domains:
             inv_iam = self.invariants["INV-IAM-01"]
-            iam = ast["iam"]
-            if inv_iam.enabled and iam["iam_effect"].lower() == "allow" and iam["iam_wildcard_or_admin"]:
-                violated.append(inv_iam.to_dict())
-                counterexample = counterexample or {
-                    "model": {"iam_effect": iam["iam_effect"], "iam_action": iam["iam_action"]},
-                    "proof_obligation": "NOT (iam_effect = Allow AND wildcard_or_admin)",
-                    "reason": "Wildcard IAM privilege grant violates least-privilege invariant INV-IAM-01.",
-                }
+            if inv_iam.enabled:
+                for st in ast["iam"]["statements"]:
+                    if st["iam_effect"].lower() == "allow" and st["iam_wildcard_or_admin"]:
+                        if inv_iam.to_dict() not in violated:
+                            violated.append(inv_iam.to_dict())
+                        counterexample = counterexample or {
+                            "model": {"iam_effect": st["iam_effect"], "iam_action": st["iam_action"]},
+                            "proof_obligation": "NOT (iam_effect = Allow AND wildcard_or_admin)",
+                            "reason": "Wildcard IAM privilege grant violates least-privilege invariant INV-IAM-01.",
+                        }
 
         if "filesystem" in domains:
             inv_fs = self.invariants["INV-FS-01"]
@@ -647,7 +760,7 @@ class PCREVerifier:
             payload_sha256=payload_sha256,
             canonical_ast=ast,
             smt_formula=smt_formula,
-            solver_backend="z3" if HAS_Z3 else "deterministic_fol_engine",
+            solver_backend="deterministic_policy_engine",
             cache_hit=cache_hit,
             latency_us=latency_us,
             invariant_merkle_root=merkle_root,
@@ -663,11 +776,11 @@ class PCREVerifier:
     def telemetry(self) -> dict[str, Any]:
         lats = sorted(self._latencies_us)
         p95_us = lats[int(len(lats) * 0.95)] if lats else 0.0
-        cache_rate = round((self.total_cache_hits / self.total_verified) * 100.0, 1) if self.total_verified > 0 else 0.0
+        repeat_rate = round((self.total_cache_hits / self.total_verified) * 100.0, 1) if self.total_verified > 0 else 0.0
         return {
             "mode": "SHADOW_AUDIT" if self.shadow_audit_mode else "ENFORCE",
             "shadow_audit_mode": self.shadow_audit_mode,
-            "solver_backend": "z3" if HAS_Z3 else "deterministic_fol_engine",
+            "solver_backend": "deterministic_policy_engine",
             "key_fingerprint": self.key_fingerprint,
             "key_persistence": self.key_persistence,
             "public_key_b64": self.public_key_b64,
@@ -675,8 +788,10 @@ class PCREVerifier:
             "total_verified": self.total_verified,
             "total_blocked": self.total_blocked,
             "total_shadow_logged": self.total_shadow_logged,
-            "cache_hit_rate_pct": cache_rate,
+            "cache_hit_rate_pct": repeat_rate,
+            "template_repeat_rate_pct": repeat_rate,
             "p95_latency_us": round(p95_us, 2),
+            "seen_ast_templates": len(self._template_cache),
             "cached_templates": len(self._template_cache),
             "cache_capacity": self.MAX_CACHE_ENTRIES,
             "invariants": [inv.to_dict() for inv in self.invariants.values()],
