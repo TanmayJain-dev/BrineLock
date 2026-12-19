@@ -1458,6 +1458,11 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/v1/health")
     def health_check():
+        if auth_store.is_postgres and not auth_store._db_initialized:
+            try:
+                auth_store._init_db()
+            except Exception:
+                pass
         db_ok = (not auth_store.is_postgres) or auth_store._db_initialized
         return {
             "status": "healthy" if db_ok else "degraded",

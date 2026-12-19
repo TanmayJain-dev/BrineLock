@@ -121,6 +121,8 @@ class UserStore:
             cur = conn.cursor()
             if self.is_postgres:
                 try:
+                    # Serialize concurrent serverless cold-start DDL to prevent UniqueViolation/DuplicateTable races
+                    cur.execute("SELECT pg_advisory_xact_lock(hashtext('brinelock_schema_init'));")
                     cur.execute("""
                         CREATE TABLE IF NOT EXISTS users (
                             id SERIAL PRIMARY KEY,
