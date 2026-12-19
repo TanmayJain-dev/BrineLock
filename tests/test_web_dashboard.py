@@ -196,6 +196,22 @@ class TestWebPlatform(unittest.TestCase):
         res_fav = self.client.get("/favicon.ico")
         self.assertEqual(res_fav.status_code, 200)
 
+        res_avatar = self.client.get("/tanmay-avatar.jpg")
+        self.assertEqual(res_avatar.status_code, 200)
+        self.assertEqual(res_avatar.headers.get("content-type"), "image/jpeg")
+
+    def test_creator_attribution_and_private_repo_cleanup(self):
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        html = res.text
+        self.assertIn("https://www.linkedin.com/in/tanmay-jain-dev/", html)
+        self.assertIn("/tanmay-avatar.jpg", html)
+        self.assertIn("Built by <strong>Tanmay Jain</strong>", html)
+        self.assertIn("Engineered &amp; maintained by", html)
+        self.assertNotIn("live-user-count", html)
+        self.assertNotIn("GitHub Repository", html)
+        self.assertNotIn("https://github.com/TanmayJain-dev/BrineLock", html)
+
     def test_google_site_verification(self):
         # Exact verification file must succeed
         res = self.client.get("/googled0e25ff445c25d9a.html")

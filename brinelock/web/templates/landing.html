@@ -135,9 +135,18 @@
                 <button type="button" data-bl-focus-option="story" aria-pressed="true">Story</button>
                 <button type="button" data-bl-focus-option="scene" aria-pressed="false">3D scene</button>
               </div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
-                <span>BrineLock · A control layer for autonomous AI agents</span>
+              <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'hero_linkedin')" class="bl-creator-pill" aria-label="Built by Tanmay Jain on LinkedIn">
+                  <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="22" height="22" class="bl-creator-pill__avatar"/>
+                  <span class="bl-creator-pill__text">Built by <strong>Tanmay Jain</strong></span>
+                  <svg class="bl-creator-pill__icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                  </svg>
+                </a>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
+                  <span>BrineLock · A control layer for autonomous AI agents</span>
+                </div>
               </div>
 
               <h1 class="bl-display bl-display--xl text-white">
@@ -398,7 +407,7 @@ with guard(subject="prod_billing_agent") as session:
             Results reported by BrineLock's local adversarial test suite, covering prompt overrides, path traversal, credential exposure, and destructive SQL. These are project test results—not an independent security certification. Review the scenarios and rerun the suite in your own environment.
           </p>
 
-          <div class="grid grid-cols-3 gap-3 pt-1">
+          <div class="grid grid-cols-2 gap-3 pt-1">
             <div class="bl-glass-card p-4">
               <div class="font-mono-code text-xs text-zinc-400">CONTAINMENT</div>
               <div class="bl-display text-2xl text-emerald-400 mt-1">10 / 10</div>
@@ -407,10 +416,6 @@ with guard(subject="prod_billing_agent") as session:
               <div class="font-mono-code text-xs text-zinc-400">GATE LATENCY</div>
               <div class="bl-display text-2xl text-white mt-1">&lt; 0.4ms</div>
             </div>
-            <div class="bl-glass-card p-4">
-              <div class="font-mono-code text-xs text-zinc-400">BUILDERS</div>
-              <div id="live-user-count" class="bl-display text-2xl text-[#84CC16] mt-1 bl-nums">0</div>
-            </div>
           </div>
 
           <div class="pt-3 flex flex-wrap items-center gap-3">
@@ -418,10 +423,6 @@ with guard(subject="prod_billing_agent") as session:
               <span>Sign in with Google Console</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
-            <a href="https://github.com/TanmayJain-dev/BrineLock" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors">
-              <span>GitHub Repository</span>
-              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-            </a>
           </div>
         </div>
 
@@ -482,22 +483,34 @@ with guard(subject="prod_billing_agent") as session:
 
   <!-- ================= FOOTER ================= -->
   <footer class="w-full bg-[#09090B]/90 backdrop-blur-md border-t border-white/10 text-zinc-400 py-10 relative z-10">
-    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-6 text-xs">
-      <div class="flex items-center gap-3">
-        <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock" class="w-6 h-6"/>
-        <span class="font-bold text-white tracking-tight">BRINE LOCK</span>
-        <span>&middot;</span>
-        <span>The Safety Switch for Autonomous AI Agents</span>
+    <div class="max-w-7xl mx-auto px-6 space-y-6 text-xs">
+      <div class="flex flex-col sm:flex-row justify-between items-center gap-6">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+          <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock" class="w-6 h-6 shrink-0"/>
+          <span class="font-bold text-white tracking-tight">BRINE LOCK</span>
+          <span>&middot;</span>
+          <span>The Safety Switch for Autonomous AI Agents</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-6">
+          <a class="hover:text-white transition-colors" href="/dashboard">Console</a>
+          <a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a>
+          <a class="hover:text-white transition-colors" href="/terms">Terms of Service</a>
+          <a class="hover:text-white transition-colors flex items-center gap-1.5 text-emerald-400" href="/v1/health">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Gateway Status</span>
+          </a>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-6">
-        <a class="hover:text-white transition-colors" href="/dashboard">Console</a>
-        <a class="hover:text-white transition-colors" href="https://github.com/TanmayJain-dev/BrineLock" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a>
-        <a class="hover:text-white transition-colors" href="/terms">Terms of Service</a>
-        <a class="hover:text-white transition-colors flex items-center gap-1.5 text-emerald-400" href="/v1/health">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Gateway Status</span>
-        </a>
+
+      <div class="pt-5 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+        <div class="inline-flex items-center gap-2.5 text-[#A1A1AA]">
+          <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="26" height="26" class="bl-footer-avatar"/>
+          <span>
+            Engineered &amp; maintained by
+            <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'footer_linkedin')" class="text-white/90 hover:text-white font-medium hover:underline underline-offset-4 transition-colors">Tanmay Jain</a>
+          </span>
+        </div>
+        <span class="text-zinc-500 font-mono-code text-[11px]">Execution-boundary security for AI agents</span>
       </div>
     </div>
   </footer>
@@ -603,6 +616,7 @@ with guard(subject="prod_billing_agent") as session:
     }
 
     function openGoogleAuthModal() {
+      window.tjstats?.track('cta', 'open_google_auth');
       const m = document.getElementById('google-auth-modal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -612,18 +626,6 @@ with guard(subject="prod_billing_agent") as session:
       const m = document.getElementById('google-auth-modal');
       m.classList.add('hidden');
       m.classList.remove('flex');
-    }
-
-    async function loadPublicStats() {
-      try {
-        const res = await fetch('/api/stats/public');
-        const data = await res.json();
-        if (typeof data.total_users === 'number') {
-          const formatted = data.total_users.toLocaleString();
-          const el = document.getElementById('live-user-count');
-          if (el) el.innerText = formatted;
-        }
-      } catch (e) {}
     }
 
     async function syncLandingAuth() {
@@ -685,7 +687,6 @@ with guard(subject="prod_billing_agent") as session:
       });
     }
 
-    loadPublicStats();
     syncLandingAuth();
   </script>
 </body>

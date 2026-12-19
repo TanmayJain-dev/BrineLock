@@ -336,6 +336,8 @@ def create_app(session: Optional[VibeSession] = None):
                     content_type = "text/css"
                 elif safe_name.endswith(".webp"):
                     content_type = "image/webp"
+                elif safe_name.endswith((".jpg", ".jpeg")):
+                    content_type = "image/jpeg"
                 return Response(
                     content=f.read(),
                     media_type=content_type,
@@ -355,12 +357,29 @@ def create_app(session: Optional[VibeSession] = None):
                     content_type = "image/x-icon"
                 elif safe_name.endswith(".svg"):
                     content_type = "image/svg+xml"
+                elif safe_name.endswith((".jpg", ".jpeg")):
+                    content_type = "image/jpeg"
                 return Response(
                     content=f.read(),
                     media_type=content_type,
                     headers={"Cache-Control": "public, max-age=86400"}
                 )
         raise HTTPException(status_code=404, detail="Image not found")
+
+    @app.get("/tanmay-avatar.jpg")
+    def serve_creator_avatar():
+        for candidate in (
+            os.path.join(assets_dir, "tanmay-avatar.jpg"),
+            os.path.join(img_dir, "tanmay-avatar.jpg"),
+        ):
+            if os.path.exists(candidate):
+                with open(candidate, "rb") as f:
+                    return Response(
+                        content=f.read(),
+                        media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"},
+                    )
+        raise HTTPException(status_code=404, detail="Avatar not found")
 
     @app.get("/favicon.ico")
     def serve_favicon():
