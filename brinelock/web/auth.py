@@ -263,6 +263,18 @@ class UserStore:
                         CREATE INDEX IF NOT EXISTS idx_audit_log_user_id
                         ON audit_log (user_id, id);
                     """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS otp_records (
+                            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                            phone_number TEXT NOT NULL,
+                            otp_hash TEXT NOT NULL,
+                            salt TEXT NOT NULL,
+                            expires_at DOUBLE PRECISION NOT NULL,
+                            created_at DOUBLE PRECISION NOT NULL,
+                            attempts INTEGER NOT NULL DEFAULT 0,
+                            verified INTEGER NOT NULL DEFAULT 0
+                        );
+                    """)
                     for col_sql in (
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
@@ -364,6 +376,19 @@ class UserStore:
                 cur.execute("""
                     CREATE INDEX IF NOT EXISTS idx_audit_log_user_id
                     ON audit_log (user_id, id)
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS otp_records (
+                        user_id INTEGER PRIMARY KEY,
+                        phone_number TEXT NOT NULL,
+                        otp_hash TEXT NOT NULL,
+                        salt TEXT NOT NULL,
+                        expires_at REAL NOT NULL,
+                        created_at REAL NOT NULL,
+                        attempts INTEGER NOT NULL DEFAULT 0,
+                        verified INTEGER NOT NULL DEFAULT 0,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
                 """)
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS sessions (
@@ -1250,6 +1275,150 @@ class UserStore:
                 "verified_count": len(all_entries),
                 "entries": recent,
             }
+        finally:
+            conn.close()
+
+    def get_policy_studio_config(self, user_id: int) -> Optional[dict]:
+        """Load persisted PolicyStudio profiles/rules for user_id (fail-closed on corrupt JSON)."""
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(f"SELECT config_json FROM policy_studio_configs WHERE user_id = {ph}", (user_id,))
+            row = cur.fetchone()
+            if not row or not row[0]:
+                return None
+            return json.loads(row[0])
+        except DatabaseUnavailableError:
+            raise
+        except json.JSONDecodeError as exc:
+            raise PolicyCorruptError(f"Corrupt persisted PolicyStudio JSON for user {user_id}") from exc
+        finally:
+            conn.close()
+
+    def save_policy_studio_config(self, user_id: int, config: dict) -> None:
+        raw = json.dumps(config, sort_keys=True)
+        ts = time.time()
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute(
+                    """
+                    INSERT INTO policy_studio_configs (user_id, config_json, updated_at)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (user_id) DO UPDATE SET config_json = EXCLUDED.config_json, updated_at = EXCLUDED.updated_at
+                    """,
+                    (user_id, raw, ts),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO policy_studio_configs (user_id, config_json, updated_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET config_json = excluded.config_json, updated_at = excluded.updated_at
+                    """,
+                    (user_id, raw, ts),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def save_otp_record(self, user_id: int, data: dict) -> None:
+        now = time.time()
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("DELETE FROM otp_records WHERE expires_at < %s", (now,))
+                cur.execute(
+                    """
+                    INSERT INTO otp_records (user_id, phone_number, otp_hash, salt, expires_at, created_at, attempts, verified)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (user_id) DO UPDATE SET
+                        phone_number = EXCLUDED.phone_number,
+                        otp_hash = EXCLUDED.otp_hash,
+                        salt = EXCLUDED.salt,
+                        expires_at = EXCLUDED.expires_at,
+                        created_at = EXCLUDED.created_at,
+                        attempts = EXCLUDED.attempts,
+                        verified = EXCLUDED.verified
+                    """,
+                    (
+                        user_id,
+                        data["phone_number"],
+                        data["otp_hash"],
+                        data["salt"],
+                        float(data["expires_at"]),
+                        float(data["created_at"]),
+                        int(data.get("attempts", 0)),
+                        1 if data.get("verified") else 0,
+                    ),
+                )
+            else:
+                cur.execute("DELETE FROM otp_records WHERE expires_at < ?", (now,))
+                cur.execute(
+                    """
+                    INSERT INTO otp_records (user_id, phone_number, otp_hash, salt, expires_at, created_at, attempts, verified)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET
+                        phone_number = excluded.phone_number,
+                        otp_hash = excluded.otp_hash,
+                        salt = excluded.salt,
+                        expires_at = excluded.expires_at,
+                        created_at = excluded.created_at,
+                        attempts = excluded.attempts,
+                        verified = excluded.verified
+                    """,
+                    (
+                        user_id,
+                        data["phone_number"],
+                        data["otp_hash"],
+                        data["salt"],
+                        float(data["expires_at"]),
+                        float(data["created_at"]),
+                        int(data.get("attempts", 0)),
+                        1 if data.get("verified") else 0,
+                    ),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def get_otp_record(self, user_id: int) -> Optional[dict]:
+        now = time.time()
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(f"DELETE FROM otp_records WHERE expires_at < {ph}", (now,))
+            cur.execute(
+                f"SELECT phone_number, otp_hash, salt, expires_at, created_at, attempts, verified FROM otp_records WHERE user_id = {ph}",
+                (user_id,),
+            )
+            row = cur.fetchone()
+            conn.commit()
+            if not row:
+                return None
+            return {
+                "phone_number": row[0],
+                "otp_hash": row[1],
+                "salt": row[2],
+                "expires_at": float(row[3]),
+                "created_at": float(row[4]),
+                "attempts": int(row[5]),
+                "verified": bool(row[6]),
+            }
+        finally:
+            conn.close()
+
+    def delete_otp_record(self, user_id: int) -> None:
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(f"DELETE FROM otp_records WHERE user_id = {ph}", (user_id,))
+            conn.commit()
         finally:
             conn.close()
 

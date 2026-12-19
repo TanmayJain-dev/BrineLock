@@ -284,7 +284,11 @@ def create_app(session: Optional[VibeSession] = None):
             user_sess = VibeSession(workspace=ws, subject=f"user_{user_id}_agent", root_secret=tenant_secret)
             user_sessions[user_id] = user_sess
             user_approval_mgrs[user_id] = ApprovalConsoleManager(authority=user_sess.authority)
-        return user_sessions[user_id], user_approval_mgrs[user_id]
+        sess = user_sessions[user_id]
+        saved_ps = auth_store.get_policy_studio_config(user_id)
+        if saved_ps:
+            sess.policy_studio.load_config(saved_ps)
+        return sess, user_approval_mgrs[user_id]
 
     def get_pcre_verifier(user: Optional[UserAccount]) -> PCREVerifier:
         if not user:
@@ -760,6 +764,8 @@ def create_app(session: Optional[VibeSession] = None):
         sess = get_or_create_user_session(user.id)[0] if user else default_session
         try:
             profile = sess.policy_studio.switch_profile(payload.profile_id)
+            if user:
+                auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
             return {"status": "success", "active_profile": profile.to_dict()}
         except KeyError as e:
             raise HTTPException(status_code=400, detail=str(e))
@@ -778,6 +784,8 @@ def create_app(session: Optional[VibeSession] = None):
                 allowed_workspace=payload.allowed_workspace,
                 clone_from=payload.clone_from,
             )
+            if user:
+                auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
             return {"status": "success", "active_profile": profile.to_dict()}
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
@@ -788,6 +796,8 @@ def create_app(session: Optional[VibeSession] = None):
         sess = get_or_create_user_session(user.id)[0] if user else default_session
         try:
             sess.policy_studio.delete_profile(profile_id)
+            if user:
+                auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
             return {"status": "deleted", "active_profile": sess.policy_studio.active_profile.to_dict()}
         except (KeyError, ValueError) as e:
             raise HTTPException(status_code=400, detail=str(e))
@@ -807,6 +817,8 @@ def create_app(session: Optional[VibeSession] = None):
                 reasons=payload.reasons,
                 undo_window_seconds=payload.undo_window_seconds,
             )
+            if user:
+                auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
             return {"status": "success", "rule": rule.to_dict()}
         except ValueError:
             raise HTTPException(status_code=400, detail=f"Invalid mode '{payload.mode}'. Valid: {[m.value for m in EnforcementMode]}")
@@ -819,6 +831,8 @@ def create_app(session: Optional[VibeSession] = None):
         sess = get_or_create_user_session(user.id)[0] if user else default_session
         try:
             sess.policy_studio.delete_rule(tool_name)
+            if user:
+                auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
             return {"status": "deleted", "tool_name": tool_name}
         except KeyError as e:
             raise HTTPException(status_code=404, detail=str(e))
@@ -843,6 +857,7 @@ def create_app(session: Optional[VibeSession] = None):
             if "org_default" in sess.policy_studio._profiles:
                 sess.policy_studio._profiles["org_default"].organization_name = updated.organization_name
                 sess.policy_studio._profiles["org_default"].name = f"{updated.organization_name} Workspace"
+                auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
         return {"status": "success", "user": updated.to_dict() if updated else None}
 
     @app.get("/api/notifications/status")
@@ -859,6 +874,7 @@ def create_app(session: Optional[VibeSession] = None):
         if not user:
             raise HTTPException(status_code=401, detail="Sign in with Google before verifying your mobile number.")
         try:
+            otp_manager.load_record(user.id, auth_store.get_otp_record(user.id))
             normalized_phone, code = otp_manager.create_otp(user.id, payload.phone_number)
             mobile_notifier.send_otp(
                 phone_number=normalized_phone,
@@ -866,6 +882,9 @@ def create_app(session: Optional[VibeSession] = None):
                 channel=payload.channel,
                 telegram_chat_id=payload.telegram_chat_id or user.telegram_chat_id or None,
             )
+            rec = otp_manager.export_record(user.id)
+            if rec:
+                auth_store.save_otp_record(user.id, rec)
             return {
                 "status": "sent",
                 "phone_number": normalized_phone,
@@ -885,10 +904,18 @@ def create_app(session: Optional[VibeSession] = None):
         if not user:
             raise HTTPException(status_code=401, detail="Authentication required.")
         try:
+            otp_manager.load_record(user.id, auth_store.get_otp_record(user.id))
             normalized = otp_manager.verify_otp(user.id, payload.phone_number, payload.code)
+            auth_store.delete_otp_record(user.id)
             updated = auth_store.mark_phone_verified(user.id, normalized)
             return {"status": "verified", "phone_number": normalized, "user": updated.to_dict() if updated else None}
         except ValueError as e:
+            # Persist incremented attempt counter (or delete if expired / locked out)
+            rec = otp_manager.export_record(user.id)
+            if rec:
+                auth_store.save_otp_record(user.id, rec)
+            else:
+                auth_store.delete_otp_record(user.id)
             raise HTTPException(status_code=400, detail=str(e))
 
     @app.post("/api/notifications/test-channel")
@@ -1444,6 +1471,7 @@ def create_app(session: Optional[VibeSession] = None):
             classification = ai_classifier.classify_tool(payload.tool_name, payload.arguments)
             ai_info = classification.to_dict()
             sess.policy_studio.evaluate_tool(payload.tool_name, arguments=payload.arguments, auto_register=True)
+            auth_store.save_policy_studio_config(user.id, sess.policy_studio.export_config())
 
         # Dynamically register remote tool wrapper if not pre-registered on gateway
         if payload.tool_name not in sess.gateway._tool_executors:

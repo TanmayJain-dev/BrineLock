@@ -282,6 +282,61 @@ class PolicyStudio:
             profile.rules[tool_name] = new_rule
         return new_rule
 
+    def export_config(self) -> dict[str, Any]:
+        return {
+            "active_profile_id": self.active_profile_id,
+            "profiles": {pid: prof.to_dict() for pid, prof in self._profiles.items()},
+        }
+
+    def load_config(self, cfg: Optional[dict[str, Any]]) -> None:
+        if not isinstance(cfg, dict):
+            return
+        raw_profiles = cfg.get("profiles")
+        if isinstance(raw_profiles, dict) and raw_profiles:
+            loaded: dict[str, PolicyProfile] = {}
+            for pid, pdata in raw_profiles.items():
+                if not isinstance(pdata, dict):
+                    continue
+                rules: dict[str, ToolPolicyRule] = {}
+                for tname, rdata in (pdata.get("rules") or {}).items():
+                    if not isinstance(rdata, dict):
+                        continue
+                    try:
+                        mode_enum = EnforcementMode(rdata.get("mode", EnforcementMode.REQUIRE_APPROVAL.value))
+                    except ValueError:
+                        mode_enum = EnforcementMode.REQUIRE_APPROVAL
+                    rules[tname] = ToolPolicyRule(
+                        tool_name=rdata.get("tool_name", tname),
+                        mode=mode_enum,
+                        category=rdata.get("category", "Discovered"),
+                        description=rdata.get("description", ""),
+                        reasons=rdata.get("reasons", ""),
+                        undo_window_seconds=float(rdata.get("undo_window_seconds", 10.0)),
+                        discovered_by=rdata.get("discovered_by", "auto"),
+                        classified_by=rdata.get("classified_by", "semantic_analyzer"),
+                        call_count=int(rdata.get("call_count", 0)),
+                        last_seen=float(rdata.get("last_seen", time.time())),
+                    )
+                loaded[pid] = PolicyProfile(
+                    profile_id=pdata.get("profile_id", pid),
+                    name=pdata.get("name", pid),
+                    profile_type=pdata.get("profile_type", "user"),
+                    organization_name=pdata.get("organization_name", ""),
+                    tagline=pdata.get("tagline", ""),
+                    jurisdiction=pdata.get("jurisdiction", ""),
+                    allowed_workspace=pdata.get("allowed_workspace", "./"),
+                    egress_domains=list(pdata.get("egress_domains") or []),
+                    rules=rules,
+                    chain_of_custody_enabled=bool(pdata.get("chain_of_custody_enabled", True)),
+                )
+            if loaded:
+                self._profiles = loaded
+        active_id = cfg.get("active_profile_id")
+        if active_id and active_id in self._profiles:
+            self.active_profile_id = active_id
+        elif self.active_profile_id not in self._profiles:
+            self.active_profile_id = next(iter(self._profiles.keys()))
+
     def generate_agent_manifest(self, gateway_url: str = "") -> dict[str, Any]:
         profile = self.active_profile
         permitted, restricted, held, forbidden = [], [], [], []

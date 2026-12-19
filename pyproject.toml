@@ -40,5 +40,10 @@ sentinel = "brinelock.cli.main:main"
 include = ["brinelock*", "brinelock_bench*"]
 
 [tool.setuptools.package-data]
-"brinelock.web" = ["templates/*.html"]
+"brinelock.web" = [
+    "templates/*.html",
+    "static/img/*",
+    "static/assets/*",
+    "static/assets/vendor/*",
+]
 

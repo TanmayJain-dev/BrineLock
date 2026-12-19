@@ -106,6 +106,34 @@ class OTPManager:
         rec.verified = True
         return normalized
 
+    def export_record(self, user_id: int) -> Optional[dict[str, Any]]:
+        rec = self._records.get(user_id)
+        if not rec:
+            return None
+        return {
+            "phone_number": rec.phone_number,
+            "otp_hash": rec.otp_hash,
+            "salt": rec.salt,
+            "expires_at": rec.expires_at,
+            "created_at": rec.created_at,
+            "attempts": rec.attempts,
+            "verified": rec.verified,
+        }
+
+    def load_record(self, user_id: int, data: Optional[dict[str, Any]]) -> None:
+        if not isinstance(data, dict):
+            self._records.pop(user_id, None)
+            return
+        self._records[user_id] = OTPRecord(
+            phone_number=str(data["phone_number"]),
+            otp_hash=str(data["otp_hash"]),
+            salt=str(data["salt"]),
+            expires_at=float(data["expires_at"]),
+            created_at=float(data["created_at"]),
+            attempts=int(data.get("attempts", 0)),
+            verified=bool(data.get("verified", False)),
+        )
+
 
 class MobileNotifier:
     """

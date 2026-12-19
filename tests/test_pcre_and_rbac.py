@@ -547,6 +547,71 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         ]
         self.assertEqual(codes[-1], 429)
 
+    def test_p1_policy_studio_and_otp_persistence_plus_package_data(self):
+        sess_tok, _ = self._register_user("ps_otp@acme.io")
+        # Create custom profile + rule on instance A
+        self.assertEqual(
+            self.client.post(
+                "/api/policies/create",
+                json={"profile_id": "prod_guard", "name": "Prod Guard", "profile_type": "organization"},
+                headers={"Authorization": f"Bearer {sess_tok}"},
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/policies/update-rule",
+                json={"tool_name": "deploy_prod", "mode": "STRICTLY_BLOCKED", "profile_id": "prod_guard"},
+                headers={"Authorization": f"Bearer {sess_tok}"},
+            ).status_code,
+            200,
+        )
+
+        # Fresh instance B sees persisted profile + rule
+        fresh_client = TestClient(create_app(session=VibeSession(workspace=self.temp_dir, subject="ps_inst_b")))
+        pol_b = fresh_client.get("/api/policies", headers={"Authorization": f"Bearer {sess_tok}"}).json()
+        self.assertEqual(pol_b["active_profile"]["profile_id"], "prod_guard")
+        self.assertEqual(pol_b["active_profile"]["rules"]["deploy_prod"]["mode"], "STRICTLY_BLOCKED")
+
+        # Corrupt PolicyStudio JSON fails CLOSED with 503
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("UPDATE policy_studio_configs SET config_json = '{bad_json'")
+        conn.commit()
+        conn.close()
+        self.assertEqual(
+            fresh_client.get("/api/policies", headers={"Authorization": f"Bearer {sess_tok}"}).status_code,
+            503,
+        )
+
+        # Cross-instance OTP record persistence + attempt decrement/verify + delete
+        from brinelock.notifications.mobile_notifier import OTPManager
+        store = AuthStore()
+        user = store.get_user_by_session(sess_tok)
+        m1 = OTPManager()
+        phone, code = m1.create_otp(user.id, "+919876543210")
+        store.save_otp_record(user.id, m1.export_record(user.id))
+
+        m2 = OTPManager()
+        m2.load_record(user.id, store.get_otp_record(user.id))
+        with self.assertRaises(ValueError):
+            m2.verify_otp(user.id, phone, "000000" if code != "000000" else "999999")
+        store.save_otp_record(user.id, m2.export_record(user.id))
+        self.assertEqual(store.get_otp_record(user.id)["attempts"], 1)
+
+        m3 = OTPManager()
+        m3.load_record(user.id, store.get_otp_record(user.id))
+        self.assertEqual(m3.verify_otp(user.id, phone, code), phone)
+        store.delete_otp_record(user.id)
+        self.assertIsNone(store.get_otp_record(user.id))
+
+        # Ensure pyproject.toml ships static assets for non-editable CI wheel installs
+        toml_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "pyproject.toml")
+        with open(toml_path, "r", encoding="utf-8") as f:
+            toml = f.read()
+        self.assertIn("static/img/*", toml)
+        self.assertIn("static/assets/*", toml)
+        self.assertIn("static/assets/vendor/*", toml)
+
     def test_dashboard_rbac_and_onboarding_hardening(self):
         html = self.client.get("/dashboard").text
         self.assertNotIn("security@acmecorp.io", html)

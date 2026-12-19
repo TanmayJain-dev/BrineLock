@@ -123,6 +123,14 @@ jobs:
           store.append_audit_event(user.id, "TOOL_AUTHORIZED", "select_rows", "UNSAT", "ALLOW", {"rows": 1})
           audit = store.get_audit_log_with_integrity(user.id)
           assert audit["chain_valid"] is True and audit["verified_count"] == 2
+
+          # Durable PolicyStudio config & OTP records
+          store.save_policy_studio_config(user.id, {"active_profile_id": "personal_default", "profiles": {}})
+          assert store.get_policy_studio_config(user.id)["active_profile_id"] == "personal_default"
+          store.save_otp_record(user.id, {"phone_number": "+919876543210", "otp_hash": "h", "salt": "s", "expires_at": time.time() + 60, "created_at": time.time(), "attempts": 0, "verified": False})
+          assert store.get_otp_record(user.id)["phone_number"] == "+919876543210"
+          store.delete_otp_record(user.id)
+          assert store.get_otp_record(user.id) is None
           print("PostgreSQL integration checks PASSED")
           PY
 
