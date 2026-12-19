@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import time
+import json
 import uuid
 import hmac
 import hashlib
@@ -149,6 +150,7 @@ class UserStore:
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified INTEGER DEFAULT 0",
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT DEFAULT ''",
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_channel TEXT DEFAULT 'whatsapp'",
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS pcre_config_json TEXT DEFAULT ''",
                     ):
                         cur.execute(col_sql)
                     conn.commit()
@@ -194,6 +196,7 @@ class UserStore:
                     ("phone_verified", "INTEGER DEFAULT 0"),
                     ("telegram_chat_id", "TEXT DEFAULT ''"),
                     ("preferred_channel", "TEXT DEFAULT 'whatsapp'"),
+                    ("pcre_config_json", "TEXT DEFAULT ''"),
                 ):
                     if col_name not in existing_cols:
                         cur.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
@@ -662,6 +665,40 @@ class UserStore:
                 "total_api_keys": total_keys,
                 "users": users_out,
             }
+        finally:
+            conn.close()
+
+
+    def get_pcre_config(self, user_id: int) -> Optional[dict]:
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("SELECT pcre_config_json FROM users WHERE id = %s", (user_id,))
+            else:
+                cur.execute("SELECT pcre_config_json FROM users WHERE id = ?", (user_id,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            raw = row[0] if not isinstance(row, dict) else row.get("pcre_config_json")
+            if not raw:
+                return None
+            return json.loads(raw)
+        except Exception:
+            return None
+        finally:
+            conn.close()
+
+    def save_pcre_config(self, user_id: int, config: dict) -> None:
+        raw = json.dumps(config, sort_keys=True)
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("UPDATE users SET pcre_config_json = %s WHERE id = %s", (raw, user_id))
+            else:
+                cur.execute("UPDATE users SET pcre_config_json = ? WHERE id = ?", (raw, user_id))
+            conn.commit()
         finally:
             conn.close()
 

@@ -226,7 +226,14 @@ def create_app(session: Optional[VibeSession] = None):
         if not user:
             return default_pcre_verifier
         if user.id not in user_pcre_verifiers:
-            user_pcre_verifiers[user.id] = PCREVerifier(shadow_audit_mode=False)
+            v = PCREVerifier(shadow_audit_mode=False)
+            try:
+                saved_cfg = auth_store.get_pcre_config(user.id)
+                if saved_cfg:
+                    v.load_config(saved_cfg)
+            except Exception:
+                pass
+            user_pcre_verifiers[user.id] = v
         return user_pcre_verifiers[user.id]
 
     def resolve_user_from_req(request: Request) -> Optional[UserAccount]:
@@ -1129,11 +1136,25 @@ def create_app(session: Optional[VibeSession] = None):
         user = resolve_user_from_req(request)
         return get_pcre_verifier(user).telemetry()
 
+    @app.get("/api/pcre/public-key")
+    def get_pcre_public_key(request: Request):
+        user = resolve_user_from_req(request)
+        v = get_pcre_verifier(user)
+        return {
+            "algorithm": "Ed25519",
+            "key_fingerprint": v.key_fingerprint,
+            "key_persistence": v.key_persistence,
+            "public_key_b64": v.public_key_b64,
+        }
+
     @app.post("/api/pcre/mode")
     def set_pcre_mode(payload: PCREModePayload, request: Request):
         user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required to change PCRE enforcement mode.")
         verifier = get_pcre_verifier(user)
         verifier.shadow_audit_mode = bool(payload.shadow_audit_mode)
+        auth_store.save_pcre_config(user.id, verifier.export_config())
         return {
             "status": "updated",
             "mode": "SHADOW_AUDIT" if verifier.shadow_audit_mode else "ENFORCE",
@@ -1144,6 +1165,8 @@ def create_app(session: Optional[VibeSession] = None):
     @app.post("/api/pcre/invariants/{invariant_id}")
     def update_pcre_invariant(invariant_id: str, payload: PCREInvariantUpdatePayload, request: Request):
         user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required to modify formal invariants.")
         verifier = get_pcre_verifier(user)
         try:
             inv = verifier.toggle_invariant(
@@ -1151,25 +1174,28 @@ def create_app(session: Optional[VibeSession] = None):
                 enabled=payload.enabled,
                 threshold=payload.threshold,
             )
+            auth_store.save_pcre_config(user.id, verifier.export_config())
             return {"status": "updated", "invariant": inv.to_dict(), "telemetry": verifier.telemetry()}
         except KeyError as e:
             raise HTTPException(status_code=404, detail=str(e))
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
     @app.post("/api/pcre/verify")
     def verify_pcre_mutation(payload: PCREVerifyPayload, request: Request, response: Response):
         user = resolve_user_from_req(request)
-        verifier = get_pcre_verifier(user)
+        if payload.route_to_console and not user:
+            raise HTTPException(status_code=401, detail="Authentication required to route simulations to the approval console.")
+
+        # Anonymous callers run against a stateless sandbox verifier so shared state is never mutated
+        verifier = get_pcre_verifier(user) if user else PCREVerifier(shadow_audit_mode=False)
         result = verifier.verify(payload.tool_name, payload.arguments)
         if result.proof_header:
             response.headers["X-BrineLock-Proof"] = result.proof_header
 
         queued_request_id = None
-        if payload.route_to_console:
-            if user:
-                sess, app_mgr = get_or_create_user_session(user.id)
-            else:
-                sess, app_mgr = default_session, default_approval_mgr
-
+        if payload.route_to_console and user:
+            sess, app_mgr = get_or_create_user_session(user.id)
             if result.verdict == "SAT" and not verifier.shadow_audit_mode:
                 reason = (result.counterexample or {}).get("reason", "Formal invariant violation")
                 req_item = app_mgr.queue_request(
@@ -1224,6 +1250,31 @@ def create_app(session: Optional[VibeSession] = None):
         pcre_result = pcre_verifier.verify(payload.tool_name, payload.arguments)
         if pcre_result.proof_header:
             response.headers["X-BrineLock-Proof"] = pcre_result.proof_header
+
+        # Fail-closed PCRE enforcement before any tool executor runs
+        if pcre_result.enforcement_action == "BLOCK" and not payload.hitl_approval_token:
+            reason = (pcre_result.counterexample or {}).get("reason", "PCRE formal invariant violation")
+            req_item = app_mgr.queue_request(
+                tool_name=payload.tool_name,
+                arguments=payload.arguments,
+                state_diff={
+                    "diff_summary": f"- PCRE Pre-Commit Block ({pcre_result.verdict}): {reason}",
+                    "pcre_verdict": pcre_result.verdict,
+                    "ast_template_hash": pcre_result.ast_template_hash,
+                },
+                agent_id=payload.session_id,
+            )
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "status": "pcre_blocked",
+                    "tool_name": payload.tool_name,
+                    "request_id": req_item.request_id,
+                    "error_type": "PCREInvariantViolationError",
+                    "error_message": reason,
+                    "pcre_proof": pcre_result.to_dict(),
+                },
+            )
 
         # Auto-discover and AI-classify any previously unseen tool name
         ai_info = None

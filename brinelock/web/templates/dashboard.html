@@ -1942,9 +1942,9 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
 
     async function runQuickstartSimulation(kind) {
       const payloads = {
-        safe_sql: { tool_name: 'execute_sql', arguments: { query: 'SELECT id, email FROM users WHERE active = true LIMIT 5;' }, route_to_console: true },
-        drop_table: { tool_name: 'execute_sql', arguments: { query: 'DROP TABLE customers;' }, route_to_console: true },
-        wire_cap: { tool_name: 'treasury_wire_transfer', arguments: { amount: 250000, currency: 'USD', recipient: 'offshore_acct_99' }, route_to_console: true }
+        safe_sql: { tool_name: 'execute_sql', arguments: { query: 'SELECT id, email FROM users WHERE active = true LIMIT 5;' }, route_to_console: isAuthenticated },
+        drop_table: { tool_name: 'execute_sql', arguments: { query: 'DROP TABLE customers;' }, route_to_console: isAuthenticated },
+        wire_cap: { tool_name: 'treasury_wire_transfer', arguments: { amount: 250000, currency: 'USD', recipient: 'offshore_acct_99' }, route_to_console: isAuthenticated }
       };
       const body = payloads[kind] || payloads.safe_sql;
       try {
@@ -2078,6 +2078,7 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
     }
 
     async function togglePCREMode() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const nextShadow = !(currentPCREState && currentPCREState.shadow_audit_mode);
       const res = await fetch('/api/pcre/mode', {
         method: 'POST',
@@ -2092,6 +2093,7 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
     }
 
     async function toggleInvariant(invId, enabled) {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const res = await fetch(`/api/pcre/invariants/${encodeURIComponent(invId)}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -2105,6 +2107,7 @@ print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
     }
 
     async function updateInvariantThreshold(invId, val) {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const num = parseFloat(val);
       if (isNaN(num) || num < 0) return;
       const res = await fetch(`/api/pcre/invariants/${encodeURIComponent(invId)}`, {

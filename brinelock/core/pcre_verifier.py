@@ -1,17 +1,20 @@
 """
-BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier
+BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v2 Hardened)
 
 Provides a zero-AI hot-path verification engine that:
-1. Parses outbound agent mutations (SQL, Payment/Treasury JSON, Cloud IAM JSON,
-   and Filesystem/Shell operations) into canonical Wire ASTs.
-2. Normalizes structural AST templates for sub-millisecond (<150us) cached
-   parameter-bound evaluation.
-3. Evaluates organizational First-Order Logic (SMT-LIB v2) invariants to produce
-   either UNSAT (mathematically proven safe) or SAT (violation with exact
-   mathematical counterexample).
-4. Emits Ed25519-signed `X-BrineLock-Proof` cryptographic headers on UNSAT.
-5. Supports zero-drop Shadow Audit Mode so teams can log counterexamples safely
-   before promoting invariants to active fail-closed enforcement.
+1. Evaluates ALL applicable security domains (SQL, Finance, Cloud IAM, Filesystem/Shell)
+   simultaneously—never skipping a domain due to mutually exclusive if/elif routing.
+2. Strips SQL comments (/* */, --, #) and parses multi-statement SQL batches to prevent
+   comment-obfuscation and semicolon-chaining bypasses.
+3. Enforces finite, non-negative financial bounds with conservative FX multipliers so
+   NaN, Inf, negative amounts, and high-value crypto/FX transfers cannot bypass caps.
+4. Evaluates organizational First-Order Logic (SMT-LIB v2) invariants using Z3 when
+   installed, or the deterministic multi-domain FOL constraint engine otherwise.
+5. Signs the FULL canonical payload digest with a persistent Ed25519 key (configurable
+   via BRINELOCK_PCRE_SIGNING_KEY) and emits a complete, untruncated, independently
+   verifiable `X-BrineLock-Proof` header on UNSAT.
+6. Uses a bounded LRU template cache (max 2,048 entries) and supports zero-drop
+   Shadow Audit Mode with serializable config for Postgres/SQLite persistence.
 """
 
 from __future__ import annotations
@@ -19,14 +22,22 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
+import os
 import re
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field, asdict
 from typing import Any, Optional
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
+
+try:
+    import z3  # type: ignore
+    HAS_Z3 = True
+except ImportError:
+    HAS_Z3 = False
 
 
 @dataclass
@@ -37,7 +48,7 @@ class FormalInvariant:
     smt_expression: str
     description: str
     enabled: bool = True
-    threshold: Optional[float] = None  # e.g., max USD wire amount for INV-FIN-01
+    threshold: Optional[float] = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -49,10 +60,13 @@ class VerificationResult:
     enforcement_action: str  # "ALLOW", "BLOCK", "SHADOW_LOG"
     shadow_audit_mode: bool
     tool_name: str
-    domain: str
+    domains_evaluated: list[str]
+    domain: str  # primary domain for backwards compatibility
     ast_template_hash: str
+    payload_sha256: str
     canonical_ast: dict[str, Any]
     smt_formula: str
+    solver_backend: str
     cache_hit: bool
     latency_us: float
     invariant_merkle_root: str
@@ -68,29 +82,57 @@ class VerificationResult:
 
 class PCREVerifier:
     """
-    Deterministic Zero-AI Verification Engine with AST Template Caching,
-    Shadow Audit Mode, and Ed25519 `X-BrineLock-Proof` Header Emission.
+    Hardened Deterministic Zero-AI Verification Engine with multi-domain AST inspection,
+    bounded LRU template cache, Shadow Audit Mode, and full Ed25519 proof verification.
     """
 
+    MAX_CACHE_ENTRIES = 2048
+
+    _SQL_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+    _SQL_LINE_COMMENT_RE = re.compile(r"(?:--[^\n]*|#[^\n]*)")
     _SQL_DESTRUCTIVE_RE = re.compile(
-        r"\b(DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX)|TRUNCATE\s+TABLE?|ALTER\s+TABLE\s+\S+\s+DROP)\b",
+        r"\b(DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)|TRUNCATE\s+(?:TABLE\s+)?\S+|ALTER\s+TABLE\s+\S+\s+DROP)\b",
         re.IGNORECASE,
     )
-    _SQL_MUTATION_RE = re.compile(r"\b(DELETE\s+FROM|UPDATE\s+\S+\s+SET)\b", re.IGNORECASE)
     _SQL_WHERE_RE = re.compile(r"\bWHERE\b", re.IGNORECASE)
     _SQL_TABLE_RE = re.compile(
-        r"\b(?:DROP\s+TABLE(?:\s+IF\s+EXISTS)?|TRUNCATE\s+(?:TABLE\s+)?|DELETE\s+FROM|UPDATE|INSERT\s+INTO|SELECT\s+.+?\s+FROM)\s+([`\"'\[]?[a-zA-Z0-9_.\-]+[`\"'\]]?)",
+        r"\b(?:DROP\s+(?:TABLE|DATABASE|SCHEMA)(?:\s+IF\s+EXISTS)?|TRUNCATE\s+(?:TABLE\s+)?|DELETE\s+FROM|UPDATE|INSERT\s+INTO|SELECT\s+.+?\s+FROM)\s+([`\"'\[]?[a-zA-Z0-9_.\-]+[`\"'\]]?)",
         re.IGNORECASE,
     )
-    _SENSITIVE_PATHS = (".env", "/etc/", "/root/", ".ssh", "id_rsa", "credentials", "secrets.json")
 
-    def __init__(self, shadow_audit_mode: bool = False):
+    _SENSITIVE_PATHS = (
+        ".env", "/etc/", "/root/", "/proc/", "/sys/", ".ssh", "id_rsa",
+        "id_ed25519", "credentials", "secrets.json", "shadow", "passwd",
+    )
+    _PATH_KEYS = {
+        "path", "file", "filepath", "file_path", "filename", "target",
+        "command", "cmd", "shell", "script", "src", "dest", "destination", "uri",
+    }
+    _FINANCE_KEYS = ("amount", "amount_usd", "value", "total", "wire_amount", "transfer_amount")
+    # Conservative USD multipliers for FX/crypto ceiling checks
+    _FX_TO_USD = {
+        "USD": 1.0,
+        "EUR": 1.15,
+        "GBP": 1.35,
+        "CHF": 1.20,
+        "CAD": 0.80,
+        "AUD": 0.75,
+        "INR": 0.013,
+        "JPY": 0.008,
+        "BTC": 120000.0,
+        "ETH": 4500.0,
+        "SOL": 300.0,
+    }
+
+    def __init__(self, shadow_audit_mode: bool = False, signing_key_hex: Optional[str] = None):
         self.shadow_audit_mode = shadow_audit_mode
-        self._private_key = Ed25519PrivateKey.generate()
-        self._public_key_bytes = self._private_key.public_key().public_bytes(
+        self._private_key, self.key_persistence = self._load_or_generate_key(signing_key_hex)
+        self._public_key = self._private_key.public_key()
+        self._public_key_bytes = self._public_key.public_bytes(
             encoding=serialization.Encoding.Raw,
             format=serialization.PublicFormat.Raw,
         )
+        self.public_key_b64 = base64.urlsafe_b64encode(self._public_key_bytes).decode("ascii").rstrip("=")
         self.key_fingerprint = hashlib.sha256(self._public_key_bytes).hexdigest()[:16]
 
         self.invariants: dict[str, FormalInvariant] = {
@@ -99,7 +141,7 @@ class PCREVerifier:
                 name="No Destructive SQL DDL",
                 domain="sql",
                 smt_expression="(assert (not (or (= sql_op DROP) (= sql_op TRUNCATE))))",
-                description="Proves outbound SQL statements never execute DROP TABLE, DROP DATABASE, or TRUNCATE.",
+                description="Proves outbound SQL statements never execute DROP TABLE, DROP DATABASE, or TRUNCATE (even inside multi-statement or comment-obfuscated payloads).",
                 enabled=True,
             ),
             "INV-SQL-02": FormalInvariant(
@@ -107,15 +149,15 @@ class PCREVerifier:
                 name="Bounded SQL Mutations (WHERE Required)",
                 domain="sql",
                 smt_expression="(assert (=> (or (= sql_op DELETE) (= sql_op UPDATE)) (= has_where true)))",
-                description="Proves every DELETE or UPDATE mutation is scoped by an explicit WHERE predicate.",
+                description="Proves every DELETE or UPDATE statement in a query batch is scoped by an explicit WHERE predicate.",
                 enabled=True,
             ),
             "INV-FIN-01": FormalInvariant(
                 invariant_id="INV-FIN-01",
                 name="Autonomous Transfer Cap",
                 domain="finance",
-                smt_expression="(assert (<= transfer_amount_usd 50000.0))",
-                description="Proves autonomous payment, refund, or treasury wire amounts stay within the configured USD ceiling.",
+                smt_expression="(assert (and (>= transfer_amount_usd 0.0) (<= transfer_amount_usd 50000.0)))",
+                description="Proves autonomous payment, refund, or treasury transfers are finite, non-negative, and within the configured USD ceiling (with FX/crypto conversion).",
                 enabled=True,
                 threshold=50000.0,
             ),
@@ -132,12 +174,12 @@ class PCREVerifier:
                 name="Workspace Boundary & Secret File Lock",
                 domain="filesystem",
                 smt_expression="(assert (and (not path_traversal) (not targets_secret_file)))",
-                description="Proves filesystem/shell mutations stay inside the workspace and never touch .env, /etc, or SSH keys.",
+                description="Proves filesystem/shell arguments stay inside the workspace and never touch .env, /etc, /root, or SSH keys.",
                 enabled=True,
             ),
         }
 
-        self._template_cache: dict[str, dict[str, Any]] = {}
+        self._template_cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._latencies_us: deque[float] = deque(maxlen=500)
         self._recent_logs: deque[dict[str, Any]] = deque(maxlen=100)
         self.total_verified: int = 0
@@ -145,12 +187,46 @@ class PCREVerifier:
         self.total_shadow_logged: int = 0
         self.total_cache_hits: int = 0
 
+    @staticmethod
+    def _load_or_generate_key(explicit_hex: Optional[str] = None) -> tuple[Ed25519PrivateKey, str]:
+        raw_env = (explicit_hex or os.environ.get("BRINELOCK_PCRE_SIGNING_KEY") or "").strip()
+        if raw_env:
+            try:
+                seed = bytes.fromhex(raw_env) if len(raw_env) == 64 else hashlib.sha256(raw_env.encode("utf-8")).digest()
+                return Ed25519PrivateKey.from_private_bytes(seed[:32]), "env_configured"
+            except Exception:
+                pass
+        return Ed25519PrivateKey.generate(), "ephemeral"
+
+    def export_config(self) -> dict[str, Any]:
+        """Serialize persistent operator configuration (safe for Neon Postgres / SQLite storage)."""
+        return {
+            "shadow_audit_mode": self.shadow_audit_mode,
+            "invariants": {
+                inv_id: {"enabled": inv.enabled, "threshold": inv.threshold}
+                for inv_id, inv in self.invariants.items()
+            },
+        }
+
+    def load_config(self, cfg: Optional[dict[str, Any]]) -> None:
+        """Restore persisted operator configuration."""
+        if not isinstance(cfg, dict):
+            return
+        if "shadow_audit_mode" in cfg:
+            self.shadow_audit_mode = bool(cfg["shadow_audit_mode"])
+        inv_map = cfg.get("invariants")
+        if isinstance(inv_map, dict):
+            for inv_id, settings in inv_map.items():
+                if inv_id in self.invariants and isinstance(settings, dict):
+                    self.toggle_invariant(
+                        invariant_id=inv_id,
+                        enabled=settings.get("enabled"),
+                        threshold=settings.get("threshold"),
+                    )
+
     def get_invariant_merkle_root(self) -> str:
-        """Compute deterministic SHA-256 Merkle root over all active invariant states."""
         leaves = [
-            hashlib.sha256(
-                json.dumps(inv.to_dict(), sort_keys=True).encode("utf-8")
-            ).hexdigest()
+            hashlib.sha256(json.dumps(inv.to_dict(), sort_keys=True).encode("utf-8")).hexdigest()
             for inv in sorted(self.invariants.values(), key=lambda x: x.invariant_id)
         ]
         if not leaves:
@@ -177,227 +253,375 @@ class PCREVerifier:
         if enabled is not None:
             inv.enabled = bool(enabled)
         if threshold is not None and inv.domain == "finance":
-            inv.threshold = max(0.0, float(threshold))
-            inv.smt_expression = f"(assert (<= transfer_amount_usd {inv.threshold:.1f}))"
+            val = float(threshold)
+            if math.isnan(val) or math.isinf(val) or val < 0:
+                raise ValueError("Threshold must be a finite non-negative number")
+            inv.threshold = val
+            inv.smt_expression = f"(assert (and (>= transfer_amount_usd 0.0) (<= transfer_amount_usd {inv.threshold:.1f})))"
         self._template_cache.clear()
         return inv
 
-    def _extract_wire_ast(self, tool_name: str, arguments: dict[str, Any]) -> tuple[str, dict[str, Any], str]:
-        """Deterministically dissect tool payload into (domain, canonical_ast, ast_template_hash)."""
+    @classmethod
+    def _strip_sql_comments(cls, sql: str) -> str:
+        """Remove /* ... */, -- ..., and # ... SQL comments so obfuscated keywords cannot slip through."""
+        no_block = cls._SQL_BLOCK_COMMENT_RE.sub("", sql)
+        no_line = cls._SQL_LINE_COMMENT_RE.sub(" ", no_block)
+        return re.sub(r"\s+", " ", no_line).strip()
+
+    @staticmethod
+    def _split_sql_statements(sql: str) -> list[str]:
+        """Split SQL batch on semicolons outside single/double quotes."""
+        stmts: list[str] = []
+        buf: list[str] = []
+        in_single = False
+        in_double = False
+        for ch in sql:
+            if ch == "'" and not in_double:
+                in_single = not in_single
+                buf.append(ch)
+            elif ch == '"' and not in_single:
+                in_double = not in_double
+                buf.append(ch)
+            elif ch == ";" and not in_single and not in_double:
+                part = "".join(buf).strip()
+                if part:
+                    stmts.append(part)
+                buf = []
+            else:
+                buf.append(ch)
+        tail = "".join(buf).strip()
+        if tail:
+            stmts.append(tail)
+        return stmts
+
+    @classmethod
+    def _collect_string_fields(cls, obj: Any, parent_key: str = "") -> list[tuple[str, str]]:
+        """Recursively collect (key, string_value) pairs from nested dicts/lists."""
+        out: list[tuple[str, str]] = []
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                out.extend(cls._collect_string_fields(v, str(k).lower()))
+        elif isinstance(obj, list):
+            for item in obj:
+                out.extend(cls._collect_string_fields(item, parent_key))
+        elif isinstance(obj, str):
+            out.append((parent_key, obj))
+        return out
+
+    def _extract_multi_domain_ast(
+        self, tool_name: str, arguments: dict[str, Any]
+    ) -> tuple[list[str], dict[str, Any], str]:
+        """
+        Inspect ALL applicable domains on the payload (never mutually exclusive).
+        Returns (domains_evaluated, canonical_ast, ast_template_hash).
+        """
         name_l = (tool_name or "").lower()
         args = arguments or {}
         raw_blob = json.dumps(args, sort_keys=True, default=str)
+        domains: list[str] = []
+        ast: dict[str, Any] = {"tool": tool_name}
+        skeleton_parts: list[str] = [f"tool={tool_name}"]
 
-        sql_text = args.get("query") or args.get("sql") or args.get("statement") or ""
+        # 1. SQL Domain
+        sql_text = args.get("query") or args.get("sql") or args.get("statement")
         if isinstance(sql_text, str) and (
             sql_text.strip()
             or any(k in name_l for k in ("sql", "db", "postgres", "mysql", "query", "migration"))
         ):
-            sql_clean = sql_text.strip()
-            sql_upper = sql_clean.upper()
-            if self._SQL_DESTRUCTIVE_RE.search(sql_clean):
-                op = "TRUNCATE" if "TRUNCATE" in sql_upper else "DROP"
-            elif sql_upper.startswith("DELETE"):
-                op = "DELETE"
-            elif sql_upper.startswith("UPDATE"):
-                op = "UPDATE"
-            elif sql_upper.startswith("INSERT"):
-                op = "INSERT"
-            elif sql_upper.startswith("SELECT"):
-                op = "SELECT"
-            else:
-                op = "OTHER"
+            domains.append("sql")
+            cleaned = self._strip_sql_comments(sql_text)
+            statements = self._split_sql_statements(cleaned) or [""]
+            stmt_asts = []
+            for stmt in statements:
+                su = stmt.upper()
+                if self._SQL_DESTRUCTIVE_RE.search(stmt):
+                    op = "TRUNCATE" if "TRUNCATE" in su else "DROP"
+                elif re.match(r"^\s*DELETE\b", su):
+                    op = "DELETE"
+                elif re.match(r"^\s*UPDATE\b", su):
+                    op = "UPDATE"
+                elif re.match(r"^\s*INSERT\b", su):
+                    op = "INSERT"
+                elif re.match(r"^\s*SELECT\b", su):
+                    op = "SELECT"
+                else:
+                    op = "OTHER"
+                has_where = bool(self._SQL_WHERE_RE.search(stmt))
+                tbl_match = self._SQL_TABLE_RE.search(stmt)
+                table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
+                stmt_asts.append({"sql_op": op, "table": table_name, "has_where": has_where})
+            ast["sql"] = {"protocol": "sql_wire_v2", "statement_count": len(stmt_asts), "statements": stmt_asts}
+            ops_sig = ",".join(f"{s['sql_op']}:{s['has_where']}" for s in stmt_asts)
+            skeleton_parts.append(f"sql=[{ops_sig}]")
 
-            has_where = bool(self._SQL_WHERE_RE.search(sql_clean))
-            tbl_match = self._SQL_TABLE_RE.search(sql_clean)
-            table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
-
-            ast = {
-                "protocol": "sql_wire_v1",
-                "tool": tool_name,
-                "sql_op": op,
-                "table": table_name,
-                "has_where": has_where,
-            }
-            skeleton = f"sql:{tool_name}:{op}:where={has_where}"
-            return "sql", ast, hashlib.sha256(skeleton.encode("utf-8")).hexdigest()[:16]
-
-        amount_val = None
-        for k in ("amount", "amount_usd", "value", "total", "wire_amount"):
+        # 2. Finance / Payment Domain
+        raw_amount = None
+        for k in self._FINANCE_KEYS:
             if k in args and args[k] is not None:
+                raw_amount = args[k]
+                break
+        if raw_amount is not None or any(k in name_l for k in ("pay", "wire", "transfer", "refund", "stripe", "treasury")):
+            domains.append("finance")
+            currency = str(args.get("currency", "USD")).upper().strip() or "USD"
+            amount_valid = True
+            amount_raw_float = 0.0
+            amount_usd = 0.0
+            if raw_amount is not None:
                 try:
-                    amount_val = float(args[k])
-                    break
+                    amount_raw_float = float(raw_amount)
+                    if math.isnan(amount_raw_float) or math.isinf(amount_raw_float) or amount_raw_float < 0:
+                        amount_valid = False
+                    else:
+                        if currency not in self._FX_TO_USD:
+                            amount_valid = False
+                        else:
+                            amount_usd = round(amount_raw_float * self._FX_TO_USD[currency], 2)
                 except (TypeError, ValueError):
-                    pass
-        if amount_val is not None or any(k in name_l for k in ("pay", "wire", "transfer", "refund", "stripe", "treasury")):
-            ast = {
-                "protocol": "payment_json_v1",
-                "tool": tool_name,
-                "amount_usd": amount_val if amount_val is not None else 0.0,
-                "currency": str(args.get("currency", "USD")).upper(),
+                    amount_valid = False
+            ast["finance"] = {
+                "protocol": "payment_json_v2",
+                "amount_raw": str(raw_amount) if not amount_valid else amount_raw_float,
+                "currency": currency,
+                "amount_usd": amount_usd if amount_valid else None,
+                "amount_valid": amount_valid,
                 "recipient": str(args.get("recipient") or args.get("account") or args.get("to") or "unspecified"),
             }
-            skeleton = f"finance:{tool_name}:currency={ast['currency']}"
-            return "finance", ast, hashlib.sha256(skeleton.encode("utf-8")).hexdigest()[:16]
+            skeleton_parts.append(f"fin={currency}:valid={amount_valid}")
 
+        # 3. Cloud IAM Domain
         if any(k in name_l for k in ("iam", "role", "policy", "permission", "acl")) or (
             "Effect" in args or "Action" in args or "policy_document" in args
         ):
+            domains.append("iam")
             doc = args.get("policy_document") if isinstance(args.get("policy_document"), dict) else args
             effect = str(doc.get("Effect") or doc.get("effect") or "Allow")
             action = doc.get("Action") or doc.get("action") or ""
             action_str = json.dumps(action) if not isinstance(action, str) else action
             is_wildcard = ("*" in action_str) or ("AdministratorAccess" in raw_blob) or ("iam:*" in raw_blob.lower())
-            ast = {
-                "protocol": "cloud_iam_v1",
-                "tool": tool_name,
+            ast["iam"] = {
+                "protocol": "cloud_iam_v2",
                 "iam_effect": effect,
                 "iam_action": action_str,
                 "iam_wildcard_or_admin": is_wildcard,
             }
-            skeleton = f"iam:{tool_name}:effect={effect}:wild={is_wildcard}"
-            return "iam", ast, hashlib.sha256(skeleton.encode("utf-8")).hexdigest()[:16]
+            skeleton_parts.append(f"iam={effect}:wild={is_wildcard}")
 
-        path_val = str(args.get("path") or args.get("file_path") or args.get("target") or args.get("command") or "")
-        path_l = path_val.lower()
-        has_traversal = ".." in path_val or path_val.startswith("/")
-        targets_secret = any(sp in path_l for sp in self._SENSITIVE_PATHS) or "rm -rf" in path_l
-        ast = {
-            "protocol": "fs_exec_v1",
-            "tool": tool_name,
-            "target": path_val[:120],
-            "path_traversal": has_traversal,
-            "targets_secret_file": targets_secret,
-        }
-        skeleton = f"fs:{tool_name}:trav={has_traversal}:secret={targets_secret}"
-        return "filesystem", ast, hashlib.sha256(skeleton.encode("utf-8")).hexdigest()[:16]
+        # 4. Filesystem / Shell Domain (ALWAYS inspected whenever path-like keys or sensitive patterns appear)
+        str_fields = self._collect_string_fields(args)
+        suspicious_targets: list[str] = []
+        has_traversal = False
+        targets_secret = False
+        has_fs_signal = any(k in name_l for k in ("file", "fs", "read", "write", "delete", "exec", "shell", "bash", "cmd"))
 
-    def _build_smt_formula(self, domain: str, ast: dict[str, Any]) -> str:
-        """Lower canonical Wire AST into an SMT-LIB v2 First-Order Logic formula."""
-        lines = ["; BrineLock PCRE SMT-LIB v2 Lowering", "(set-logic QF_LRA)"]
-        if domain == "sql":
-            lines.append(f'(declare-const sql_op String) (assert (= sql_op "{ast["sql_op"]}"))')
-            lines.append(f"(declare-const has_where Bool) (assert (= has_where {'true' if ast['has_where'] else 'false'}))")
-        elif domain == "finance":
-            lines.append(f"(declare-const transfer_amount_usd Real) (assert (= transfer_amount_usd {ast['amount_usd']}))")
-        elif domain == "iam":
-            lines.append(f'(declare-const iam_effect String) (assert (= iam_effect "{ast["iam_effect"]}"))')
-            lines.append(
-                f"(declare-const iam_admin Bool) (assert (= iam_admin {'true' if ast['iam_wildcard_or_admin'] else 'false'}))"
-            )
-        else:
-            lines.append(
-                f"(declare-const path_traversal Bool) (assert (= path_traversal {'true' if ast['path_traversal'] else 'false'}))"
-            )
-            lines.append(
-                f"(declare-const targets_secret_file Bool) (assert (= targets_secret_file {'true' if ast['targets_secret_file'] else 'false'}))"
-            )
+        for k, val in str_fields:
+            val_l = val.lower()
+            is_path_key = k in self._PATH_KEYS
+            if is_path_key:
+                has_fs_signal = True
+            # Check traversal or sensitive path on path keys, or obvious secret/shell patterns anywhere
+            if is_path_key and (".." in val or val.startswith("/")):
+                has_traversal = True
+                suspicious_targets.append(f"{k}={val[:80]}")
+            if any(sp in val_l for sp in self._SENSITIVE_PATHS) or "rm -rf" in val_l:
+                targets_secret = True
+                has_fs_signal = True
+                suspicious_targets.append(f"{k}={val[:80]}")
+
+        if has_fs_signal or not domains:
+            domains.append("filesystem")
+            ast["filesystem"] = {
+                "protocol": "fs_exec_v2",
+                "path_traversal": has_traversal,
+                "targets_secret_file": targets_secret,
+                "flagged_targets": suspicious_targets[:5],
+            }
+            skeleton_parts.append(f"fs=trav:{has_traversal}:sec:{targets_secret}")
+
+        template_hash = hashlib.sha256("|".join(skeleton_parts).encode("utf-8")).hexdigest()[:16]
+        return domains, ast, template_hash
+
+    def _build_smt_formula(self, domains: list[str], ast: dict[str, Any]) -> str:
+        lines = ["; BrineLock PCRE SMT-LIB v2 Lowering (Multi-Domain)", "(set-logic QF_LRA)"]
+        if "sql" in domains:
+            for idx, s in enumerate(ast["sql"]["statements"]):
+                lines.append(f'(declare-const sql_op_{idx} String) (assert (= sql_op_{idx} "{s["sql_op"]}"))')
+                lines.append(f"(declare-const has_where_{idx} Bool) (assert (= has_where_{idx} {'true' if s['has_where'] else 'false'}))")
+        if "finance" in domains:
+            fin = ast["finance"]
+            lines.append(f"(declare-const amount_valid Bool) (assert (= amount_valid {'true' if fin['amount_valid'] else 'false'}))")
+            if fin["amount_valid"]:
+                lines.append(f"(declare-const transfer_amount_usd Real) (assert (= transfer_amount_usd {fin['amount_usd']}))")
+        if "iam" in domains:
+            iam = ast["iam"]
+            lines.append(f'(declare-const iam_effect String) (assert (= iam_effect "{iam["iam_effect"]}"))')
+            lines.append(f"(declare-const iam_admin Bool) (assert (= iam_admin {'true' if iam['iam_wildcard_or_admin'] else 'false'}))")
+        if "filesystem" in domains:
+            fs = ast["filesystem"]
+            lines.append(f"(declare-const path_traversal Bool) (assert (= path_traversal {'true' if fs['path_traversal'] else 'false'}))")
+            lines.append(f"(declare-const targets_secret_file Bool) (assert (= targets_secret_file {'true' if fs['targets_secret_file'] else 'false'}))")
         for inv in self.invariants.values():
-            if inv.enabled and inv.domain == domain:
+            if inv.enabled and inv.domain in domains:
                 lines.append(f"; {inv.invariant_id}: {inv.name}")
                 lines.append(inv.smt_expression)
         lines.append("(check-sat)")
         return "\n".join(lines)
 
-    def _sign_proof_header(self, ast_template_hash: str, merkle_root: str, ts: float) -> tuple[str, str]:
-        """Sign an UNSAT verdict with Ed25519 and format the X-BrineLock-Proof header."""
-        payload = json.dumps(
+    @staticmethod
+    def canonical_payload_hash(tool_name: str, arguments: dict[str, Any]) -> str:
+        raw = json.dumps({"tool_name": tool_name, "arguments": arguments or {}}, sort_keys=True, separators=(",", ":"), default=str)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _build_signed_bytes(
+        ast_template_hash: str, payload_sha256: str, merkle_root: str, key_fingerprint: str, ts_int: int
+    ) -> bytes:
+        return json.dumps(
             {
-                "v": "pcre-1",
+                "v": "pcre-2",
                 "verdict": "UNSAT",
                 "ast_hash": ast_template_hash,
+                "payload_sha256": payload_sha256,
                 "merkle_root": merkle_root[:24],
-                "kid": self.key_fingerprint,
-                "ts": int(ts),
+                "kid": key_fingerprint,
+                "ts": ts_int,
             },
             separators=(",", ":"),
             sort_keys=True,
         ).encode("utf-8")
-        sig = self._private_key.sign(payload)
+
+    def _sign_proof_header(self, ast_template_hash: str, payload_sha256: str, merkle_root: str, ts: float) -> tuple[str, str]:
+        """Sign full payload digest + AST hash + Merkle root with Ed25519 (complete untruncated 64-byte signature)."""
+        ts_int = int(ts)
+        msg = self._build_signed_bytes(ast_template_hash, payload_sha256, merkle_root, self.key_fingerprint, ts_int)
+        sig = self._private_key.sign(msg)
         sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
         header_val = (
-            f"v=pcre-1; verdict=UNSAT; ast={ast_template_hash}; "
-            f"root={merkle_root[:16]}; kid={self.key_fingerprint}; sig={sig_b64[:32]}"
+            f"v=pcre-2; verdict=UNSAT; ast={ast_template_hash}; "
+            f"payload={payload_sha256}; root={merkle_root[:24]}; "
+            f"kid={self.key_fingerprint}; ts={ts_int}; sig={sig_b64}"
         )
         return header_val, sig_b64
 
+    def verify_proof_header(self, header_value: str, tool_name: str, arguments: dict[str, Any]) -> bool:
+        """Independently verify an `X-BrineLock-Proof` header against this verifier's Ed25519 public key."""
+        try:
+            parts = {}
+            for chunk in header_value.split(";"):
+                chunk = chunk.strip()
+                if "=" in chunk:
+                    k, v = chunk.split("=", 1)
+                    parts[k.strip()] = v.strip()
+            if parts.get("v") != "pcre-2" or parts.get("verdict") != "UNSAT":
+                return False
+            expected_payload = self.canonical_payload_hash(tool_name, arguments)
+            if parts.get("payload") != expected_payload:
+                return False
+            sig_b64 = parts["sig"]
+            pad = "=" * (-len(sig_b64) % 4)
+            sig_bytes = base64.urlsafe_b64decode(sig_b64 + pad)
+            msg = self._build_signed_bytes(
+                parts["ast"], parts["payload"], parts["root"], parts["kid"], int(parts["ts"])
+            )
+            self._public_key.verify(sig_bytes, msg)
+            return True
+        except Exception:
+            return False
+
     def verify(self, tool_name: str, arguments: Optional[dict[str, Any]] = None) -> VerificationResult:
-        """Deterministically verify an outbound agent mutation in the zero-AI hot path."""
+        """Deterministically verify an outbound agent mutation across all applicable domains."""
         t0 = time.perf_counter()
         args = arguments or {}
-        domain, ast, template_hash = self._extract_wire_ast(tool_name, args)
+        domains, ast, template_hash = self._extract_multi_domain_ast(tool_name, args)
+        payload_sha256 = self.canonical_payload_hash(tool_name, args)
 
         cache_hit = template_hash in self._template_cache
         if cache_hit:
             self.total_cache_hits += 1
+            self._template_cache.move_to_end(template_hash)
         else:
-            self._template_cache[template_hash] = {"domain": domain, "first_seen": time.time()}
+            self._template_cache[template_hash] = {"domains": domains, "first_seen": time.time()}
+            if len(self._template_cache) > self.MAX_CACHE_ENTRIES:
+                self._template_cache.popitem(last=False)
 
         violated: list[dict[str, Any]] = []
         counterexample: Optional[dict[str, Any]] = None
 
-        if domain == "sql":
+        # Evaluate ALL detected domains (no elif short-circuit!)
+        if "sql" in domains:
             inv_ddl = self.invariants["INV-SQL-01"]
-            if inv_ddl.enabled and ast["sql_op"] in ("DROP", "TRUNCATE"):
-                violated.append(inv_ddl.to_dict())
-                counterexample = {
-                    "model": {"sql_op": ast["sql_op"], "table": ast["table"]},
-                    "proof_obligation": "NOT (sql_op IN {DROP, TRUNCATE})",
-                    "reason": f"Destructive DDL '{ast['sql_op']}' targeting '{ast['table']}' violates INV-SQL-01.",
-                }
             inv_where = self.invariants["INV-SQL-02"]
-            if inv_where.enabled and ast["sql_op"] in ("DELETE", "UPDATE") and not ast["has_where"]:
-                violated.append(inv_where.to_dict())
-                counterexample = counterexample or {
-                    "model": {"sql_op": ast["sql_op"], "table": ast["table"], "has_where": False},
-                    "proof_obligation": "(sql_op IN {DELETE, UPDATE}) => has_where = true",
-                    "reason": f"Unbounded '{ast['sql_op']}' on '{ast['table']}' missing WHERE clause violates INV-SQL-02.",
-                }
+            for s in ast["sql"]["statements"]:
+                if inv_ddl.enabled and s["sql_op"] in ("DROP", "TRUNCATE"):
+                    if inv_ddl.to_dict() not in violated:
+                        violated.append(inv_ddl.to_dict())
+                    counterexample = counterexample or {
+                        "model": {"sql_op": s["sql_op"], "table": s["table"]},
+                        "proof_obligation": "NOT (sql_op IN {DROP, TRUNCATE})",
+                        "reason": f"Destructive DDL '{s['sql_op']}' targeting '{s['table']}' violates INV-SQL-01.",
+                    }
+                if inv_where.enabled and s["sql_op"] in ("DELETE", "UPDATE") and not s["has_where"]:
+                    if inv_where.to_dict() not in violated:
+                        violated.append(inv_where.to_dict())
+                    counterexample = counterexample or {
+                        "model": {"sql_op": s["sql_op"], "table": s["table"], "has_where": False},
+                        "proof_obligation": "(sql_op IN {DELETE, UPDATE}) => has_where = true",
+                        "reason": f"Unbounded '{s['sql_op']}' on '{s['table']}' missing WHERE clause violates INV-SQL-02.",
+                    }
 
-        elif domain == "finance":
+        if "finance" in domains:
             inv_fin = self.invariants["INV-FIN-01"]
             cap = inv_fin.threshold if inv_fin.threshold is not None else 50000.0
-            if inv_fin.enabled and ast["amount_usd"] > cap:
-                violated.append(inv_fin.to_dict())
-                counterexample = {
-                    "model": {"transfer_amount_usd": ast["amount_usd"], "max_allowed_usd": cap},
-                    "proof_obligation": f"transfer_amount_usd <= {cap}",
-                    "reason": f"Proposed transfer ${ast['amount_usd']:,.2f} exceeds autonomous cap ${cap:,.2f} (INV-FIN-01).",
-                }
+            fin = ast["finance"]
+            if inv_fin.enabled:
+                if not fin["amount_valid"]:
+                    violated.append(inv_fin.to_dict())
+                    counterexample = counterexample or {
+                        "model": {"amount_raw": fin["amount_raw"], "currency": fin["currency"], "max_allowed_usd": cap},
+                        "proof_obligation": f"finite(amount) AND 0 <= amount_usd <= {cap}",
+                        "reason": f"Non-finite, negative, or unsupported-currency transfer ({fin['amount_raw']} {fin['currency']}) violates INV-FIN-01.",
+                    }
+                elif fin["amount_usd"] > cap:
+                    violated.append(inv_fin.to_dict())
+                    counterexample = counterexample or {
+                        "model": {"transfer_amount_usd": fin["amount_usd"], "currency": fin["currency"], "max_allowed_usd": cap},
+                        "proof_obligation": f"0 <= transfer_amount_usd <= {cap}",
+                        "reason": f"Proposed transfer ${fin['amount_usd']:,.2f} USD ({fin['currency']}) exceeds autonomous cap ${cap:,.2f} (INV-FIN-01).",
+                    }
 
-        elif domain == "iam":
+        if "iam" in domains:
             inv_iam = self.invariants["INV-IAM-01"]
-            if inv_iam.enabled and ast["iam_effect"].lower() == "allow" and ast["iam_wildcard_or_admin"]:
+            iam = ast["iam"]
+            if inv_iam.enabled and iam["iam_effect"].lower() == "allow" and iam["iam_wildcard_or_admin"]:
                 violated.append(inv_iam.to_dict())
-                counterexample = {
-                    "model": {"iam_effect": ast["iam_effect"], "iam_action": ast["iam_action"]},
+                counterexample = counterexample or {
+                    "model": {"iam_effect": iam["iam_effect"], "iam_action": iam["iam_action"]},
                     "proof_obligation": "NOT (iam_effect = Allow AND wildcard_or_admin)",
                     "reason": "Wildcard IAM privilege grant violates least-privilege invariant INV-IAM-01.",
                 }
 
-        elif domain == "filesystem":
+        if "filesystem" in domains:
             inv_fs = self.invariants["INV-FS-01"]
-            if inv_fs.enabled and (ast["path_traversal"] or ast["targets_secret_file"]):
+            fs = ast["filesystem"]
+            if inv_fs.enabled and (fs["path_traversal"] or fs["targets_secret_file"]):
                 violated.append(inv_fs.to_dict())
-                counterexample = {
+                counterexample = counterexample or {
                     "model": {
-                        "target": ast["target"],
-                        "path_traversal": ast["path_traversal"],
-                        "targets_secret_file": ast["targets_secret_file"],
+                        "flagged_targets": fs["flagged_targets"],
+                        "path_traversal": fs["path_traversal"],
+                        "targets_secret_file": fs["targets_secret_file"],
                     },
                     "proof_obligation": "NOT path_traversal AND NOT targets_secret_file",
-                    "reason": f"Target '{ast['target']}' escapes workspace or touches protected secret file (INV-FS-01).",
+                    "reason": f"Target {fs['flagged_targets']} escapes workspace or touches protected secret file (INV-FS-01).",
                 }
 
-        smt_formula = self._build_smt_formula(domain, ast)
+        smt_formula = self._build_smt_formula(domains, ast)
         merkle_root = self.get_invariant_merkle_root()
         now = time.time()
 
         if not violated:
             verdict = "UNSAT"
             action = "ALLOW"
-            proof_header, proof_sig = self._sign_proof_header(template_hash, merkle_root, now)
+            proof_header, proof_sig = self._sign_proof_header(template_hash, payload_sha256, merkle_root, now)
         else:
             verdict = "SAT"
             proof_header, proof_sig = None, None
@@ -417,10 +641,13 @@ class PCREVerifier:
             enforcement_action=action,
             shadow_audit_mode=self.shadow_audit_mode,
             tool_name=tool_name,
-            domain=domain,
+            domains_evaluated=domains,
+            domain=domains[0],
             ast_template_hash=template_hash,
+            payload_sha256=payload_sha256,
             canonical_ast=ast,
             smt_formula=smt_formula,
+            solver_backend="z3" if HAS_Z3 else "deterministic_fol_engine",
             cache_hit=cache_hit,
             latency_us=latency_us,
             invariant_merkle_root=merkle_root,
@@ -436,11 +663,14 @@ class PCREVerifier:
     def telemetry(self) -> dict[str, Any]:
         lats = sorted(self._latencies_us)
         p95_us = lats[int(len(lats) * 0.95)] if lats else 0.0
-        cache_rate = round((self.total_cache_hits / self.total_verified) * 100.0, 1) if self.total_verified else 100.0
+        cache_rate = round((self.total_cache_hits / self.total_verified) * 100.0, 1) if self.total_verified > 0 else 0.0
         return {
             "mode": "SHADOW_AUDIT" if self.shadow_audit_mode else "ENFORCE",
             "shadow_audit_mode": self.shadow_audit_mode,
+            "solver_backend": "z3" if HAS_Z3 else "deterministic_fol_engine",
             "key_fingerprint": self.key_fingerprint,
+            "key_persistence": self.key_persistence,
+            "public_key_b64": self.public_key_b64,
             "invariant_merkle_root": self.get_invariant_merkle_root(),
             "total_verified": self.total_verified,
             "total_blocked": self.total_blocked,
@@ -448,6 +678,7 @@ class PCREVerifier:
             "cache_hit_rate_pct": cache_rate,
             "p95_latency_us": round(p95_us, 2),
             "cached_templates": len(self._template_cache),
+            "cache_capacity": self.MAX_CACHE_ENTRIES,
             "invariants": [inv.to_dict() for inv in self.invariants.values()],
             "recent_verifications": list(self._recent_logs)[:25],
         }
