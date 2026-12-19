@@ -485,11 +485,11 @@ with guard(subject="prod_billing_agent") as session:
   <footer class="w-full bg-[#09090B]/90 backdrop-blur-md border-t border-white/10 text-zinc-400 py-10 relative z-10">
     <div class="max-w-7xl mx-auto px-6 space-y-6 text-xs">
       <div class="flex flex-col sm:flex-row justify-between items-center gap-6">
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-center sm:text-left">
           <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock" class="w-6 h-6 shrink-0"/>
           <span class="font-bold text-white tracking-tight">BRINE LOCK</span>
-          <span>&middot;</span>
-          <span>The Safety Switch for Autonomous AI Agents</span>
+          <span class="hidden sm:inline">&middot;</span>
+          <span class="w-full sm:w-auto">The Safety Switch for Autonomous AI Agents</span>
         </div>
         <div class="flex flex-wrap items-center justify-center sm:justify-end gap-6">
           <a class="hover:text-white transition-colors" href="/dashboard">Console</a>
@@ -502,7 +502,7 @@ with guard(subject="prod_billing_agent") as session:
         </div>
       </div>
 
-      <div class="pt-5 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+      <div class="pt-5 border-t border-white/[0.08] flex items-center justify-center sm:justify-start text-center sm:text-left">
         <div class="inline-flex items-center gap-2.5 text-[#A1A1AA]">
           <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="26" height="26" class="bl-footer-avatar"/>
           <span>
@@ -510,7 +510,6 @@ with guard(subject="prod_billing_agent") as session:
             <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'footer_linkedin')" class="text-white/90 hover:text-white font-medium hover:underline underline-offset-4 transition-colors">Tanmay Jain</a>
           </span>
         </div>
-        <span class="text-zinc-500 font-mono-code text-[11px]">Execution-boundary security for AI agents</span>
       </div>
     </div>
   </footer>
