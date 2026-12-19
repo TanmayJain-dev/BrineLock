@@ -32,6 +32,11 @@ class DatabaseUnavailableError(RuntimeError):
     pass
 
 
+class PolicyCorruptError(RuntimeError):
+    """Raised when persisted PCRE policy JSON is corrupted (fail-closed)."""
+    pass
+
+
 @dataclass
 class UserAccount:
     id: int
@@ -143,6 +148,12 @@ class UserStore:
                             expires_at DOUBLE PRECISION NOT NULL
                         );
                     """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS consumed_hitl_jtis (
+                            jti TEXT PRIMARY KEY,
+                            expires_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
                     for col_sql in (
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
@@ -178,6 +189,12 @@ class UserStore:
                         last_used_at REAL,
                         is_active INTEGER DEFAULT 1,
                         FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS consumed_hitl_jtis (
+                        jti TEXT PRIMARY KEY,
+                        expires_at REAL NOT NULL
                     )
                 """)
                 cur.execute("""
@@ -686,8 +703,8 @@ class UserStore:
             return json.loads(raw)
         except DatabaseUnavailableError:
             raise
-        except json.JSONDecodeError:
-            return None
+        except json.JSONDecodeError as exc:
+            raise PolicyCorruptError(f"Corrupt persisted PCRE policy JSON for user {user_id}") from exc
         finally:
             conn.close()
 
@@ -701,6 +718,30 @@ class UserStore:
             else:
                 cur.execute("UPDATE users SET pcre_config_json = ? WHERE id = ?", (raw, user_id))
             conn.commit()
+        finally:
+            conn.close()
+
+
+    def consume_hitl_jti(self, jti: str, expires_at: float) -> bool:
+        """Atomically consume a single-use HITL token JTI. Returns True once, False on replay."""
+        if not jti:
+            return False
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute(
+                    "INSERT INTO consumed_hitl_jtis (jti, expires_at) VALUES (%s, %s) ON CONFLICT (jti) DO NOTHING",
+                    (jti, float(expires_at)),
+                )
+            else:
+                cur.execute(
+                    "INSERT OR IGNORE INTO consumed_hitl_jtis (jti, expires_at) VALUES (?, ?)",
+                    (jti, float(expires_at)),
+                )
+            inserted = cur.rowcount == 1
+            conn.commit()
+            return inserted
         finally:
             conn.close()
 

@@ -51,7 +51,7 @@ from brinelock.core.exceptions import (
     SentinelError,
 )
 from brinelock.core.secret_shield import SecretShieldViolationError
-from brinelock.web.auth import AuthStore, DatabaseUnavailableError, PSYCOPG2_AVAILABLE, UserAccount
+from brinelock.web.auth import AuthStore, DatabaseUnavailableError, PolicyCorruptError, PSYCOPG2_AVAILABLE, UserAccount
 if PSYCOPG2_AVAILABLE:
     import psycopg2
 from brinelock.notifications import OTPManager, MobileNotifier, NotificationProviderNotConfiguredError
@@ -178,6 +178,13 @@ def create_app(session: Optional[VibeSession] = None):
             content={"detail": "Authentication database is temporarily unavailable. Check DATABASE_URL."},
         )
 
+    @app.exception_handler(PolicyCorruptError)
+    async def policy_corrupt_handler(request: Request, exc: PolicyCorruptError):
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Persisted PCRE policy configuration is corrupted; failing closed."},
+        )
+
     if PSYCOPG2_AVAILABLE:
         @app.exception_handler(psycopg2.Error)
         async def psycopg2_error_handler(request: Request, exc: Exception):
@@ -203,6 +210,14 @@ def create_app(session: Optional[VibeSession] = None):
     img_dir = os.path.join(os.path.dirname(__file__), "static", "img")
 
     _SAFE_HOST_RE = re.compile(r"^[a-zA-Z0-9.\-]+(?::\d{1,5})?$")
+
+    def _is_https_request(req: Optional[Request] = None) -> bool:
+        if os.environ.get("BRINELOCK_COOKIE_SECURE") == "1" or os.environ.get("VERCEL"):
+            return True
+        if req is not None:
+            proto = (req.headers.get("x-forwarded-proto") or req.url.scheme or "").split(",")[0].strip().lower()
+            return proto == "https"
+        return False
 
     def get_google_redirect_uri(req: Request) -> str:
         if os.environ.get("GOOGLE_REDIRECT_URI"):
@@ -446,7 +461,7 @@ def create_app(session: Optional[VibeSession] = None):
         try:
             user = auth_store.register_user(payload.email, payload.password)
             sess_token = auth_store.create_session(user.id)
-            response.set_cookie("brinelock_session", sess_token, httponly=True, samesite="lax", max_age=86400 * 30)
+            response.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(), samesite="lax", max_age=86400 * 30)
             keys = auth_store.list_api_keys(user.id)
             primary_key = keys[0]["key"] if keys else ""
             return {
@@ -465,7 +480,7 @@ def create_app(session: Optional[VibeSession] = None):
             raise HTTPException(status_code=401, detail="Invalid email or password")
 
         sess_token = auth_store.create_session(user.id)
-        response.set_cookie("brinelock_session", sess_token, httponly=True, samesite="lax", max_age=86400 * 30)
+        response.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(), samesite="lax", max_age=86400 * 30)
         keys = auth_store.list_api_keys(user.id)
         primary_key = keys[0]["key"] if keys else auth_store.create_api_key(user.id)
 
@@ -517,7 +532,7 @@ def create_app(session: Optional[VibeSession] = None):
             "prompt": "select_account",
         })
         resp = RedirectResponse(url=f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
-        resp.set_cookie("brinelock_oauth_state", state, httponly=True, samesite="lax", max_age=600)
+        resp.set_cookie("brinelock_oauth_state", state, httponly=True, secure=_is_https_request(request), samesite="lax", max_age=600)
         return resp
 
     @app.get("/api/auth/google/callback", name="google_auth_callback")
@@ -574,7 +589,7 @@ def create_app(session: Optional[VibeSession] = None):
         resp = RedirectResponse(url="/dashboard")
         resp.delete_cookie("brinelock_oauth_state")
         resp.delete_cookie("sentinel_oauth_state")
-        resp.set_cookie("brinelock_session", sess_token, httponly=True, samesite="lax", max_age=86400 * 30)
+        resp.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(request), samesite="lax", max_age=86400 * 30)
         return resp
 
     def _is_admin_request(request: Request, user: Optional[UserAccount]) -> bool:
@@ -1249,13 +1264,17 @@ def create_app(session: Optional[VibeSession] = None):
         if pcre_result.proof_header:
             response.headers["X-BrineLock-Proof"] = pcre_result.proof_header
 
-        # Fail-closed PCRE enforcement before any tool executor runs (requires cryptographic HITL proof to override)
-        has_valid_hitl = bool(
-            payload.hitl_approval_token
-            and sess.authority.verify_hitl_approval(
-                payload.hitl_approval_token, payload.tool_name, payload.arguments
-            )
-        )
+        # Fail-closed PCRE enforcement before any tool executor runs (requires single-use cryptographic HITL proof)
+        has_valid_hitl = False
+        if pcre_result.enforcement_action == "BLOCK" and payload.hitl_approval_token:
+            if sess.authority.verify_hitl_approval(
+                payload.hitl_approval_token, payload.tool_name, payload.arguments, consume=False
+            ):
+                claims = sess.authority.extract_hitl_claims(payload.hitl_approval_token) or {}
+                jti = claims.get("jti", "")
+                exp = claims.get("expires_at", time.time() + 300)
+                if jti and auth_store.consume_hitl_jti(jti, exp):
+                    has_valid_hitl = True
         if pcre_result.enforcement_action == "BLOCK" and not has_valid_hitl:
             reason = (pcre_result.counterexample or {}).get("reason", "PCRE formal invariant violation")
             req_item = app_mgr.queue_request(

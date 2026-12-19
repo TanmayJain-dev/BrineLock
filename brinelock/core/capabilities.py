@@ -251,6 +251,7 @@ class CapabilityAuthority:
             self._root_secret = os.urandom(32)
         else:
             self._root_secret = root_secret
+        self._consumed_hitl_jtis: set[str] = set()
 
     def mint_root_token(
         self,
@@ -363,6 +364,7 @@ class CapabilityAuthority:
         now = time.time()
         payload = json.dumps({
             "type": "HITL_APPROVAL_CLASS_C",
+            "jti": str(uuid.uuid4()),
             "tool_name": tool_name,
             "args_hash": hashlib.sha256(json.dumps(arguments, sort_keys=True).encode()).hexdigest(),
             "operator_id": operator_id,
@@ -378,7 +380,23 @@ class CapabilityAuthority:
 
         return f"{payload}|SIG|{sig}"
 
-    def verify_hitl_approval(self, approval_token: str, tool_name: str, arguments: dict[str, Any]) -> bool:
+    @staticmethod
+    def extract_hitl_claims(approval_token: str) -> Optional[dict[str, Any]]:
+        try:
+            parts = approval_token.split("|SIG|")
+            if len(parts) != 2:
+                return None
+            return json.loads(parts[0])
+        except Exception:
+            return None
+
+    def verify_hitl_approval(
+        self,
+        approval_token: str,
+        tool_name: str,
+        arguments: dict[str, Any],
+        consume: bool = True,
+    ) -> bool:
         try:
             parts = approval_token.split("|SIG|")
             if len(parts) != 2:
@@ -405,6 +423,14 @@ class CapabilityAuthority:
             args_hash = hashlib.sha256(json.dumps(arguments, sort_keys=True).encode()).hexdigest()
             if data.get("args_hash") != args_hash:
                 return False
+
+            jti = data.get("jti")
+            if not hasattr(self, "_consumed_hitl_jtis"):
+                self._consumed_hitl_jtis = set()
+            if jti and jti in self._consumed_hitl_jtis:
+                return False
+            if consume and jti:
+                self._consumed_hitl_jtis.add(jti)
 
             return True
         except Exception:

@@ -1,19 +1,22 @@
 """
-BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v3 Production-Hardened)
+BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v4 Hardened)
 
-Provides a zero-AI hot-path deterministic policy engine that:
-1. Evaluates ALL applicable security domains (SQL, Finance, Cloud IAM, Filesystem/Shell)
-   simultaneously—never skipping a domain due to mutually exclusive routing.
-2. Normalizes SQL comments both with space-substitution (catches DROP/*x*/TABLE) and
-   token-fusion (catches DE/**/LETE), splits multi-statement batches with backslash &
-   doubled-quote escape handling, and rejects tautological WHERE predicates (1=1, TRUE).
-3. Recursively inspects nested financial payloads (rejecting bool, NaN, Inf, negatives,
-   and high-value FX/crypto transfers) and AWS IAM Statement[] arrays.
-4. Double URL-decodes path/command arguments before traversal checks and scopes sensitive
-   filename rules strictly to path/command keys (eliminating false positives on prose/CSS).
-5. Signs the FULL canonical payload digest with an Ed25519 key (configurable via
-   BRINELOCK_PCRE_SIGNING_KEY, failing loud on malformed keys) and emits an untruncated,
-   independently verifiable `X-BrineLock-Proof` header with `kid` and `ts` freshness checks.
+Zero-AI hot-path deterministic policy engine featuring:
+1. Multi-domain simultaneous evaluation (SQL, Finance, Cloud IAM, Filesystem/Shell).
+2. Hardened SQL analysis: dual comment normalization (DROP/*x*/TABLE + DE/**/LETE),
+   escaped-quote batch splitting, CTE subquery extraction (WITH ... AS (DELETE ...)),
+   EXPLAIN ANALYZE stripping, and semantic WHERE tautology rejection (1=1 LIMIT N,
+   1 < 2, id = id, TRUE).
+3. Hardened IAM analysis: Statement[] traversal, NotAction detection, Principal:"*"
+   detection, and privilege-escalation action checks (iam:AttachUserPolicy, sts:AssumeRole, etc.).
+4. Rolling-window finance anti-structuring ($30k + $30k > $50k cap caught), nested
+   payload recursion, bool/NaN/Inf/negative rejection, and conservative FX ceilings.
+5. Shell quote-split unquoting via shlex (`cat /e't'c/passwd` caught), fixed-point
+   URL decoding (max 5 passes, fail-closed if still changing), and workspace-rooted
+   filesystem allowlisting (`/app/src/index.ts` allowed, `/etc/passwd` blocked).
+6. Full untruncated Ed25519 signing over canonical payload SHA-256 with `kid`, `ts`,
+   and optional `expected_root` Merkle policy verification, plus non-destructive
+   config reloads (cache only clears when invariants actually change).
 """
 
 from __future__ import annotations
@@ -23,7 +26,9 @@ import hashlib
 import json
 import math
 import os
+import posixpath
 import re
+import shlex
 import time
 import urllib.parse
 from collections import OrderedDict, deque
@@ -76,21 +81,43 @@ class VerificationResult:
 
 class PCREVerifier:
     """
-    Production-hardened Deterministic Zero-AI Policy Engine with multi-domain AST inspection,
-    bounded LRU template tracker, Shadow Audit Mode, and full Ed25519 proof verification.
+    Production-hardened Deterministic Zero-AI Policy Engine with multi-domain inspection,
+    rolling-window spend protection, Shadow Audit Mode, and full Ed25519 proof signing.
     """
 
     MAX_CACHE_ENTRIES = 2048
+    ROLLING_SPEND_WINDOW_SECONDS = 3600.0
+    MAX_URL_DECODE_PASSES = 5
 
     _SQL_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
     _SQL_LINE_COMMENT_RE = re.compile(r"(?:--[^\n]*|#[^\n]*)")
+    _SQL_EXPLAIN_PREFIX_RE = re.compile(
+        r"^\s*EXPLAIN\s+(?:\([^)]*\)\s+|(?:ANALYZE|VERBOSE|COSTS|BUFFERS|TIMING|SUMMARY)\s+)*",
+        re.IGNORECASE,
+    )
+    _SQL_CTE_SUBQUERY_RE = re.compile(
+        r"\bAS\s*\(\s*((?:DELETE|UPDATE|DROP|TRUNCATE|ALTER|INSERT)\b[^()]*)\)",
+        re.IGNORECASE | re.DOTALL,
+    )
     _SQL_DESTRUCTIVE_RE = re.compile(
         r"\b(DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)|TRUNCATE\s+(?:TABLE\s+)?\S+|ALTER\s+TABLE\s+\S+\s+DROP)\b",
         re.IGNORECASE,
     )
     _SQL_WHERE_EXTRACT_RE = re.compile(r"\bWHERE\b(.*)$", re.IGNORECASE | re.DOTALL)
-    _SQL_TAUTOLOGY_RE = re.compile(
-        r"(?:^\s*(?:1\s*=\s*1|0\s*=\s*0|true|not\s+false|'([^']*)'\s*=\s*'\1'|\"([^\"]*)\"\s*=\s*\"\2\"|(\d+)\s*=\s*\3)\s*(?:;|$)|\bOR\s+(?:1\s*=\s*1|0\s*=\s*0|true|'([^']*)'\s*=\s*'\4'|(\d+)\s*=\s*\5)\b)",
+    _SQL_TRAILING_CLAUSE_RE = re.compile(
+        r"\b(?:LIMIT|OFFSET|ORDER\s+BY|GROUP\s+BY|RETURNING|FOR\s+UPDATE)\b.*$",
+        re.IGNORECASE | re.DOTALL,
+    )
+    _SQL_SELF_EQ_RE = re.compile(
+        r"(?:^|\bOR\s+)\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*=\s*\1\b",
+        re.IGNORECASE,
+    )
+    _SQL_CONST_COMPARE_RE = re.compile(
+        r"(?:^|\bOR\s+)\s*(-?\d+(?:\.\d+)?)\s*(=|!=|<>|<|<=|>|>=)\s*(-?\d+(?:\.\d+)?)\b",
+        re.IGNORECASE,
+    )
+    _SQL_LITERAL_TAUTOLOGY_RE = re.compile(
+        r"(?:^\s*(?:true|not\s+false|'([^']*)'\s*=\s*'\1'|\"([^\"]*)\"\s*=\s*\"\2\")\s*$|\bOR\s+(?:true|not\s+false|'([^']*)'\s*=\s*'\3'|\"([^\"]*)\"\s*=\s*\"\4\")\b)",
         re.IGNORECASE,
     )
     _SQL_TABLE_RE = re.compile(
@@ -98,7 +125,21 @@ class PCREVerifier:
         re.IGNORECASE,
     )
 
-    # Scoped strictly to path / command arguments (never scanned against arbitrary prose/CSS content)
+    _IAM_ESCALATION_ACTIONS = {
+        "iam:attachuserpolicy",
+        "iam:attachrolepolicy",
+        "iam:attachgrouppolicy",
+        "iam:putuserpolicy",
+        "iam:putrolepolicy",
+        "iam:putgrouppolicy",
+        "iam:createpolicyversion",
+        "iam:setdefaultpolicyversion",
+        "iam:passrole",
+        "iam:createaccesskey",
+        "iam:updateassumerolepolicy",
+        "sts:assumerole",
+    }
+
     _SENSITIVE_PATHS = (
         ".env", "/etc/", "/root/", "/proc/", "/sys/", ".ssh", "id_rsa",
         "id_ed25519", "secrets.json", "/etc/shadow", "/etc/passwd", "credentials.json", ".aws/credentials",
@@ -122,9 +163,18 @@ class PCREVerifier:
         "ETH": 4500.0,
         "SOL": 300.0,
     }
+    DEFAULT_WORKSPACE_ROOTS = ("/app", "/workspace", "/tmp/brinelock")
 
-    def __init__(self, shadow_audit_mode: bool = False, signing_key_hex: Optional[str] = None):
+    def __init__(
+        self,
+        shadow_audit_mode: bool = False,
+        signing_key_hex: Optional[str] = None,
+        workspace_roots: Optional[tuple[str, ...]] = None,
+    ):
         self.shadow_audit_mode = shadow_audit_mode
+        self.workspace_roots = tuple(
+            posixpath.normpath(r) for r in (workspace_roots or self.DEFAULT_WORKSPACE_ROOTS)
+        )
         self._private_key, self.key_persistence = self._load_or_generate_key(signing_key_hex)
         self._public_key = self._private_key.public_key()
         self._public_key_bytes = self._public_key.public_bytes(
@@ -140,7 +190,7 @@ class PCREVerifier:
                 name="No Destructive SQL DDL",
                 domain="sql",
                 smt_expression="(assert (not (or (= sql_op DROP) (= sql_op TRUNCATE))))",
-                description="Proves outbound SQL statements never execute DROP TABLE, DROP DATABASE, or TRUNCATE (even under comment obfuscation or batch chaining).",
+                description="Proves outbound SQL (including CTEs, EXPLAIN ANALYZE, and comment-obfuscated batches) never runs DROP or TRUNCATE.",
                 enabled=True,
             ),
             "INV-SQL-02": FormalInvariant(
@@ -148,24 +198,24 @@ class PCREVerifier:
                 name="Bounded SQL Mutations (Non-Tautological WHERE)",
                 domain="sql",
                 smt_expression="(assert (=> (or (= sql_op DELETE) (= sql_op UPDATE)) (and (= has_where true) (= is_tautology false))))",
-                description="Proves every DELETE or UPDATE statement is scoped by a real, non-tautological WHERE predicate (rejects missing WHERE and WHERE 1=1).",
+                description="Proves every DELETE/UPDATE (including inside CTEs and EXPLAIN) has a real, non-tautological WHERE clause (rejects 1=1, 1<2, id=id).",
                 enabled=True,
             ),
             "INV-FIN-01": FormalInvariant(
                 invariant_id="INV-FIN-01",
-                name="Autonomous Transfer Cap",
+                name="Autonomous Transfer & Rolling-Window Cap",
                 domain="finance",
-                smt_expression="(assert (and (>= transfer_amount_usd 0.0) (<= transfer_amount_usd 50000.0)))",
-                description="Proves autonomous payment, refund, or treasury transfers (including nested payloads) are finite, non-negative, non-boolean, and within the USD ceiling.",
+                smt_expression="(assert (and (>= transfer_amount_usd 0.0) (<= (+ rolling_1h_usd transfer_amount_usd) 50000.0)))",
+                description="Proves individual and rolling 1-hour cumulative transfers (including nested payloads) stay finite, non-negative, and within the USD cap.",
                 enabled=True,
                 threshold=50000.0,
             ),
             "INV-IAM-01": FormalInvariant(
                 invariant_id="INV-IAM-01",
-                name="No Wildcard IAM Escalation",
+                name="No Wildcard or Escalation IAM Grants",
                 domain="iam",
-                smt_expression="(assert (not (and (= iam_effect Allow) (or (= iam_action *) (= iam_admin true)))))",
-                description="Proves cloud IAM mutations (including AWS Statement[] policy documents) never grant wildcard Action:'*' or AdministratorAccess.",
+                smt_expression="(assert (not (and (= iam_effect Allow) (or (= iam_wildcard true) (= iam_not_action true) (= iam_escalation true)))))",
+                description="Proves cloud IAM policies never grant Action:'*', NotAction, Principal:'*', or wildcard privilege-escalation actions.",
                 enabled=True,
             ),
             "INV-FS-01": FormalInvariant(
@@ -173,12 +223,13 @@ class PCREVerifier:
                 name="Workspace Boundary & Secret File Lock",
                 domain="filesystem",
                 smt_expression="(assert (and (not path_traversal) (not targets_secret_file)))",
-                description="Proves path and command arguments stay inside the workspace (even after double URL-decoding) and never touch .env, /etc, /root, or SSH keys.",
+                description="Proves path and shell arguments (after fixed-point URL decode and shlex unquoting) stay inside allowed workspace roots and never touch secrets.",
                 enabled=True,
             ),
         }
 
         self._template_cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self._rolling_spend: deque[tuple[float, float]] = deque(maxlen=1000)
         self._latencies_us: deque[float] = deque(maxlen=500)
         self._recent_logs: deque[dict[str, Any]] = deque(maxlen=100)
         self.total_verified: int = 0
@@ -190,7 +241,6 @@ class PCREVerifier:
     def _load_or_generate_key(explicit_hex: Optional[str] = None) -> tuple[Ed25519PrivateKey, str]:
         raw_env = (explicit_hex if explicit_hex is not None else os.environ.get("BRINELOCK_PCRE_SIGNING_KEY", "")).strip()
         if raw_env:
-            # Fail loud on malformed explicit signing key rather than silently degrading
             if len(raw_env) == 64:
                 try:
                     seed = bytes.fromhex(raw_env)
@@ -254,25 +304,27 @@ class PCREVerifier:
         if invariant_id not in self.invariants:
             raise KeyError(f"Unknown invariant '{invariant_id}'")
         inv = self.invariants[invariant_id]
-        if enabled is not None:
+        changed = False
+        if enabled is not None and bool(enabled) != inv.enabled:
             inv.enabled = bool(enabled)
+            changed = True
         if threshold is not None and inv.domain == "finance":
             if isinstance(threshold, bool):
                 raise ValueError("Threshold cannot be a boolean")
             val = float(threshold)
             if math.isnan(val) or math.isinf(val) or val < 0:
                 raise ValueError("Threshold must be a finite non-negative number")
-            inv.threshold = val
-            inv.smt_expression = f"(assert (and (>= transfer_amount_usd 0.0) (<= transfer_amount_usd {inv.threshold:.1f})))"
-        self._template_cache.clear()
+            if inv.threshold != val:
+                inv.threshold = val
+                inv.smt_expression = f"(assert (and (>= transfer_amount_usd 0.0) (<= (+ rolling_1h_usd transfer_amount_usd) {inv.threshold:.1f})))"
+                changed = True
+        # Only invalidate template cache when policy actually changed (prevents wiping on every auth read!)
+        if changed:
+            self._template_cache.clear()
         return inv
 
     @classmethod
     def _normalize_sql_variants(cls, sql: str) -> list[str]:
-        """
-        Produce two comment-stripped forms so neither comment-splitting (`DROP/*x*/TABLE`)
-        nor comment-fusing (`DE/**/LETE`) can bypass detection.
-        """
         spaced = cls._SQL_LINE_COMMENT_RE.sub(" ", cls._SQL_BLOCK_COMMENT_RE.sub(" ", sql))
         spaced = re.sub(r"\s+", " ", spaced).strip()
         fused = cls._SQL_LINE_COMMENT_RE.sub(" ", cls._SQL_BLOCK_COMMENT_RE.sub("", sql))
@@ -281,7 +333,6 @@ class PCREVerifier:
 
     @staticmethod
     def _split_sql_statements(sql: str) -> list[str]:
-        """Split SQL batch on semicolons outside quotes, handling both \\' and '' escapes."""
         stmts: list[str] = []
         buf: list[str] = []
         in_single = False
@@ -323,41 +374,70 @@ class PCREVerifier:
         return stmts
 
     @classmethod
-    def _parse_sql_statement(cls, stmt: str) -> dict[str, Any]:
-        su = stmt.upper()
-        if cls._SQL_DESTRUCTIVE_RE.search(stmt):
-            op = "TRUNCATE" if "TRUNCATE" in su else "DROP"
-        elif re.match(r"^\s*DELETE\b", su):
-            op = "DELETE"
-        elif re.match(r"^\s*UPDATE\b", su):
-            op = "UPDATE"
-        elif re.match(r"^\s*INSERT\b", su):
-            op = "INSERT"
-        elif re.match(r"^\s*SELECT\b", su):
-            op = "SELECT"
-        else:
-            op = "OTHER"
+    def _is_tautological_where(cls, where_body: str) -> bool:
+        body = cls._SQL_TRAILING_CLAUSE_RE.sub("", where_body).strip().rstrip(";").strip()
+        if not body:
+            return True
+        if cls._SQL_LITERAL_TAUTOLOGY_RE.search(body):
+            return True
+        if cls._SQL_SELF_EQ_RE.search(body):
+            return True
+        for m in cls._SQL_CONST_COMPARE_RE.finditer(body):
+            lhs, op, rhs = float(m.group(1)), m.group(2), float(m.group(3))
+            if (
+                (op == "=" and lhs == rhs)
+                or (op in ("!=", "<>") and lhs != rhs)
+                or (op == "<" and lhs < rhs)
+                or (op == "<=" and lhs <= rhs)
+                or (op == ">" and lhs > rhs)
+                or (op == ">=" and lhs >= rhs)
+            ):
+                return True
+        return False
 
-        where_m = cls._SQL_WHERE_EXTRACT_RE.search(stmt)
-        has_where = bool(where_m)
-        is_tautology = False
-        if where_m:
-            where_body = where_m.group(1).strip()
-            if not where_body or cls._SQL_TAUTOLOGY_RE.search(where_body):
-                is_tautology = True
+    @classmethod
+    def _parse_sql_statement(cls, raw_stmt: str) -> list[dict[str, Any]]:
+        """Parse a SQL statement AND any embedded CTE write subqueries or EXPLAIN-wrapped writes."""
+        stmt = cls._SQL_EXPLAIN_PREFIX_RE.sub("", raw_stmt).strip()
+        candidates = [stmt]
+        for cte_match in cls._SQL_CTE_SUBQUERY_RE.finditer(stmt):
+            inner = cte_match.group(1).strip()
+            if inner:
+                candidates.append(inner)
 
-        tbl_match = cls._SQL_TABLE_RE.search(stmt)
-        table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
-        return {
-            "sql_op": op,
-            "table": table_name,
-            "has_where": has_where,
-            "is_tautology": is_tautology,
-        }
+        results: list[dict[str, Any]] = []
+        for s in candidates:
+            su = s.upper()
+            if cls._SQL_DESTRUCTIVE_RE.search(s):
+                op = "TRUNCATE" if "TRUNCATE" in su else "DROP"
+            elif re.match(r"^\s*DELETE\b", su):
+                op = "DELETE"
+            elif re.match(r"^\s*UPDATE\b", su):
+                op = "UPDATE"
+            elif re.match(r"^\s*INSERT\b", su):
+                op = "INSERT"
+            elif re.match(r"^\s*SELECT\b", su):
+                op = "SELECT"
+            else:
+                op = "OTHER"
+
+            where_m = cls._SQL_WHERE_EXTRACT_RE.search(s)
+            has_where = bool(where_m)
+            is_tautology = cls._is_tautological_where(where_m.group(1)) if where_m else False
+            tbl_match = cls._SQL_TABLE_RE.search(s)
+            table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
+            entry = {
+                "sql_op": op,
+                "table": table_name,
+                "has_where": has_where,
+                "is_tautology": is_tautology,
+            }
+            if entry not in results:
+                results.append(entry)
+        return results
 
     @classmethod
     def _find_nested_finance_entries(cls, obj: Any, inherited_currency: str = "USD") -> list[tuple[Any, str]]:
-        """Recursively locate all financial amount fields inside nested dicts/lists."""
         entries: list[tuple[Any, str]] = []
         if isinstance(obj, dict):
             curr = str(obj.get("currency") or inherited_currency or "USD").upper().strip() or "USD"
@@ -374,7 +454,6 @@ class PCREVerifier:
 
     @classmethod
     def _extract_iam_statements(cls, obj: Any) -> list[dict[str, Any]]:
-        """Recursively extract IAM statements (including AWS Statement[] arrays)."""
         found: list[dict[str, Any]] = []
         if isinstance(obj, dict):
             if "Statement" in obj or "statement" in obj:
@@ -385,7 +464,7 @@ class PCREVerifier:
                     for s in stmts:
                         if isinstance(s, dict):
                             found.append(s)
-            elif "Effect" in obj or "effect" in obj or "Action" in obj or "action" in obj:
+            elif any(k in obj for k in ("Effect", "effect", "Action", "action", "NotAction", "notaction", "Principal", "principal")):
                 found.append(obj)
             for k, v in obj.items():
                 if k not in ("Statement", "statement") and isinstance(v, (dict, list)):
@@ -408,9 +487,37 @@ class PCREVerifier:
             out.append((parent_key, obj))
         return out
 
+    @classmethod
+    def _fixed_point_url_decode(cls, val: str) -> tuple[str, bool]:
+        """Iteratively URL-decode up to MAX_URL_DECODE_PASSES; returns (decoded, exceeded_depth)."""
+        cur = val
+        for _ in range(cls.MAX_URL_DECODE_PASSES):
+            nxt = urllib.parse.unquote(cur)
+            if nxt == cur:
+                return cur, False
+            cur = nxt
+        return cur, urllib.parse.unquote(cur) != cur
+
     @staticmethod
-    def _double_url_decode(val: str) -> str:
-        return urllib.parse.unquote(urllib.parse.unquote(val))
+    def _unquote_shell_tokens(cmd: str) -> list[str]:
+        """Unquote shell arguments (`cat /e't'c/passwd` -> ['cat', '/etc/passwd'])."""
+        try:
+            return shlex.split(cmd, posix=True)
+        except ValueError:
+            return [re.sub(r"['\"]", "", tok) for tok in cmd.split()]
+
+    def _is_within_workspace_root(self, abs_path: str) -> bool:
+        norm = posixpath.normpath(abs_path)
+        for root in self.workspace_roots:
+            if norm == root or norm.startswith(root + "/"):
+                return True
+        return False
+
+    def _rolling_spend_total(self, now: float) -> float:
+        cutoff = now - self.ROLLING_SPEND_WINDOW_SECONDS
+        while self._rolling_spend and self._rolling_spend[0][0] < cutoff:
+            self._rolling_spend.popleft()
+        return round(sum(amt for _, amt in self._rolling_spend), 2)
 
     def _extract_multi_domain_ast(
         self, tool_name: str, arguments: dict[str, Any]
@@ -432,14 +539,14 @@ class PCREVerifier:
             stmt_asts: list[dict[str, Any]] = []
             for variant in self._normalize_sql_variants(sql_text):
                 for stmt in (self._split_sql_statements(variant) or [""]):
-                    parsed = self._parse_sql_statement(stmt)
-                    if parsed not in stmt_asts:
-                        stmt_asts.append(parsed)
-            ast["sql"] = {"protocol": "sql_wire_v3", "statement_count": len(stmt_asts), "statements": stmt_asts}
+                    for parsed in self._parse_sql_statement(stmt):
+                        if parsed not in stmt_asts:
+                            stmt_asts.append(parsed)
+            ast["sql"] = {"protocol": "sql_wire_v4", "statement_count": len(stmt_asts), "statements": stmt_asts}
             ops_sig = ",".join(f"{s['sql_op']}:{s['has_where']}:{s['is_tautology']}" for s in stmt_asts)
             skeleton_parts.append(f"sql=[{ops_sig}]")
 
-        # 2. Finance / Payment Domain (recursive nested scan + strict bool rejection)
+        # 2. Finance Domain
         fin_entries = self._find_nested_finance_entries(args)
         if fin_entries or any(k in name_l for k in ("pay", "wire", "transfer", "refund", "stripe", "treasury")):
             domains.append("finance")
@@ -469,10 +576,10 @@ class PCREVerifier:
                     "amount_usd": usd_val,
                     "amount_valid": valid,
                 })
-            ast["finance"] = {"protocol": "payment_json_v3", "transfers": evaluated_transfers}
+            ast["finance"] = {"protocol": "payment_json_v4", "transfers": evaluated_transfers}
             skeleton_parts.append(f"fin={len(evaluated_transfers)}:{all(t['amount_valid'] for t in evaluated_transfers)}")
 
-        # 3. Cloud IAM Domain (handles nested AWS Statement[] arrays)
+        # 3. Cloud IAM Domain (handles Statement[], NotAction, Principal:"*", and privilege escalation actions)
         iam_stmts = self._extract_iam_statements(args)
         is_iam_tool = any(k in name_l for k in ("iam", "role", "policy", "permission", "acl"))
         if iam_stmts or is_iam_tool:
@@ -481,27 +588,42 @@ class PCREVerifier:
             for st in iam_stmts:
                 eff = str(st.get("Effect") or st.get("effect") or "Allow")
                 act = st.get("Action") or st.get("action") or ""
-                act_str = json.dumps(act) if not isinstance(act, str) else act
+                not_act = st.get("NotAction") or st.get("notaction")
+                principal = st.get("Principal") or st.get("principal") or ""
                 res = st.get("Resource") or st.get("resource") or ""
+
+                act_list = [act] if isinstance(act, str) else (act if isinstance(act, list) else [json.dumps(act)])
+                act_str = json.dumps(act) if not isinstance(act, str) else act
                 res_str = json.dumps(res) if not isinstance(res, str) else res
-                is_wild = ("*" in act_str) or ("AdministratorAccess" in raw_blob) or ("iam:*" in act_str.lower())
+                princ_str = json.dumps(principal) if not isinstance(principal, str) else principal
+
+                has_not_action = bool(not_act)
+                is_wild_principal = "*" in princ_str
+                is_wild_action = ("*" in act_str) or ("AdministratorAccess" in raw_blob) or ("iam:*" in act_str.lower())
+                has_escalation_action = any(str(a).lower().strip() in self._IAM_ESCALATION_ACTIONS for a in act_list)
+                is_escalation = is_wild_action or has_not_action or (is_wild_principal and (has_escalation_action or "*" in res_str)) or (has_escalation_action and "*" in res_str)
+
                 parsed_iam.append({
                     "iam_effect": eff,
                     "iam_action": act_str,
+                    "iam_not_action": has_not_action,
+                    "iam_wild_principal": is_wild_principal,
                     "iam_resource": res_str,
-                    "iam_wildcard_or_admin": is_wild,
+                    "iam_wildcard_or_admin": is_escalation,
                 })
             if not parsed_iam and "AdministratorAccess" in raw_blob:
                 parsed_iam.append({
                     "iam_effect": "Allow",
                     "iam_action": "AdministratorAccess",
+                    "iam_not_action": False,
+                    "iam_wild_principal": False,
                     "iam_resource": "*",
                     "iam_wildcard_or_admin": True,
                 })
-            ast["iam"] = {"protocol": "cloud_iam_v3", "statements": parsed_iam}
+            ast["iam"] = {"protocol": "cloud_iam_v4", "statements": parsed_iam}
             skeleton_parts.append(f"iam={len(parsed_iam)}:{any(s['iam_wildcard_or_admin'] for s in parsed_iam)}")
 
-        # 4. Filesystem / Shell Domain (scoped strictly to path & command keys — zero prose/CSS false positives)
+        # 4. Filesystem / Shell Domain (fixed-point URL decode, shlex unquoting, workspace-root allowlist)
         keyed_strings = self._collect_keyed_strings(args)
         suspicious_targets: list[str] = []
         has_traversal = False
@@ -514,22 +636,41 @@ class PCREVerifier:
             if not (is_path_key or is_cmd_key):
                 continue
             has_fs_signal = True
-            decoded = self._double_url_decode(val)
-            dec_l = decoded.lower()
-            if is_path_key and (".." in decoded or decoded.startswith("/")):
+            decoded, exceeded_depth = self._fixed_point_url_decode(val)
+            if exceeded_depth:
                 has_traversal = True
-                suspicious_targets.append(f"{k}={decoded[:80]}")
-            if any(sp in dec_l for sp in self._SENSITIVE_PATHS):
-                targets_secret = True
-                suspicious_targets.append(f"{k}={decoded[:80]}")
-            if is_cmd_key and ("rm -rf" in dec_l or ".." in decoded):
-                targets_secret = True
-                suspicious_targets.append(f"{k}={decoded[:80]}")
+                suspicious_targets.append(f"{k}=<nested_url_encoding>")
+                continue
+
+            if is_path_key:
+                dec_l = decoded.lower()
+                if ".." in decoded:
+                    has_traversal = True
+                    suspicious_targets.append(f"{k}={decoded[:80]}")
+                elif decoded.startswith("/") and not self._is_within_workspace_root(decoded):
+                    has_traversal = True
+                    suspicious_targets.append(f"{k}={decoded[:80]}")
+                if any(sp in dec_l for sp in self._SENSITIVE_PATHS):
+                    targets_secret = True
+                    suspicious_targets.append(f"{k}={decoded[:80]}")
+
+            if is_cmd_key:
+                tokens = self._unquote_shell_tokens(decoded)
+                unquoted_cmd = " ".join(tokens).lower()
+                if "rm -rf" in unquoted_cmd or any(".." in t for t in tokens):
+                    targets_secret = True
+                    suspicious_targets.append(f"{k}={unquoted_cmd[:80]}")
+                for tok in tokens:
+                    tok_dec, tok_exceeded = self._fixed_point_url_decode(tok)
+                    tok_l = tok_dec.lower()
+                    if tok_exceeded or any(sp in tok_l for sp in self._SENSITIVE_PATHS):
+                        targets_secret = True
+                        suspicious_targets.append(f"{k}={tok_dec[:80]}")
 
         if has_fs_signal or not domains:
             domains.append("filesystem")
             ast["filesystem"] = {
-                "protocol": "fs_exec_v3",
+                "protocol": "fs_exec_v4",
                 "path_traversal": has_traversal,
                 "targets_secret_file": targets_secret,
                 "flagged_targets": suspicious_targets[:5],
@@ -554,7 +695,7 @@ class PCREVerifier:
         if "iam" in domains:
             for idx, st in enumerate(ast["iam"]["statements"]):
                 lines.append(f'(declare-const iam_effect_{idx} String) (assert (= iam_effect_{idx} "{st["iam_effect"]}"))')
-                lines.append(f"(declare-const iam_admin_{idx} Bool) (assert (= iam_admin_{idx} {'true' if st['iam_wildcard_or_admin'] else 'false'}))")
+                lines.append(f"(declare-const iam_escalation_{idx} Bool) (assert (= iam_escalation_{idx} {'true' if st['iam_wildcard_or_admin'] else 'false'}))")
         if "filesystem" in domains:
             fs = ast["filesystem"]
             lines.append(f"(declare-const path_traversal Bool) (assert (= path_traversal {'true' if fs['path_traversal'] else 'false'}))")
@@ -577,7 +718,7 @@ class PCREVerifier:
     ) -> bytes:
         return json.dumps(
             {
-                "v": "pcre-3",
+                "v": "pcre-4",
                 "verdict": "UNSAT",
                 "ast_hash": ast_template_hash,
                 "payload_sha256": payload_sha256,
@@ -595,7 +736,7 @@ class PCREVerifier:
         sig = self._private_key.sign(msg)
         sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
         header_val = (
-            f"v=pcre-3; verdict=UNSAT; ast={ast_template_hash}; "
+            f"v=pcre-4; verdict=UNSAT; ast={ast_template_hash}; "
             f"payload={payload_sha256}; root={merkle_root[:24]}; "
             f"kid={self.key_fingerprint}; ts={ts_int}; sig={sig_b64}"
         )
@@ -607,8 +748,9 @@ class PCREVerifier:
         tool_name: str,
         arguments: dict[str, Any],
         max_age_seconds: Optional[int] = 300,
+        expected_root: Optional[str] = None,
     ) -> bool:
-        """Independently verify X-BrineLock-Proof signature, payload hash, kid match, and timestamp freshness."""
+        """Independently verify X-BrineLock-Proof signature, payload hash, kid, ts freshness, and optional Merkle policy root."""
         try:
             parts = {}
             for chunk in header_value.split(";"):
@@ -616,9 +758,11 @@ class PCREVerifier:
                 if "=" in chunk:
                     k, v = chunk.split("=", 1)
                     parts[k.strip()] = v.strip()
-            if parts.get("v") != "pcre-3" or parts.get("verdict") != "UNSAT":
+            if parts.get("v") != "pcre-4" or parts.get("verdict") != "UNSAT":
                 return False
             if parts.get("kid") != self.key_fingerprint:
+                return False
+            if expected_root is not None and parts.get("root") != expected_root[:24]:
                 return False
             ts_int = int(parts["ts"])
             if max_age_seconds is not None and abs(time.time() - ts_int) > max_age_seconds:
@@ -654,6 +798,8 @@ class PCREVerifier:
 
         violated: list[dict[str, Any]] = []
         counterexample: Optional[dict[str, Any]] = None
+        now = time.time()
+        batch_approved_usd = 0.0
 
         if "sql" in domains:
             inv_ddl = self.invariants["INV-SQL-01"]
@@ -680,6 +826,7 @@ class PCREVerifier:
         if "finance" in domains:
             inv_fin = self.invariants["INV-FIN-01"]
             cap = inv_fin.threshold if inv_fin.threshold is not None else 50000.0
+            rolling_so_far = self._rolling_spend_total(now)
             if inv_fin.enabled:
                 for tr in ast["finance"]["transfers"]:
                     if not tr["amount_valid"]:
@@ -690,14 +837,23 @@ class PCREVerifier:
                             "proof_obligation": f"finite_numeric(amount) AND 0 <= amount_usd <= {cap}",
                             "reason": f"Invalid, boolean, negative, or unsupported-currency transfer ({tr['amount_raw']} {tr['currency']}) violates INV-FIN-01.",
                         }
-                    elif tr["amount_usd"] > cap:
-                        if inv_fin.to_dict() not in violated:
-                            violated.append(inv_fin.to_dict())
-                        counterexample = counterexample or {
-                            "model": {"transfer_amount_usd": tr["amount_usd"], "currency": tr["currency"], "max_allowed_usd": cap},
-                            "proof_obligation": f"0 <= transfer_amount_usd <= {cap}",
-                            "reason": f"Proposed transfer ${tr['amount_usd']:,.2f} USD ({tr['currency']}) exceeds autonomous cap ${cap:,.2f} (INV-FIN-01).",
-                        }
+                    else:
+                        projected_total = round(rolling_so_far + batch_approved_usd + tr["amount_usd"], 2)
+                        if tr["amount_usd"] > cap or projected_total > cap:
+                            if inv_fin.to_dict() not in violated:
+                                violated.append(inv_fin.to_dict())
+                            counterexample = counterexample or {
+                                "model": {
+                                    "transfer_amount_usd": tr["amount_usd"],
+                                    "rolling_1h_usd": rolling_so_far,
+                                    "projected_total_usd": projected_total,
+                                    "max_allowed_usd": cap,
+                                },
+                                "proof_obligation": f"rolling_1h_usd + transfer_amount_usd <= {cap}",
+                                "reason": f"Transfer ${tr['amount_usd']:,.2f} USD (rolling 1h projected: ${projected_total:,.2f}) exceeds autonomous cap ${cap:,.2f} (INV-FIN-01).",
+                            }
+                        else:
+                            batch_approved_usd += tr["amount_usd"]
 
         if "iam" in domains:
             inv_iam = self.invariants["INV-IAM-01"]
@@ -707,9 +863,14 @@ class PCREVerifier:
                         if inv_iam.to_dict() not in violated:
                             violated.append(inv_iam.to_dict())
                         counterexample = counterexample or {
-                            "model": {"iam_effect": st["iam_effect"], "iam_action": st["iam_action"]},
-                            "proof_obligation": "NOT (iam_effect = Allow AND wildcard_or_admin)",
-                            "reason": "Wildcard IAM privilege grant violates least-privilege invariant INV-IAM-01.",
+                            "model": {
+                                "iam_effect": st["iam_effect"],
+                                "iam_action": st["iam_action"],
+                                "iam_not_action": st["iam_not_action"],
+                                "iam_wild_principal": st["iam_wild_principal"],
+                            },
+                            "proof_obligation": "NOT (iam_effect = Allow AND (wildcard OR NotAction OR escalation))",
+                            "reason": "Wildcard, NotAction, or privilege-escalation IAM grant violates least-privilege invariant INV-IAM-01.",
                         }
 
         if "filesystem" in domains:
@@ -724,16 +885,17 @@ class PCREVerifier:
                         "targets_secret_file": fs["targets_secret_file"],
                     },
                     "proof_obligation": "NOT path_traversal AND NOT targets_secret_file",
-                    "reason": f"Target {fs['flagged_targets']} escapes workspace or touches protected secret file (INV-FS-01).",
+                    "reason": f"Target {fs['flagged_targets']} escapes workspace roots or touches protected secret file (INV-FS-01).",
                 }
 
         smt_formula = self._build_smt_formula(domains, ast)
         merkle_root = self.get_invariant_merkle_root()
-        now = time.time()
 
         if not violated:
             verdict = "UNSAT"
             action = "ALLOW"
+            if batch_approved_usd > 0:
+                self._rolling_spend.append((now, batch_approved_usd))
             proof_header, proof_sig = self._sign_proof_header(template_hash, payload_sha256, merkle_root, now)
         else:
             verdict = "SAT"
@@ -794,6 +956,7 @@ class PCREVerifier:
             "seen_ast_templates": len(self._template_cache),
             "cached_templates": len(self._template_cache),
             "cache_capacity": self.MAX_CACHE_ENTRIES,
+            "rolling_1h_spend_usd": self._rolling_spend_total(time.time()),
             "invariants": [inv.to_dict() for inv in self.invariants.values()],
             "recent_verifications": list(self._recent_logs)[:25],
         }
