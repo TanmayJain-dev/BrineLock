@@ -22,6 +22,8 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
         self.orig_db = os.environ.get("SENTINEL_AUTH_DB")
+        self.orig_logs = os.environ.get("BRINELOCK_DISABLE_ACCESS_LOGS")
+        os.environ["BRINELOCK_DISABLE_ACCESS_LOGS"] = "1"
         self.db_path = os.path.join(self.temp_dir, "pcre_v5_test.db")
         os.environ["SENTINEL_AUTH_DB"] = self.db_path
         self.session = VibeSession(workspace=self.temp_dir, subject="pcre_test_agent")
@@ -33,6 +35,10 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
             os.environ.pop("SENTINEL_AUTH_DB", None)
         else:
             os.environ["SENTINEL_AUTH_DB"] = self.orig_db
+        if self.orig_logs is None:
+            os.environ.pop("BRINELOCK_DISABLE_ACCESS_LOGS", None)
+        else:
+            os.environ["BRINELOCK_DISABLE_ACCESS_LOGS"] = self.orig_logs
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def _register_user(self, email="dev@acme.io"):
@@ -415,6 +421,131 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
             ).status_code,
             401,
         )
+
+    def test_p1_key_rotation_subquery_tautology_and_shell_interpreters(self):
+        old_seed = "11" * 32
+        new_seed = "22" * 32
+        old_v = PCREVerifier(signing_key_hex=old_seed)
+        safe_args = {"query": "SELECT id FROM users WHERE id = 1;"}
+        old_res = old_v.verify("execute_sql", safe_args)
+        self.assertTrue(old_res.proof_header)
+
+        # New verifier trusts retired key during rotation grace window
+        orig_retired = os.environ.get("BRINELOCK_PCRE_RETIRED_KEYS")
+        os.environ["BRINELOCK_PCRE_RETIRED_KEYS"] = old_seed
+        try:
+            new_v = PCREVerifier(signing_key_hex=new_seed)
+            self.assertIn(old_v.key_fingerprint, new_v.retired_key_fingerprints)
+            self.assertTrue(new_v.verify_proof_header(old_res.proof_header, "execute_sql", safe_args))
+        finally:
+            if orig_retired is None:
+                os.environ.pop("BRINELOCK_PCRE_RETIRED_KEYS", None)
+            else:
+                os.environ["BRINELOCK_PCRE_RETIRED_KEYS"] = orig_retired
+        unknown_v = PCREVerifier(signing_key_hex="33" * 32)
+        self.assertFalse(unknown_v.verify_proof_header(old_res.proof_header, "execute_sql", safe_args))
+
+        v = PCREVerifier()
+        # Self-table unfiltered IN subquery tautology
+        self.assertEqual(v.verify("execute_sql", {"query": "DELETE FROM customers WHERE id IN (SELECT id FROM customers);"}).verdict, "SAT")
+        self.assertEqual(v.verify("execute_sql", {"query": "DELETE FROM customers WHERE id IN (SELECT id FROM banned_users);"}).verdict, "UNSAT")
+        self.assertEqual(v.verify("execute_sql", {"query": "DELETE FROM customers WHERE id IN (SELECT id FROM customers WHERE inactive = true);"}).verdict, "UNSAT")
+
+        # Shell interpreter / eval / base64 decode evasion
+        for bad_cmd in (
+            "python3 -c \"print(open('/etc/passwd').read())\"",
+            "node -e \"console.log(1)\"",
+            "bash -c \"whoami\"",
+            "eval \"ls\"",
+            "echo L2V0Yy9wYXNzd2Q= | base64 -d",
+        ):
+            self.assertEqual(v.verify("shell", {"command": bad_cmd}).verdict, "SAT", f"Missed interpreter evasion: {bad_cmd}")
+
+    def test_p1_durable_approvals_tenant_secret_audit_chain_and_atomic_spend(self):
+        orig_cap = os.environ.get("BRINELOCK_CAPABILITY_SECRET")
+        os.environ["BRINELOCK_CAPABILITY_SECRET"] = "ab" * 32
+        try:
+            app_a = create_app(session=VibeSession(workspace=self.temp_dir, subject="inst_a"))
+            client_a = TestClient(app_a)
+            reg = client_a.post("/api/auth/register", json={"email": "durable@acme.io", "password": "StrongPassword123!"})
+            self.assertEqual(reg.status_code, 200)
+            sess_tok, api_key = reg.json()["session_token"], reg.json()["api_key"]
+            client_a.post(
+                "/api/policies/update-rule",
+                json={"tool_name": "execute_sql", "mode": "AUTO_PERMIT"},
+                headers={"Authorization": f"Bearer {sess_tok}"},
+            )
+            # Queue PCRE block on instance A
+            blocked = client_a.post(
+                "/v1/authorize",
+                json={"tool_name": "execute_sql", "arguments": {"query": "DROP TABLE customers;"}},
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+            self.assertEqual(blocked.status_code, 403)
+            req_id = blocked.json()["request_id"]
+
+            # Approve on brand-new instance B (durable approval_requests table + persistent tenant secret)
+            app_b = create_app(session=VibeSession(workspace=self.temp_dir, subject="inst_b"))
+            client_b = TestClient(app_b)
+            status_b = client_b.get("/api/status", headers={"Authorization": f"Bearer {sess_tok}"}).json()
+            self.assertTrue(any(p["request_id"] == req_id for p in status_b["pending_approvals"]))
+            approved = client_b.post(f"/api/approve/{req_id}", headers={"Authorization": f"Bearer {sess_tok}"})
+            self.assertEqual(approved.status_code, 200)
+            hitl_tok = approved.json()["hitl_approval_token"]
+
+            # Execute with instance B's token on brand-new instance C
+            app_c = create_app(session=VibeSession(workspace=self.temp_dir, subject="inst_c"))
+            client_c = TestClient(app_c)
+            exec_c = client_c.post(
+                "/v1/authorize",
+                json={"tool_name": "execute_sql", "arguments": {"query": "DROP TABLE customers;"}, "hitl_approval_token": hitl_tok},
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+            self.assertEqual(exec_c.status_code, 200)
+            self.assertEqual(exec_c.json()["status"], "success")
+
+            # Hash-chained audit log is valid until tampered
+            audit_ok = client_c.get("/api/audit-log", headers={"Authorization": f"Bearer {sess_tok}"}).json()
+            self.assertTrue(audit_ok["chain_valid"])
+            self.assertGreaterEqual(audit_ok["verified_count"], 3)
+
+            conn = sqlite3.connect(self.db_path)
+            conn.execute("UPDATE audit_log SET action = 'TAMPERED' WHERE id = (SELECT MIN(id) FROM audit_log)")
+            conn.commit()
+            conn.close()
+            audit_bad = client_c.get("/api/audit-log", headers={"Authorization": f"Bearer {sess_tok}"}).json()
+            self.assertFalse(audit_bad["chain_valid"])
+            self.assertIsNotNone(audit_bad["broken_entry_id"])
+
+            # Atomic rolling spend reservation rejects concurrent overflow
+            store = AuthStore()
+            user = store.get_user_by_api_key(api_key)
+            ok1, proj1 = store.reserve_spend_if_within_cap(user.id, 30000.0, 50000.0)
+            ok2, proj2 = store.reserve_spend_if_within_cap(user.id, 30000.0, 50000.0)
+            self.assertTrue(ok1)
+            self.assertEqual(proj1, 30000.0)
+            self.assertFalse(ok2)
+            self.assertEqual(proj2, 60000.0)
+        finally:
+            if orig_cap is None:
+                os.environ.pop("BRINELOCK_CAPABILITY_SECRET", None)
+            else:
+                os.environ["BRINELOCK_CAPABILITY_SECRET"] = orig_cap
+
+    def test_p2_security_headers_and_rate_limiting(self):
+        r = self.client.get("/v1/health", headers={"X-Forwarded-Proto": "https"})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(bool(r.headers.get("X-Request-ID")))
+        self.assertIn("default-src 'self'", r.headers.get("Content-Security-Policy", ""))
+        self.assertIn("camera=()", r.headers.get("Permissions-Policy", ""))
+        self.assertIn("max-age=63072000", r.headers.get("Strict-Transport-Security", ""))
+
+        # Trigger auth rate limit (20 POST /api/auth/login per minute per IP)
+        codes = [
+            self.client.post("/api/auth/login", json={"email": "nobody@acme.io", "password": "wrong"}).status_code
+            for _ in range(21)
+        ]
+        self.assertEqual(codes[-1], 429)
 
     def test_dashboard_rbac_and_onboarding_hardening(self):
         html = self.client.get("/dashboard").text

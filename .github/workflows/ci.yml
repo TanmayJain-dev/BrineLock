@@ -27,5 +27,108 @@ jobs:
           python -m pip install .[test]
 
       - name: Run pytest test suite
+        env:
+          BRINELOCK_DISABLE_ACCESS_LOGS: "1"
         run: |
           pytest -v tests/
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and linters
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .[test] ruff pip-audit
+
+      - name: Ruff fatal syntax and undefined-name check
+        run: ruff check --select E9,F63,F7,F82 brinelock tests
+
+      - name: Run BrineLock adversarial benchmarks (10/10 gate)
+        run: |
+          python brinelock_bench/run_benchmarks.py | tee bench.out
+          grep -q "10/10 Exploits Neutralized" bench.out
+
+      - name: Dependency audit (advisory)
+        continue-on-error: true
+        run: pip-audit --strict --progress-spinner off
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: brinelock_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci_test_password@127.0.0.1:5432/brinelock_test
+      BRINELOCK_DISABLE_ACCESS_LOGS: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .[test]
+
+      - name: Verify Postgres pooling, locks, HITL JTI, durable approvals, and hash-chained audit log
+        run: |
+          python - <<'PY'
+          import time
+          from brinelock.web.auth import AuthStore
+
+          store = AuthStore()
+          assert store.is_postgres, "Expected PostgreSQL mode"
+          assert store._db_initialized, "Expected schema init to succeed"
+          user = store.register_user("ci_pg@acme.io", "StrongPassword123!")
+
+          # HITL single-use JTI + TTL cleanup
+          assert store.consume_hitl_jti("ci-jti-1", time.time() + 60) is True
+          assert store.consume_hitl_jti("ci-jti-1", time.time() + 60) is False
+
+          # Atomic rolling spend reservation
+          ok1, proj1 = store.reserve_spend_if_within_cap(user.id, 30000.0, 50000.0)
+          ok2, proj2 = store.reserve_spend_if_within_cap(user.id, 30000.0, 50000.0)
+          assert ok1 is True and proj1 == 30000.0
+          assert ok2 is False and proj2 == 60000.0
+
+          # Durable approval request lifecycle
+          store.save_approval_request(user.id, "req_ci_1", "execute_sql", {"query": "DROP TABLE x"}, {"diff": "-x"}, "ci_agent")
+          assert len(store.list_pending_approvals(user.id)) == 1
+          assert store.update_approval_request(user.id, "req_ci_1", "APPROVED", approval_token="tok") is True
+          assert store.update_approval_request(user.id, "req_ci_1", "APPROVED", approval_token="tok2") is False
+
+          # Hash-chained audit log integrity
+          store.append_audit_event(user.id, "PCRE_BLOCK", "execute_sql", "SAT", "BLOCK", {"k": "v"})
+          store.append_audit_event(user.id, "TOOL_AUTHORIZED", "select_rows", "UNSAT", "ALLOW", {"rows": 1})
+          audit = store.get_audit_log_with_integrity(user.id)
+          assert audit["chain_valid"] is True and audit["verified_count"] == 2
+          print("PostgreSQL integration checks PASSED")
+          PY
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build multi-stage hardened Docker image
+        run: docker build -t brinelock:ci .

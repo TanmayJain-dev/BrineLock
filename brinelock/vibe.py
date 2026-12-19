@@ -39,13 +39,14 @@ class VibeSession:
         shield_secrets: bool = True,
         default_undo_window: float = 10.0,
         policy_profile_id: str = "personal_default",
+        root_secret: Optional[bytes] = None,
     ):
         self.workspace = os.path.abspath(workspace)
         self.subject = subject
         self.shield_secrets = shield_secrets
         self.secret_shield = SecretShield() if shield_secrets else None
 
-        self.authority = CapabilityAuthority()
+        self.authority = CapabilityAuthority(root_secret=root_secret)
         self.ledger = ActionLedger()
         self.hold_queue = HoldQueue(default_undo_window=default_undo_window)
         self.policy_studio = PolicyStudio(default_profile_id=policy_profile_id)

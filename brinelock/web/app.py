@@ -58,6 +58,14 @@ from brinelock.notifications import OTPManager, MobileNotifier, NotificationProv
 from brinelock.core.ai_classifier import AIToolClassifier
 from brinelock.core.taxonomy import ActionClass
 from brinelock.core.pcre_verifier import PCREVerifier
+from brinelock.web.security import (
+    SlidingWindowRateLimiter,
+    apply_security_headers,
+    check_csrf_origin,
+    derive_tenant_secret,
+    emit_request_log,
+    load_capability_master_secret,
+)
 
 
 class RegisterPayload(BaseModel):
@@ -171,6 +179,8 @@ def create_app(session: Optional[VibeSession] = None):
     user_approval_mgrs: dict[int, ApprovalConsoleManager] = {}
     default_pcre_verifier = PCREVerifier(shadow_audit_mode=False)
     user_pcre_verifiers: dict[int, PCREVerifier] = {}
+    rate_limiter = SlidingWindowRateLimiter()
+    capability_master_secret, capability_key_persistence = load_capability_master_secret()
 
     @app.exception_handler(DatabaseUnavailableError)
     async def db_unavailable_handler(request: Request, exc: DatabaseUnavailableError):
@@ -196,41 +206,48 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next):
-        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-            has_cookie = bool(request.cookies.get("brinelock_session") or request.cookies.get("sentinel_session"))
-            has_bearer = (request.headers.get("authorization") or "").startswith("Bearer ")
-            if has_cookie and not has_bearer and not request.url.path.startswith("/api/webhooks/"):
-                sec_fetch = (request.headers.get("sec-fetch-site") or "").strip().lower()
-                if sec_fetch == "cross-site":
-                    return JSONResponse(status_code=403, content={"detail": "Cross-site request blocked (CSRF protection)."})
-                req_host = (
-                    (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "")
-                    .split(",")[0]
-                    .strip()
-                    .lower()
+        req_id = (request.headers.get("x-request-id") or uuid.uuid4().hex[:16]).strip()[:64]
+        t_start = time.perf_counter()
+        client_ip = (
+            (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+            or (request.client.host if request.client else "unknown")
+        )
+
+        # Sliding-window rate limits (in-memory or Upstash Redis REST when configured)
+        rl_limit = None
+        rl_bucket = None
+        path = request.url.path
+        if path in ("/api/auth/login", "/api/auth/register") and request.method == "POST":
+            rl_limit, rl_bucket = 20, f"auth:{client_ip}"
+        elif path in ("/v1/tools/execute", "/v1/authorize") and request.method == "POST":
+            auth_h = request.headers.get("authorization") or ""
+            rl_id = hashlib.sha256(auth_h.encode("utf-8")).hexdigest()[:12] if auth_h else client_ip
+            rl_limit, rl_bucket = 120, f"exec:{rl_id}"
+        elif path == "/api/pcre/verify" and request.method == "POST":
+            rl_limit, rl_bucket = 120, f"verify:{client_ip}"
+
+        if rl_limit is not None and rl_bucket is not None:
+            allowed, retry_after = rate_limiter.check(rl_bucket, limit=rl_limit, window_seconds=60)
+            if not allowed:
+                resp_429 = JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded. Retry shortly."},
+                    headers={"Retry-After": str(retry_after)},
                 )
-                origin = (request.headers.get("origin") or "").strip()
-                allowed_origins = {
-                    o.strip().lower() for o in os.environ.get("BRINELOCK_ALLOWED_ORIGINS", "").split(",") if o.strip()
-                }
-                if origin:
-                    if origin.lower() == "null":
-                        return JSONResponse(status_code=403, content={"detail": "Invalid Origin header (CSRF protection)."})
-                    origin_host = urllib.parse.urlparse(origin).netloc.lower()
-                    if origin.lower() not in allowed_origins and origin_host != req_host:
-                        return JSONResponse(status_code=403, content={"detail": "Origin mismatch blocked (CSRF protection)."})
-                elif not sec_fetch:
-                    referer = (request.headers.get("referer") or "").strip()
-                    if referer:
-                        ref_host = urllib.parse.urlparse(referer).netloc.lower()
-                        if ref_host and ref_host != req_host:
-                            return JSONResponse(status_code=403, content={"detail": "Referer mismatch blocked (CSRF protection)."})
+                apply_security_headers(resp_429, _is_https_request(request), req_id)
+                emit_request_log(request.method, path, 429, (time.perf_counter() - t_start) * 1000.0, req_id, client_ip)
+                return resp_429
+
+        csrf_err = check_csrf_origin(request)
+        if csrf_err:
+            resp_403 = JSONResponse(status_code=403, content={"detail": csrf_err})
+            apply_security_headers(resp_403, _is_https_request(request), req_id)
+            emit_request_log(request.method, path, 403, (time.perf_counter() - t_start) * 1000.0, req_id, client_ip)
+            return resp_403
 
         response = await call_next(request)
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault("X-XSS-Protection", "1; mode=block")
+        apply_security_headers(response, _is_https_request(request), req_id)
+        emit_request_log(request.method, path, response.status_code, (time.perf_counter() - t_start) * 1000.0, req_id, client_ip)
         return response
 
     templates_dir = os.path.join(os.path.dirname(__file__), "templates")
@@ -263,7 +280,8 @@ def create_app(session: Optional[VibeSession] = None):
         if user_id not in user_sessions:
             ws = f"/tmp/brinelock_workspace_{user_id}"
             os.makedirs(ws, exist_ok=True)
-            user_sess = VibeSession(workspace=ws, subject=f"user_{user_id}_agent")
+            tenant_secret = derive_tenant_secret(capability_master_secret, user_id)
+            user_sess = VibeSession(workspace=ws, subject=f"user_{user_id}_agent", root_secret=tenant_secret)
             user_sessions[user_id] = user_sess
             user_approval_mgrs[user_id] = ApprovalConsoleManager(authority=user_sess.authority)
         return user_sessions[user_id], user_approval_mgrs[user_id]
@@ -1092,7 +1110,13 @@ def create_app(session: Optional[VibeSession] = None):
             app_mgr = default_approval_mgr
 
         entries = sess.ledger.get_entries()
-        pending = app_mgr.list_pending()
+        pending = [p.to_dict() for p in app_mgr.list_pending()]
+        if user:
+            db_pending = auth_store.list_pending_approvals(user.id)
+            seen_ids = {p["request_id"] for p in pending}
+            for dp in db_pending:
+                if dp["request_id"] not in seen_ids:
+                    pending.append(dp)
 
         # Format human-readable narrative story on each action entry
         formatted_entries = []
@@ -1105,13 +1129,20 @@ def create_app(session: Optional[VibeSession] = None):
 
         return {
             "session": sess.status(),
-            "pending_approvals": [p.to_dict() for p in pending],
+            "pending_approvals": pending,
             "entries": formatted_entries,
             "user": user.to_dict() if user else None,
             "policy": sess.policy_studio.active_profile.to_dict(),
             "db_unavailable": db_unavailable,
             "pcre": get_pcre_verifier(user).telemetry(),
         }
+
+    @app.get("/api/audit-log")
+    def get_audit_log(request: Request, limit: int = 100):
+        user = resolve_user_from_req(request)
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication required to read tenant audit log.")
+        return auth_store.get_audit_log_with_integrity(user.id, limit=limit)
 
     @app.post("/api/approve/{request_id}")
     def approve(request_id: str, request: Request):
@@ -1122,9 +1153,31 @@ def create_app(session: Optional[VibeSession] = None):
             sess = default_session
             app_mgr = default_approval_mgr
 
-        token = app_mgr.approve_request(request_id)
+        token = None
+        if app_mgr.get_request(request_id) is not None:
+            token = app_mgr.approve_request(request_id, operator_id=user.email if user else "security_lead")
+            if user:
+                auth_store.update_approval_request(user.id, request_id, "APPROVED", approval_token=token)
+        elif user:
+            db_req = auth_store.get_approval_request(user.id, request_id)
+            if db_req and db_req["status"] == "PENDING":
+                token = sess.authority.mint_hitl_approval(
+                    tool_name=db_req["tool_name"],
+                    arguments=db_req["arguments"],
+                    operator_id=user.email,
+                )
+                if not auth_store.update_approval_request(user.id, request_id, "APPROVED", approval_token=token):
+                    raise HTTPException(status_code=409, detail="Approval request was already decided.")
+                auth_store.append_audit_event(
+                    user.id, "APPROVAL_GRANTED", db_req["tool_name"], "HITL", "APPROVED", {"request_id": request_id}
+                )
         if not token:
             raise HTTPException(status_code=404, detail="Approval request not found or expired")
+        if user and app_mgr.get_request(request_id) is not None:
+            req_obj = app_mgr.get_request(request_id)
+            auth_store.append_audit_event(
+                user.id, "APPROVAL_GRANTED", req_obj.tool_name, "HITL", "APPROVED", {"request_id": request_id}
+            )
         return {"status": "approved", "hitl_approval_token": token}
 
     @app.post("/api/reject/{request_id}")
@@ -1136,9 +1189,22 @@ def create_app(session: Optional[VibeSession] = None):
             sess = default_session
             app_mgr = default_approval_mgr
 
-        ok = app_mgr.reject_request(request_id)
+        ok = False
+        tool_name = "unknown"
+        if app_mgr.get_request(request_id) is not None:
+            tool_name = app_mgr.get_request(request_id).tool_name
+            ok = app_mgr.reject_request(request_id)
+            if ok and user:
+                auth_store.update_approval_request(user.id, request_id, "REJECTED", rejection_reason="Rejected by operator")
+        elif user:
+            db_req = auth_store.get_approval_request(user.id, request_id)
+            if db_req and db_req["status"] == "PENDING":
+                tool_name = db_req["tool_name"]
+                ok = auth_store.update_approval_request(user.id, request_id, "REJECTED", rejection_reason="Rejected by operator")
         if not ok:
             raise HTTPException(status_code=404, detail="Approval request not found")
+        if user:
+            auth_store.append_audit_event(user.id, "APPROVAL_REJECTED", tool_name, "HITL", "REJECTED", {"request_id": request_id})
         return {"status": "rejected"}
 
     @app.post("/api/undo")
@@ -1191,6 +1257,8 @@ def create_app(session: Optional[VibeSession] = None):
             "algorithm": "Ed25519",
             "key_fingerprint": v.key_fingerprint,
             "key_persistence": v.key_persistence,
+            "retired_key_fingerprints": list(v.retired_key_fingerprints),
+            "capability_key_persistence": capability_key_persistence,
             "public_key_b64": v.public_key_b64,
         }
 
@@ -1290,7 +1358,16 @@ def create_app(session: Optional[VibeSession] = None):
     # =========================================================================
     # 6. Remote Cloud Execution Gateway
     # =========================================================================
-    @app.post("/v1/tools/execute")
+    @app.post(
+        "/v1/tools/execute",
+        summary="Pre-commit authorization decision gateway",
+        description="Evaluates an agent tool invocation against PCRE invariants, rolling spend caps, and single-use HITL proofs. Returns cryptographic ALLOW/BLOCK decisions and signed X-BrineLock-Proof headers.",
+    )
+    @app.post(
+        "/v1/authorize",
+        summary="Pre-commit authorization decision gateway (alias)",
+        description="Honest alias for /v1/tools/execute — performs deterministic pre-commit policy evaluation without proxying arbitrary upstream connectors.",
+    )
     def remote_execute_tool(payload: RemoteExecutePayload, request: Request, response: Response):
         user = resolve_user_from_req(request)
         if not user:
@@ -1301,13 +1378,16 @@ def create_app(session: Optional[VibeSession] = None):
 
         sess, app_mgr = get_or_create_user_session(user.id)
         pcre_verifier = get_pcre_verifier(user)
-        ext_spend = auth_store.get_rolling_spend_1h(user.id)
-        pcre_result = pcre_verifier.verify(
-            payload.tool_name,
-            payload.arguments,
-            dry_run=True,
-            external_rolling_spend_usd=ext_spend,
-        )
+        # Fast path: only hit Postgres rolling spend when the tool touches finance
+        pcre_result = pcre_verifier.verify(payload.tool_name, payload.arguments, dry_run=True)
+        if "finance" in pcre_result.domains_evaluated:
+            ext_spend = auth_store.get_rolling_spend_1h(user.id)
+            pcre_result = pcre_verifier.verify(
+                payload.tool_name,
+                payload.arguments,
+                dry_run=True,
+                external_rolling_spend_usd=ext_spend,
+            )
         if pcre_result.proof_header:
             response.headers["X-BrineLock-Proof"] = pcre_result.proof_header
 
@@ -1324,15 +1404,27 @@ def create_app(session: Optional[VibeSession] = None):
                     has_valid_hitl = True
         if pcre_result.enforcement_action == "BLOCK" and not has_valid_hitl:
             reason = (pcre_result.counterexample or {}).get("reason", "PCRE formal invariant violation")
+            diff_payload = {
+                "diff_summary": f"- PCRE Pre-Commit Block ({pcre_result.verdict}): {reason}",
+                "pcre_verdict": pcre_result.verdict,
+                "ast_template_hash": pcre_result.ast_template_hash,
+            }
             req_item = app_mgr.queue_request(
                 tool_name=payload.tool_name,
                 arguments=payload.arguments,
-                state_diff={
-                    "diff_summary": f"- PCRE Pre-Commit Block ({pcre_result.verdict}): {reason}",
-                    "pcre_verdict": pcre_result.verdict,
-                    "ast_template_hash": pcre_result.ast_template_hash,
-                },
+                state_diff=diff_payload,
                 agent_id=payload.session_id,
+            )
+            auth_store.save_approval_request(
+                user.id, req_item.request_id, payload.tool_name, payload.arguments, diff_payload, payload.session_id
+            )
+            auth_store.append_audit_event(
+                user.id,
+                "PCRE_BLOCK",
+                payload.tool_name,
+                pcre_result.verdict,
+                "BLOCK",
+                {"request_id": req_item.request_id, "reason": reason, "ast_hash": pcre_result.ast_template_hash},
             )
             return JSONResponse(
                 status_code=403,
@@ -1385,8 +1477,34 @@ def create_app(session: Optional[VibeSession] = None):
             )
             approved_spend = float(((pcre_result.canonical_ast.get("finance") or {}).get("batch_approved_usd")) or 0.0)
             if approved_spend > 0 and pcre_result.enforcement_action != "BLOCK":
-                auth_store.record_spend_event(user.id, approved_spend, pcre_result.timestamp)
+                inv_fin = pcre_verifier.invariants["INV-FIN-01"]
+                fin_cap = inv_fin.threshold if (inv_fin.enabled and inv_fin.threshold is not None) else 1e18
+                reserved, projected = auth_store.reserve_spend_if_within_cap(
+                    user.id, approved_spend, fin_cap, pcre_result.timestamp
+                )
+                if not reserved:
+                    reason = f"Concurrent transfer rejected atomically (rolling 1h projected: ${projected:,.2f} > cap ${fin_cap:,.2f})."
+                    auth_store.append_audit_event(
+                        user.id, "SPEND_CAP_RACE_BLOCK", payload.tool_name, "SAT", "BLOCK", {"projected_usd": projected, "cap_usd": fin_cap}
+                    )
+                    return JSONResponse(
+                        status_code=403,
+                        content={
+                            "status": "pcre_blocked",
+                            "tool_name": payload.tool_name,
+                            "error_type": "PCREInvariantViolationError",
+                            "error_message": reason,
+                        },
+                    )
                 pcre_verifier.record_spend(approved_spend, pcre_result.timestamp)
+            auth_store.append_audit_event(
+                user.id,
+                "TOOL_AUTHORIZED",
+                payload.tool_name,
+                pcre_result.verdict,
+                "ALLOW" if not has_valid_hitl else "HITL_OVERRIDE",
+                {"ast_hash": pcre_result.ast_template_hash, "approved_spend_usd": approved_spend},
+            )
             return {
                 "status": "success",
                 "tool_name": payload.tool_name,
@@ -1477,13 +1595,10 @@ def create_app(session: Optional[VibeSession] = None):
     # =========================================================================
     @app.post("/api/checkout/session")
     def create_checkout_session(payload: CheckoutPayload):
-        session_id = f"cs_test_{uuid.uuid4().hex[:16]}"
-        return {
-            "status": "checkout_initialized",
-            "session_id": session_id,
-            "plan": payload.plan,
-            "checkout_url": f"https://checkout.stripe.com/pay/{session_id}",
-        }
+        raise HTTPException(
+            status_code=501,
+            detail="Paid billing is not yet enabled; Stripe Checkout is not configured on this deployment.",
+        )
 
     @app.get("/api/mcp/config")
     def get_mcp_config():

@@ -22,9 +22,41 @@ from dataclasses import dataclass, asdict
 try:
     import psycopg2
     import psycopg2.extras
+    import psycopg2.pool
     PSYCOPG2_AVAILABLE = True
 except ImportError:
     PSYCOPG2_AVAILABLE = False
+
+
+class _PooledConnProxy:
+    """Wraps a psycopg2 pooled connection so `.close()` safely returns it to the pool."""
+
+    def __init__(self, pool, conn):
+        self._pool = pool
+        self._conn = conn
+        self._returned = False
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def close(self):
+        if self._returned:
+            return
+        self._returned = True
+        broken = bool(getattr(self._conn, "closed", 1))
+        if not broken:
+            try:
+                if not getattr(self._conn, "autocommit", False):
+                    self._conn.rollback()
+            except Exception:
+                broken = True
+        try:
+            self._pool.putconn(self._conn, close=broken)
+        except Exception:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
 
 
 class DatabaseUnavailableError(RuntimeError):
@@ -72,11 +104,22 @@ class UserStore:
 
         self._db_initialized = False
         self._last_db_error: Optional[str] = None
+        self._pg_pool = None
 
         if db_url and PSYCOPG2_AVAILABLE:
             self.is_postgres = True
             self.db_url = db_url
             self.db_path = None
+            try:
+                self._pg_pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=1,
+                    maxconn=4,
+                    dsn=self.db_url,
+                    connect_timeout=5,
+                )
+            except psycopg2.Error:
+                # Defer to per-call connect fallback so cold starts never crash static routes
+                self._pg_pool = None
         else:
             auth_db_env = os.environ.get("BRINELOCK_AUTH_DB") or os.environ.get("SENTINEL_AUTH_DB")
             if not db_path and not auth_db_env:
@@ -100,13 +143,22 @@ class UserStore:
 
     def _connect_raw(self):
         if self.is_postgres:
+            if self._pg_pool is not None:
+                try:
+                    raw = self._pg_pool.getconn()
+                    if getattr(raw, "closed", 1):
+                        self._pg_pool.putconn(raw, close=True)
+                        raw = self._pg_pool.getconn()
+                    return _PooledConnProxy(self._pg_pool, raw)
+                except psycopg2.Error:
+                    pass
             try:
                 return psycopg2.connect(self.db_url, connect_timeout=5)
             except psycopg2.Error as exc:
                 raise DatabaseUnavailableError(
                     f"PostgreSQL connection failed ({type(exc).__name__})."
                 ) from exc
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=5.0)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -168,6 +220,49 @@ class UserStore:
                         CREATE INDEX IF NOT EXISTS idx_rolling_spend_user_time
                         ON rolling_spend_events (user_id, created_at);
                     """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS approval_requests (
+                            request_id TEXT PRIMARY KEY,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            tool_name TEXT NOT NULL,
+                            arguments_json TEXT NOT NULL,
+                            state_diff_json TEXT NOT NULL,
+                            agent_id TEXT NOT NULL,
+                            status TEXT NOT NULL DEFAULT 'PENDING',
+                            rejection_reason TEXT,
+                            approval_token TEXT,
+                            created_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE INDEX IF NOT EXISTS idx_approval_requests_user_status
+                        ON approval_requests (user_id, status);
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS policy_studio_configs (
+                            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                            config_json TEXT NOT NULL,
+                            updated_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS audit_log (
+                            id SERIAL PRIMARY KEY,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            event_type TEXT NOT NULL,
+                            tool_name TEXT NOT NULL,
+                            verdict TEXT NOT NULL,
+                            action TEXT NOT NULL,
+                            detail_json TEXT NOT NULL,
+                            prev_hash TEXT NOT NULL,
+                            entry_hash TEXT NOT NULL,
+                            created_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE INDEX IF NOT EXISTS idx_audit_log_user_id
+                        ON audit_log (user_id, id);
+                    """)
                     for col_sql in (
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
@@ -223,6 +318,52 @@ class UserStore:
                 cur.execute("""
                     CREATE INDEX IF NOT EXISTS idx_rolling_spend_user_time
                     ON rolling_spend_events (user_id, created_at)
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS approval_requests (
+                        request_id TEXT PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        tool_name TEXT NOT NULL,
+                        arguments_json TEXT NOT NULL,
+                        state_diff_json TEXT NOT NULL,
+                        agent_id TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'PENDING',
+                        rejection_reason TEXT,
+                        approval_token TEXT,
+                        created_at REAL NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_approval_requests_user_status
+                    ON approval_requests (user_id, status)
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS policy_studio_configs (
+                        user_id INTEGER PRIMARY KEY,
+                        config_json TEXT NOT NULL,
+                        updated_at REAL NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS audit_log (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        event_type TEXT NOT NULL,
+                        tool_name TEXT NOT NULL,
+                        verdict TEXT NOT NULL,
+                        action TEXT NOT NULL,
+                        detail_json TEXT NOT NULL,
+                        prev_hash TEXT NOT NULL,
+                        entry_hash TEXT NOT NULL,
+                        created_at REAL NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_audit_log_user_id
+                    ON audit_log (user_id, id)
                 """)
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS sessions (
@@ -824,6 +965,291 @@ class UserStore:
                     (user_id, amt, ts),
                 )
             conn.commit()
+        finally:
+            conn.close()
+
+    def reserve_spend_if_within_cap(
+        self, user_id: int, amount_usd: float, cap_usd: float, now: Optional[float] = None
+    ) -> tuple[bool, float]:
+        """Atomically check rolling 1h spend + amount_usd <= cap_usd and record if allowed."""
+        amt = float(amount_usd)
+        cap = float(cap_usd)
+        ts = time.time() if now is None else float(now)
+        cutoff = ts - 3600.0
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"brinelock_spend_{user_id}",))
+                cur.execute("DELETE FROM rolling_spend_events WHERE created_at < %s", (cutoff,))
+                cur.execute(
+                    "SELECT COALESCE(SUM(amount_usd), 0.0) FROM rolling_spend_events WHERE user_id = %s AND created_at >= %s",
+                    (user_id, cutoff),
+                )
+                current = float((cur.fetchone() or [0.0])[0] or 0.0)
+                projected = round(current + amt, 2)
+                if amt > cap or projected > cap:
+                    conn.commit()
+                    return False, projected
+                if amt > 0:
+                    cur.execute(
+                        "INSERT INTO rolling_spend_events (user_id, amount_usd, created_at) VALUES (%s, %s, %s)",
+                        (user_id, amt, ts),
+                    )
+            else:
+                cur.execute("BEGIN IMMEDIATE")
+                cur.execute("DELETE FROM rolling_spend_events WHERE created_at < ?", (cutoff,))
+                cur.execute(
+                    "SELECT COALESCE(SUM(amount_usd), 0.0) FROM rolling_spend_events WHERE user_id = ? AND created_at >= ?",
+                    (user_id, cutoff),
+                )
+                current = float((cur.fetchone() or [0.0])[0] or 0.0)
+                projected = round(current + amt, 2)
+                if amt > cap or projected > cap:
+                    conn.commit()
+                    return False, projected
+                if amt > 0:
+                    cur.execute(
+                        "INSERT INTO rolling_spend_events (user_id, amount_usd, created_at) VALUES (?, ?, ?)",
+                        (user_id, amt, ts),
+                    )
+            conn.commit()
+            return True, projected
+        finally:
+            conn.close()
+
+    def save_approval_request(
+        self,
+        user_id: int,
+        request_id: str,
+        tool_name: str,
+        arguments: dict,
+        state_diff: dict,
+        agent_id: str,
+        created_at: Optional[float] = None,
+    ) -> None:
+        ts = time.time() if created_at is None else float(created_at)
+        args_j = json.dumps(arguments or {}, sort_keys=True, default=str)
+        diff_j = json.dumps(state_diff or {}, sort_keys=True, default=str)
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute(
+                    """
+                    INSERT INTO approval_requests
+                        (request_id, user_id, tool_name, arguments_json, state_diff_json, agent_id, status, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, 'PENDING', %s)
+                    ON CONFLICT (request_id) DO NOTHING
+                    """,
+                    (request_id, user_id, tool_name, args_j, diff_j, agent_id, ts),
+                )
+            else:
+                cur.execute(
+                    """
+                    INSERT OR IGNORE INTO approval_requests
+                        (request_id, user_id, tool_name, arguments_json, state_diff_json, agent_id, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?)
+                    """,
+                    (request_id, user_id, tool_name, args_j, diff_j, agent_id, ts),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def get_approval_request(self, user_id: int, request_id: str) -> Optional[dict]:
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(
+                f"SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = {ph} AND request_id = {ph}",
+                (user_id, request_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                "request_id": row[0],
+                "tool_name": row[1],
+                "arguments": json.loads(row[2]),
+                "state_diff": json.loads(row[3]),
+                "agent_id": row[4],
+                "status": row[5],
+                "rejection_reason": row[6],
+                "approval_token": row[7],
+                "timestamp": float(row[8]),
+            }
+        finally:
+            conn.close()
+
+    def list_pending_approvals(self, user_id: int) -> list[dict]:
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(
+                f"SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = {ph} AND status = 'PENDING' ORDER BY created_at DESC LIMIT 100",
+                (user_id,),
+            )
+            rows = cur.fetchall()
+            return [
+                {
+                    "request_id": r[0],
+                    "tool_name": r[1],
+                    "arguments": json.loads(r[2]),
+                    "state_diff": json.loads(r[3]),
+                    "agent_id": r[4],
+                    "status": r[5],
+                    "rejection_reason": r[6],
+                    "approval_token": r[7],
+                    "timestamp": float(r[8]),
+                }
+                for r in rows
+            ]
+        finally:
+            conn.close()
+
+    def update_approval_request(
+        self,
+        user_id: int,
+        request_id: str,
+        status: str,
+        approval_token: Optional[str] = None,
+        rejection_reason: Optional[str] = None,
+    ) -> bool:
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(
+                f"UPDATE approval_requests SET status = {ph}, approval_token = {ph}, rejection_reason = {ph} WHERE user_id = {ph} AND request_id = {ph} AND status = 'PENDING'",
+                (status, approval_token, rejection_reason, user_id, request_id),
+            )
+            updated = cur.rowcount == 1
+            conn.commit()
+            return updated
+        finally:
+            conn.close()
+
+    @staticmethod
+    def _compute_audit_hash(
+        prev_hash: str,
+        user_id: int,
+        event_type: str,
+        tool_name: str,
+        verdict: str,
+        action: str,
+        detail_json: str,
+        created_at: float,
+    ) -> str:
+        payload = json.dumps(
+            {
+                "prev_hash": prev_hash,
+                "user_id": user_id,
+                "event_type": event_type,
+                "tool_name": tool_name,
+                "verdict": verdict,
+                "action": action,
+                "detail_json": detail_json,
+                "created_at": round(float(created_at), 6),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()
+
+    def append_audit_event(
+        self,
+        user_id: int,
+        event_type: str,
+        tool_name: str,
+        verdict: str,
+        action: str,
+        detail: Optional[dict] = None,
+        now: Optional[float] = None,
+    ) -> str:
+        """Append a SHA-256 hash-chained tamper-evident audit entry per tenant."""
+        ts = round(time.time() if now is None else float(now), 6)
+        detail_json = json.dumps(detail or {}, sort_keys=True, separators=(",", ":"), default=str)
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"brinelock_audit_{user_id}",))
+                cur.execute("SELECT entry_hash FROM audit_log WHERE user_id = %s ORDER BY id DESC LIMIT 1", (user_id,))
+                row = cur.fetchone()
+                prev_hash = row[0] if row else "0" * 64
+                entry_hash = self._compute_audit_hash(prev_hash, user_id, event_type, tool_name, verdict, action, detail_json, ts)
+                cur.execute(
+                    """
+                    INSERT INTO audit_log
+                        (user_id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (user_id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, ts),
+                )
+            else:
+                cur.execute("BEGIN IMMEDIATE")
+                cur.execute("SELECT entry_hash FROM audit_log WHERE user_id = ? ORDER BY id DESC LIMIT 1", (user_id,))
+                row = cur.fetchone()
+                prev_hash = row[0] if row else "0" * 64
+                entry_hash = self._compute_audit_hash(prev_hash, user_id, event_type, tool_name, verdict, action, detail_json, ts)
+                cur.execute(
+                    """
+                    INSERT INTO audit_log
+                        (user_id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (user_id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, ts),
+                )
+            conn.commit()
+            return entry_hash
+        finally:
+            conn.close()
+
+    def get_audit_log_with_integrity(self, user_id: int, limit: int = 100) -> dict:
+        """Return recent audit entries plus full SHA-256 hash-chain verification result."""
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            ph = "%s" if self.is_postgres else "?"
+            cur.execute(
+                f"SELECT id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, created_at FROM audit_log WHERE user_id = {ph} ORDER BY id ASC",
+                (user_id,),
+            )
+            rows = cur.fetchall()
+            expected_prev = "0" * 64
+            chain_valid = True
+            broken_id = None
+            all_entries = []
+            for r in rows:
+                eid, etype, tool, verdict, action, detail_json, prev_hash, entry_hash, ts = r
+                computed = self._compute_audit_hash(prev_hash, user_id, etype, tool, verdict, action, detail_json, float(ts))
+                link_ok = (prev_hash == expected_prev) and hmac.compare_digest(computed, entry_hash)
+                if not link_ok and chain_valid:
+                    chain_valid = False
+                    broken_id = eid
+                expected_prev = entry_hash
+                all_entries.append({
+                    "id": eid,
+                    "event_type": etype,
+                    "tool_name": tool,
+                    "verdict": verdict,
+                    "action": action,
+                    "detail": json.loads(detail_json) if detail_json else {},
+                    "prev_hash": prev_hash,
+                    "entry_hash": entry_hash,
+                    "link_verified": link_ok,
+                    "timestamp": float(ts),
+                })
+            recent = list(reversed(all_entries[-max(1, min(limit, 500)):]))
+            return {
+                "chain_valid": chain_valid,
+                "broken_entry_id": broken_id,
+                "verified_count": len(all_entries),
+                "entries": recent,
+            }
         finally:
             conn.close()
 

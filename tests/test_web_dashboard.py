@@ -81,10 +81,9 @@ class TestWebPlatform(unittest.TestCase):
 
     def test_checkout_session(self):
         res = self.client.post("/api/checkout/session", json={"plan": "pro_19_mo"})
-        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.status_code, 501)
         data = res.json()
-        self.assertEqual(data["status"], "checkout_initialized")
-        self.assertIn("cs_test_", data["session_id"])
+        self.assertNotIn("cs_test_", str(data))
 
     def test_simulations_and_demos_removed(self):
         self.assertEqual(self.client.post("/api/simulate/injection").status_code, 404)

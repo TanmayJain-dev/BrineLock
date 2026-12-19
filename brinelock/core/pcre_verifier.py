@@ -171,6 +171,26 @@ class PCREVerifier:
         )
         self.public_key_b64 = base64.urlsafe_b64encode(self._public_key_bytes).decode("ascii").rstrip("=")
         self.key_fingerprint = hashlib.sha256(self._public_key_bytes).hexdigest()[:16]
+        self._retired_public_keys: dict[str, Any] = {}
+        self.retired_key_fingerprints: list[str] = []
+        raw_retired = os.environ.get("BRINELOCK_PCRE_RETIRED_KEYS", "").strip()
+        if raw_retired:
+            for item in raw_retired.split(","):
+                seed_hex = item.strip()
+                if not seed_hex:
+                    continue
+                if len(seed_hex) != 64:
+                    raise ValueError("Each entry in BRINELOCK_PCRE_RETIRED_KEYS must be 64 hex characters")
+                r_priv = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(seed_hex))
+                r_pub = r_priv.public_key()
+                r_bytes = r_pub.public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw,
+                )
+                r_kid = hashlib.sha256(r_bytes).hexdigest()[:16]
+                if r_kid != self.key_fingerprint:
+                    self._retired_public_keys[r_kid] = r_pub
+                    self.retired_key_fingerprints.append(r_kid)
 
         self.invariants: dict[str, FormalInvariant] = {
             "INV-SQL-01": FormalInvariant(
@@ -392,7 +412,7 @@ class PCREVerifier:
         return None
 
     @classmethod
-    def _eval_sql_bool(cls, node: Any) -> Optional[bool]:
+    def _eval_sql_bool(cls, node: Any, target_table: Optional[str] = None) -> Optional[bool]:
         if node is None:
             return None
         while isinstance(node, sql_exp.Paren):
@@ -402,24 +422,36 @@ class PCREVerifier:
         if isinstance(node, sql_exp.Null):
             return False
         if isinstance(node, sql_exp.Not):
-            inner = cls._eval_sql_bool(node.this)
+            inner = cls._eval_sql_bool(node.this, target_table=target_table)
             return None if inner is None else (not inner)
         if isinstance(node, sql_exp.And):
-            lv = cls._eval_sql_bool(node.this)
-            rv = cls._eval_sql_bool(node.expression)
+            lv = cls._eval_sql_bool(node.this, target_table=target_table)
+            rv = cls._eval_sql_bool(node.expression, target_table=target_table)
             if lv is False or rv is False:
                 return False
             if lv is True and rv is True:
                 return True
             return None
         if isinstance(node, sql_exp.Or):
-            lv = cls._eval_sql_bool(node.this)
-            rv = cls._eval_sql_bool(node.expression)
+            lv = cls._eval_sql_bool(node.this, target_table=target_table)
+            rv = cls._eval_sql_bool(node.expression, target_table=target_table)
             if lv is True or rv is True:
                 return True
             if lv is False and rv is False:
                 return False
             return None
+        if isinstance(node, sql_exp.In) and target_table:
+            sub = node.args.get("query")
+            while isinstance(sub, sql_exp.Subquery):
+                sub = sub.this
+            if isinstance(sub, sql_exp.Select) and not sub.args.get("where"):
+                from_node = sub.args.get("from_")
+                sub_tbl = from_node.this.name.lower() if (from_node and getattr(from_node, "this", None) and getattr(from_node.this, "name", None)) else ""
+                if sub_tbl and sub_tbl == target_table.lower():
+                    lhs_col = node.this.name.lower() if getattr(node.this, "name", None) else ""
+                    sel_exprs = sub.expressions or []
+                    if lhs_col and len(sel_exprs) == 1 and getattr(sel_exprs[0], "name", "").lower() == lhs_col:
+                        return True
         if isinstance(node, sql_exp.Is):
             rhs = node.expression
             negate = bool(node.args.get("negate"))
@@ -549,12 +581,13 @@ class PCREVerifier:
                 results.append(entry)
 
         for node in tree.find_all(sql_exp.Delete, sql_exp.Update):
+            tbl_name = cls._extract_table_name(node)
             where_node = node.args.get("where")
             has_where = where_node is not None and where_node.this is not None
-            is_tautology = (cls._eval_sql_bool(where_node.this) is True) if has_where else False
+            is_tautology = (cls._eval_sql_bool(where_node.this, target_table=tbl_name) is True) if has_where else False
             entry = {
                 "sql_op": "DELETE" if isinstance(node, sql_exp.Delete) else "UPDATE",
-                "table": cls._extract_table_name(node),
+                "table": tbl_name,
                 "has_where": has_where,
                 "is_tautology": is_tautology,
             }
@@ -641,6 +674,35 @@ class PCREVerifier:
                 return cur, False
             cur = nxt
         return cur, urllib.parse.unquote(cur) != cur
+
+    @classmethod
+    def _has_interpreter_or_decode_evasion(cls, tokens: list[str]) -> bool:
+        """Detect interpreter inline execution (`python3 -c`, `node -e`, `sh -c`), `eval`, and `base64 -d`."""
+        segments: list[list[str]] = [[]]
+        for tok in tokens:
+            if tok in cls._SHELL_SEP_TOKENS:
+                segments.append([])
+            else:
+                segments[-1].append(tok)
+        for seg in segments:
+            if not seg:
+                continue
+            idx = 0
+            while idx < len(seg) and seg[idx] in ("sudo", "env", "command", "builtin", "xargs"):
+                idx += 1
+            if idx >= len(seg):
+                continue
+            exe = posixpath.basename(seg[idx]).lower()
+            rest = [a.lower() for a in seg[idx + 1:]]
+            if exe == "eval":
+                return True
+            if exe in ("python", "python3", "perl", "ruby", "node") and any(f in ("-c", "-e") for f in rest):
+                return True
+            if exe in ("sh", "bash", "dash", "zsh") and any(f == "-c" for f in rest):
+                return True
+            if exe == "base64" and any(f in ("-d", "--decode") for f in rest):
+                return True
+        return False
 
     @classmethod
     def _has_recursive_force_rm(cls, tokens: list[str]) -> bool:
@@ -883,6 +945,9 @@ class PCREVerifier:
                 if self._has_recursive_force_rm(tokens) or any(".." in t for t in tokens):
                     targets_secret = True
                     suspicious_targets.append(f"{k}={unquoted_cmd[:80]}")
+                if self._has_interpreter_or_decode_evasion(tokens):
+                    targets_secret = True
+                    suspicious_targets.append(f"{k}=<interpreter_or_decode_evasion>")
                 if self._SHELL_INDIRECTION_RE.search(decoded):
                     targets_secret = True
                     suspicious_targets.append(f"{k}=<shell_indirection>")
@@ -986,7 +1051,12 @@ class PCREVerifier:
                     parts[k.strip()] = v.strip()
             if parts.get("v") != "pcre-4" or parts.get("verdict") != "UNSAT":
                 return False
-            if parts.get("kid") != self.key_fingerprint:
+            kid = parts.get("kid", "")
+            if kid == self.key_fingerprint:
+                verify_key = self._public_key
+            elif kid in self._retired_public_keys:
+                verify_key = self._retired_public_keys[kid]
+            else:
                 return False
             if expected_root is not None and parts.get("root") != expected_root[:24]:
                 return False
@@ -1000,9 +1070,9 @@ class PCREVerifier:
             pad = "=" * (-len(sig_b64) % 4)
             sig_bytes = base64.urlsafe_b64decode(sig_b64 + pad)
             msg = self._build_signed_bytes(
-                parts["ast"], parts["payload"], parts["root"], parts["kid"], ts_int
+                parts["ast"], parts["payload"], parts["root"], kid, ts_int
             )
-            self._public_key.verify(sig_bytes, msg)
+            verify_key.verify(sig_bytes, msg)
             return True
         except Exception:
             return False
@@ -1191,6 +1261,7 @@ class PCREVerifier:
             "solver_backend": "deterministic_policy_engine",
             "key_fingerprint": self.key_fingerprint,
             "key_persistence": self.key_persistence,
+            "retired_key_fingerprints": list(self.retired_key_fingerprints),
             "public_key_b64": self.public_key_b64,
             "invariant_merkle_root": self.get_invariant_merkle_root(),
             "total_verified": self.total_verified,
