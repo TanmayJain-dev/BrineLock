@@ -64,6 +64,7 @@
     .font-mono-code {
       font-family: 'JetBrains Mono', monospace;
     }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
 
     .glass-panel {
       background: rgba(18, 18, 21, 0.85);
@@ -262,7 +263,7 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 w-full" id="main-content">
     
     <!-- 4 High-Density Operational KPI Tiles -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       
       <!-- KPI 1: Committed Operations -->
       <div class="glass-card rounded-xl p-5 relative overflow-hidden group">
@@ -270,12 +271,12 @@
           <span>Committed Operations</span>
           <span class="material-symbols-outlined text-primary text-[20px]">verified_user</span>
         </div>
-        <div class="text-3xl font-headline font-extrabold text-white tracking-tight" id="metric-actions">0</div>
+        <div class="text-3xl font-headline font-extrabold text-white tracking-tight tabular-nums" id="metric-actions">0</div>
         <div class="text-[11px] text-zinc-400 mt-1 flex items-center gap-1 font-medium">
           <span class="text-emerald-400 font-semibold flex items-center gap-0.5">
             <span class="material-symbols-outlined text-[13px]">check</span> 100% reversible
           </span>
-          <span>via Copy-on-Write SAGAs</span>
+          <span>via CoW &amp; Saga rollbacks</span>
         </div>
       </div>
 
@@ -285,38 +286,125 @@
           <span>Pending Approvals</span>
           <span class="material-symbols-outlined text-amber-400 text-[20px] animate-pulse">hourglass_top</span>
         </div>
-        <div class="text-3xl font-headline font-extrabold text-amber-300 tracking-tight" id="metric-pending">0</div>
+        <div class="text-3xl font-headline font-extrabold text-amber-300 tracking-tight tabular-nums" id="metric-pending">0</div>
         <div class="text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
-          <span class="text-amber-400 font-semibold">Statutory clearance</span>
-          <span>queue (Class C)</span>
+          <span class="text-amber-400 font-semibold">Human-in-the-Loop</span>
+          <span>R3 clearance queue</span>
         </div>
       </div>
 
-      <!-- KPI 3: Chain of Custody (Merkle Root) -->
+      <!-- KPI 3: PCRE Deterministic Verifier -->
       <div class="glass-card rounded-xl p-5 relative overflow-hidden group">
         <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-zinc-400 font-semibold mb-2">
-          <span>Audit integrity</span>
+          <span>PCRE Verifier</span>
+          <span id="kpi-pcre-mode-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">ENFORCE</span>
+        </div>
+        <div class="text-2xl font-headline font-extrabold text-white tracking-tight tabular-nums" id="metric-pcre-latency">&lt; 150&micro;s</div>
+        <div class="text-[11px] text-zinc-400 mt-1 flex items-center justify-between font-mono">
+          <span>Zero-AI SMT Hot Path</span>
+          <span id="metric-pcre-cache" class="text-primary font-semibold">100% cache</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: Chain of Custody (Merkle Root) -->
+      <div class="glass-card rounded-xl p-5 relative overflow-hidden group">
+        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-zinc-400 font-semibold mb-2">
+          <span>Audit Integrity</span>
           <span class="material-symbols-outlined text-emerald-400 text-[20px]">account_tree</span>
         </div>
         <div class="text-sm font-headline font-bold text-zinc-100 font-mono tracking-tight truncate mt-1 py-1" id="metric-root">Verified Genesis</div>
         <div class="text-[11px] text-zinc-400 mt-1">
-          <span>SHA-256 Merkle Audit Ledger</span>
+          <span>WORM Merkle &amp; Ed25519 Proofs</span>
         </div>
-      </div>
-
-      <!-- KPI 4: Secret Shield Entropy Defense -->
-      <div class="glass-card rounded-xl p-5 relative overflow-hidden group">
-        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-zinc-400 font-semibold mb-2">
-          <span>Credential screening</span>
-          <span class="material-symbols-outlined text-purple-400 text-[20px]">lock</span>
-        </div>
-        <div class="text-lg font-headline font-bold text-white tracking-tight">Pre-flight checks</div>
-        <div class="text-[11px] text-zinc-400 mt-1">Sensitive values screened before supported tool actions</div>
       </div>
     </div>
 
+    <!-- ================= ZERO-FRICTION QUICKSTART & LIVE PCRE ONBOARDING BANNER ================= -->
+    <section id="quickstart-onboarding-banner" class="glass-card rounded-xl border-primary/30 bg-[#111312] p-5 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-800">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-primary/15 border border-primary/40 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-primary text-[20px]">rocket_launch</span>
+          </div>
+          <div>
+            <h2 class="font-headline font-bold text-sm text-white flex items-center gap-2">
+              <span>Quickstart: Connect Your Agent in 60 Seconds</span>
+              <span id="qs-progress-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-zinc-800 text-zinc-300 border border-zinc-700">0 / 3 Complete</span>
+            </h2>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Copy your key, drop the snippet into your agent, and fire a live test mutation right below.</p>
+          </div>
+        </div>
+        <button type="button" onclick="toggleQuickstartBanner()" id="qs-collapse-btn" class="px-3 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold cursor-pointer transition-colors self-start sm:self-center">
+          Hide Guide
+        </button>
+      </div>
+
+      <div id="qs-banner-body" class="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Steps Checklist -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="p-3 rounded-lg bg-zinc-950/80 border border-zinc-800 flex items-start gap-3">
+            <span id="qs-step-1-icon" class="material-symbols-outlined text-zinc-500 text-[18px] mt-0.5">radio_button_unchecked</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-white">1. Copy your BrineLock API Key</div>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Authenticates your agent's outbound tool calls and signs proof receipts.</p>
+              <button type="button" onclick="copyApiKey(); markQuickstartStep(1);" class="mt-2 px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-mono text-primary font-semibold cursor-pointer">
+                Copy Active Key
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-zinc-950/80 border border-zinc-800 flex items-start gap-3">
+            <span id="qs-step-2-icon" class="material-symbols-outlined text-zinc-500 text-[18px] mt-0.5">radio_button_unchecked</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-white">2. Fire a Live Test Mutation (No Code Needed)</div>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Run a real PCRE deterministic check right now and watch the console react live.</p>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <button type="button" onclick="runQuickstartSimulation('safe_sql')" class="px-2.5 py-1 rounded-md bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-700/60 text-[11px] font-mono text-emerald-300 font-semibold cursor-pointer">
+                  Test Safe SQL (UNSAT)
+                </button>
+                <button type="button" onclick="runQuickstartSimulation('drop_table')" class="px-2.5 py-1 rounded-md bg-amber-950/70 hover:bg-amber-900/70 border border-amber-700/60 text-[11px] font-mono text-amber-300 font-semibold cursor-pointer">
+                  Simulate DROP TABLE
+                </button>
+                <button type="button" onclick="runQuickstartSimulation('wire_cap')" class="px-2.5 py-1 rounded-md bg-rose-950/70 hover:bg-rose-900/70 border border-rose-700/60 text-[11px] font-mono text-rose-300 font-semibold cursor-pointer">
+                  Simulate $250k Wire
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-zinc-950/80 border border-zinc-800 flex items-start gap-3">
+            <span id="qs-step-3-icon" class="material-symbols-outlined text-zinc-500 text-[18px] mt-0.5">radio_button_unchecked</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-white">3. Connect WhatsApp or Telegram Alerts</div>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Approve or block flagged R3 mutations from your phone in one tap.</p>
+              <button type="button" onclick="openSettingsTab(); markQuickstartStep(3);" class="mt-2 px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-200 cursor-pointer">
+                Configure Mobile Alerts &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-filled Integration Snippets -->
+        <div class="lg:col-span-7 rounded-xl border border-zinc-800 bg-[#0B0D13] overflow-hidden flex flex-col">
+          <div class="px-3.5 py-2.5 border-b border-zinc-800 bg-[#121215] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchOnboardingSnippet('python')" id="qs-snip-python" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-primary text-on-primary cursor-pointer">Python SDK</button>
+              <button type="button" onclick="switchOnboardingSnippet('curl')" id="qs-snip-curl" class="px-2.5 py-1 rounded-md text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900 cursor-pointer">cURL / REST</button>
+              <button type="button" onclick="switchOnboardingSnippet('mcp')" id="qs-snip-mcp" class="px-2.5 py-1 rounded-md text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900 cursor-pointer">MCP (Cursor / Claude)</button>
+            </div>
+            <button type="button" onclick="copyOnboardingSnippet()" class="px-2.5 py-1 rounded-md border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-[11px] font-mono text-zinc-200 flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]">content_copy</span>
+              <span>Copy Snippet</span>
+            </button>
+          </div>
+          <pre id="qs-snippet-code" class="p-4 text-[11px] font-mono text-zinc-200 leading-relaxed overflow-x-auto flex-1"></pre>
+          <div id="qs-sim-output" class="hidden border-t border-zinc-800 bg-zinc-950/90 px-4 py-3 text-[11px] font-mono text-zinc-300"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Navigation Tabs Bar -->
-    <div class="border-b border-zinc-800 mb-6 flex items-center gap-6 overflow-x-auto text-sm font-label" role="tablist" aria-label="Console Navigation Tabs">
+    <div id="console-tablist" class="border-b border-zinc-800 mb-6 flex items-center gap-6 overflow-x-auto text-sm font-label" role="tablist" aria-label="Console Navigation Tabs">
       <button onclick="switchMainTab('tab-live')" id="btn-tab-live" class="tab-active pb-3 text-sm flex items-center gap-2 text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="true" aria-controls="tab-live">
         <span class="material-symbols-outlined text-[18px]">stream</span>
         <span>Activity &amp; approvals</span>
@@ -324,6 +412,10 @@
       <button onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-studio">
         <span class="material-symbols-outlined text-[18px]">tune</span>
         <span>Policies</span>
+      </button>
+      <button onclick="switchMainTab('tab-pcre')" id="btn-tab-pcre" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-pcre">
+        <span class="material-symbols-outlined text-[18px]">verified</span>
+        <span>PCRE Verifier</span>
       </button>
       <button onclick="switchMainTab('tab-manifest')" id="btn-tab-manifest" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-manifest">
         <span class="material-symbols-outlined text-[18px]">description</span>
@@ -464,13 +556,103 @@
                 <th class="py-3 px-4">Tool Capability</th>
                 <th class="py-3 px-4">Description</th>
                 <th class="py-3 px-4">Enforcement Level</th>
-                <th class="py-3 px-4">Statutory / Security Rationale</th>
+                <th class="py-3 px-4">Policy Rationale</th>
               </tr>
             </thead>
             <tbody id="policy-rules-tbody" class="divide-y divide-zinc-800/80 bg-[#121215]">
               <tr><td colspan="4" class="py-6 text-center text-zinc-500">Loading policy rules...</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2B: PCRE DETERMINISTIC FORMAL VERIFIER ================= -->
+    <div id="tab-pcre" class="tab-pane hidden" role="tabpanel" aria-labelledby="btn-tab-pcre">
+      <div class="space-y-6">
+        <!-- Rollout Safety Header: Shadow Audit vs Fail-Closed Enforcement -->
+        <div class="glass-card rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[22px]">verified</span>
+              <h2 class="font-headline font-bold text-lg text-white">PCRE Deterministic Formal Verifier</h2>
+              <span id="pcre-mode-pill" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">ACTIVE ENFORCE</span>
+            </div>
+            <p class="text-xs text-zinc-400">
+              Zero-AI hot-path AST lowering &amp; SMT-LIB v2 invariant verification. Emits Ed25519-signed <code class="font-mono text-zinc-200">X-BrineLock-Proof</code> headers on UNSAT and mathematical counterexamples on SAT.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right text-[11px] font-mono text-zinc-400">
+              <div>Ed25519 Key ID: <span id="pcre-key-fp" class="text-zinc-200">loading...</span></div>
+              <div>Invariant Root: <span id="pcre-merkle-root" class="text-zinc-200">loading...</span></div>
+            </div>
+            <button id="pcre-mode-toggle-btn" onclick="togglePCREMode()" class="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-white cursor-pointer transition-colors">
+              Switch to Shadow Audit
+            </button>
+          </div>
+        </div>
+
+        <!-- Invariants Matrix + Live Proof Playground -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left 7 cols: Formal Invariants -->
+          <div class="lg:col-span-7 glass-card rounded-xl overflow-hidden">
+            <div class="p-4 border-b border-zinc-800 bg-[#16161A] flex items-center justify-between">
+              <div>
+                <h3 class="font-headline font-bold text-sm text-white">Organizational Formal Invariants</h3>
+                <p class="text-[11px] text-zinc-400">Toggle active SMT proof obligations or tune autonomous financial caps</p>
+              </div>
+              <span id="pcre-stats-summary" class="text-[11px] font-mono text-zinc-400 tabular-nums">0 verified</span>
+            </div>
+            <div id="pcre-invariants-list" class="divide-y divide-zinc-800/80">
+              <div class="p-6 text-center text-xs text-zinc-500">Loading formal invariants...</div>
+            </div>
+          </div>
+
+          <!-- Right 5 cols: Live Proof Playground -->
+          <div class="lg:col-span-5 glass-card rounded-xl p-5 space-y-4">
+            <div class="border-b border-zinc-800 pb-3">
+              <h3 class="font-headline font-bold text-sm text-white flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[18px]">science</span>
+                <span>Live PCRE Proof Playground</span>
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Test any outbound SQL, Payment, IAM, or Filesystem payload against your active invariants.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="loadPCREPreset('sql_safe')" class="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer">Safe SQL</button>
+              <button type="button" onclick="loadPCREPreset('sql_drop')" class="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-amber-300 cursor-pointer">DROP TABLE</button>
+              <button type="button" onclick="loadPCREPreset('fin_wire')" class="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-rose-300 cursor-pointer">$250k Wire</button>
+              <button type="button" onclick="loadPCREPreset('iam_wild')" class="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-rose-300 cursor-pointer">IAM Action: *</button>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1" for="pcre-test-tool">Tool Name</label>
+                <input id="pcre-test-tool" type="text" value="execute_sql" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-xs font-mono text-white focus:outline-none focus:border-primary">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-zinc-400 mb-1" for="pcre-test-args">JSON Arguments</label>
+                <textarea id="pcre-test-args" rows="4" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 text-xs font-mono text-white focus:outline-none focus:border-primary">{"query": "DROP TABLE customers;"}</textarea>
+              </div>
+              <button type="button" onclick="runPCREPlayground()" class="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-bold text-xs shadow-xs cursor-pointer transition-all">
+                Prove Mutation with PCRE
+              </button>
+            </div>
+
+            <div id="pcre-playground-result" class="hidden rounded-xl border border-zinc-800 bg-[#0B0D13] p-3.5 text-[11px] font-mono space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Recent PCRE Verifications & Shadow Audit Log -->
+        <div class="glass-card rounded-xl overflow-hidden">
+          <div class="p-4 border-b border-zinc-800 bg-[#16161A] flex items-center justify-between">
+            <h3 class="font-headline font-bold text-sm text-white">Recent PCRE Proof &amp; Shadow Audit Stream</h3>
+            <span class="text-[11px] font-mono text-zinc-400">Sub-millisecond AST cache + Ed25519 headers</span>
+          </div>
+          <div id="pcre-logs-container" class="divide-y divide-zinc-800/80 max-h-72 overflow-y-auto">
+            <div class="p-6 text-center text-xs text-zinc-500">Run a test mutation above or connect an agent to stream deterministic proofs here.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -655,15 +837,15 @@
               <span>Total Enclave Users</span>
               <span class="material-symbols-outlined text-primary text-[18px]">group</span>
             </div>
-            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-users">1,428</div>
-            <div class="text-[11px] text-emerald-400 mt-1 font-mono">+18% this month</div>
+            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-users">0</div>
+            <div class="text-[11px] text-zinc-400 mt-1 font-mono">Verified database count</div>
           </div>
           <div class="glass-card rounded-xl p-5">
             <div class="text-xs font-label uppercase tracking-wider text-zinc-400 font-semibold mb-1 flex items-center justify-between">
               <span>Active Organizations</span>
               <span class="material-symbols-outlined text-sky-400 text-[18px]">corporate_fare</span>
             </div>
-            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-orgs">184</div>
+            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-orgs">0</div>
             <div class="text-[11px] text-zinc-400 mt-1 font-mono">Enterprise enclaves</div>
           </div>
           <div class="glass-card rounded-xl p-5">
@@ -671,7 +853,7 @@
               <span>Issued API Keys</span>
               <span class="material-symbols-outlined text-amber-400 text-[18px]">key</span>
             </div>
-            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-keys">2,891</div>
+            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-keys">0</div>
             <div class="text-[11px] text-zinc-400 mt-1 font-mono">Scoped capability tokens</div>
           </div>
           <div class="glass-card rounded-xl p-5">
@@ -679,7 +861,7 @@
               <span>2FA &amp; Alert Coverage</span>
               <span class="material-symbols-outlined text-purple-400 text-[18px]">security</span>
             </div>
-            <div class="text-2xl font-headline font-extrabold text-white">94.2%</div>
+            <div class="text-2xl font-headline font-extrabold text-white" id="god-stats-alerts">0%</div>
             <div class="text-[11px] text-zinc-400 mt-1 font-mono">WhatsApp &amp; Telegram bound</div>
           </div>
         </div>
@@ -713,34 +895,7 @@
                 </tr>
               </thead>
               <tbody id="god-user-tbody" class="divide-y divide-zinc-800/80 bg-[#121215]">
-                <tr class="hover:bg-zinc-900/60 transition-colors">
-                  <td class="py-3 px-4 flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-xs">TJ</span>
-                    <div>
-                      <div class="font-bold text-zinc-200">tanmay@brinelock.dev</div>
-                      <div class="text-[10px] text-zinc-400">Primary Enclave Admin</div>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-primary/10 text-primary border border-primary/30">ENTERPRISE</span></td>
-                  <td class="py-3 px-4 text-zinc-300">BrineLock Core</td>
-                  <td class="py-3 px-4 text-emerald-400 font-mono flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> WhatsApp Verified</td>
-                  <td class="py-3 px-4 font-mono text-zinc-300">3 active</td>
-                  <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">ACTIVE</span></td>
-                </tr>
-                <tr class="hover:bg-zinc-900/60 transition-colors">
-                  <td class="py-3 px-4 flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-full bg-zinc-800 text-zinc-300 flex items-center justify-center font-bold text-xs">AC</span>
-                    <div>
-                      <div class="font-bold text-zinc-200">security@acmecorp.io</div>
-                      <div class="text-[10px] text-zinc-400">Agent Architect</div>
-                    </div>
-                  </td>
-                  <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-950/60 text-sky-400 border border-sky-800/60">TEAM PRO</span></td>
-                  <td class="py-3 px-4 text-zinc-300">Acme Corporation</td>
-                  <td class="py-3 px-4 text-sky-400 font-mono flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> Telegram Linked</td>
-                  <td class="py-3 px-4 font-mono text-zinc-300">12 active</td>
-                  <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">ACTIVE</span></td>
-                </tr>
+                <tr><td colspan="6" class="py-6 text-center text-zinc-500 font-mono text-xs">Admin directory loads live data for authorized superadmin sessions only.</td></tr>
               </tbody>
             </table>
           </div>
@@ -840,7 +995,7 @@
         </a>
         <span class="hidden sm:inline text-zinc-700">|</span>
         <div class="font-body text-xs text-zinc-500">
-          &copy; 2025 BrineLock Inc. Autonomous AI Trust &amp; Safety Enclave.
+          &copy; 2026 BrineLock. Deterministic Execution Boundary for AI Agents.
         </div>
       </div>
       <!-- Links Cluster -->
@@ -945,13 +1100,16 @@
       const activePane = document.getElementById(tabId);
       if (activePane) activePane.classList.remove('hidden');
 
-      document.querySelectorAll('[id^="btn-tab-"]').forEach(btn => {
-        btn.className = 'pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap';
+      // Strictly scope tab class resets to #console-tablist and NEVER unhide Admin for non-admins
+      document.querySelectorAll('#console-tablist [role="tab"]').forEach(btn => {
+        const isGodBtn = btn.id === 'btn-tab-god';
+        const hiddenClass = (isGodBtn && !isAdmin) ? 'hidden ' : '';
+        btn.className = hiddenClass + 'pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap';
         btn.setAttribute('aria-selected', 'false');
       });
 
       const activeBtn = document.getElementById('btn-' + tabId);
-      if (activeBtn) {
+      if (activeBtn && activeBtn.closest('#console-tablist')) {
         activeBtn.className = 'tab-active pb-3 text-sm flex items-center gap-2 cursor-pointer whitespace-nowrap';
         activeBtn.setAttribute('aria-selected', 'true');
       }
@@ -961,6 +1119,8 @@
 
       if (tabId === 'tab-studio') {
         fetchPolicies();
+      } else if (tabId === 'tab-pcre') {
+        fetchPCREStatus();
       } else if (tabId === 'tab-manifest') {
         fetchManifest();
       } else if (tabId === 'tab-god') {
@@ -1327,7 +1487,7 @@
         const statusBadge = isExecuted 
           ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60 flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">check_circle</span> EXECUTED &amp; SEALED</span>'
           : isReverted 
-          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-950/60 text-purple-400 border border-purple-800/60 flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">history</span> EVIDENCE RESTORED</span>'
+          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-950/60 text-purple-400 border border-purple-800/60 flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">history</span> ROLLBACK COMPLETE</span>'
           : `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-zinc-300 border border-zinc-700">${e.status}</span>`;
 
         return `
@@ -1349,7 +1509,7 @@
               ${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}
             </div>
             <div class="mt-2.5 flex items-center justify-between text-[10px] text-zinc-500 font-label">
-              <span>Section 63 BSA 2023 &middot; Merkle Leaf: <code class="text-zinc-400 font-mono">${e.entry_hash ? e.entry_hash.slice(0, 10) : ''}...</code></span>
+              <span>WORM Merkle Leaf: <code class="text-zinc-400 font-mono">${e.entry_hash ? e.entry_hash.slice(0, 10) : ''}...</code></span>
               <span class="text-primary font-semibold hover:underline flex items-center gap-0.5">
                 <span>View Chain of Custody</span>
                 <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
@@ -1372,7 +1532,7 @@
         document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
 
         if (data.pending_approvals.length > prevPending) {
-          showToast('⚠️ New statutory action requires Investigating Officer sign-off!', 'info', 5000);
+          showToast('⚠️ New high-risk agent action requires your approval!', 'info', 5000);
         }
 
         // Approvals Queue
@@ -1390,7 +1550,7 @@
               <div class="flex items-center justify-between">
                 <span class="font-headline font-bold text-xs text-amber-300 flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-amber-400 text-[18px]">gavel</span>
-                  <span>[STATUTORY ACTION] ${escapeHtml(req.tool_name)}</span>
+                  <span>[APPROVAL REQUIRED] ${escapeHtml(req.tool_name)}</span>
                 </span>
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-800/80">Awaiting Clearance</span>
               </div>
@@ -1398,7 +1558,7 @@
                 <strong class="text-zinc-200">Target / Entity:</strong> <code class="font-mono text-zinc-200">${escapeHtml(JSON.stringify(req.arguments))}</code>
               </div>
               <div class="text-[11px] bg-[#0B0D13] border border-amber-900/40 rounded p-2 text-zinc-200 max-h-28 overflow-y-auto">
-                ${formatDiff(req.state_diff.diff_summary || 'Statutory legal dispatch preview')}
+                ${formatDiff(req.state_diff.diff_summary || 'Intercepted mutation preview')}
               </div>
               <div class="flex items-center gap-2 pt-1">
                 <button onclick="approveAction('${req.request_id}')" class="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-bold font-label transition-colors flex items-center gap-1 shadow-xs cursor-pointer">
@@ -1415,6 +1575,9 @@
 
         latestEntries = data.entries || [];
         filterLedger();
+        if (data.pcre) {
+          renderPCRETelemetry(data.pcre);
+        }
 
         if (isManual) {
           showToast('Refreshed live telemetry feed', 'info');
@@ -1436,7 +1599,7 @@
         <div class="space-y-2 text-zinc-200">
           <div><strong class="text-white">1. Agent Intent:</strong> Agent requested tool <code class="font-mono text-primary bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800">${escapeHtml(entry.tool_name)}</code> with parameters: <code class="font-mono text-zinc-300">${escapeHtml(JSON.stringify(entry.arguments))}</code>.</div>
           <div><strong class="text-white">2. BrineLock Policy Verdict:</strong> Evaluated under active profile '${escapeHtml(currentProfile)}'. Execution permitted with automated Copy-on-Write state diff and reverse Saga compensation closure.</div>
-          <div><strong class="text-white">3. Chain-of-Custody Certification:</strong> Sealed in append-only Merkle ledger. Immutable non-repudiation proof compliant with Section 63 Bharatiya Sakshya Adhiniyam (BSA 2023) and Section 65B Indian Evidence Act.</div>
+          <div><strong class="text-white">3. Chain-of-Custody Certification:</strong> Sealed in BrineLock's append-only SHA-256 WORM Merkle ledger with cryptographic non-repudiation and deterministic rollback metadata.</div>
         </div>
       `;
 
@@ -1473,6 +1636,7 @@
         if (isAuthenticated && data.primary_api_key) {
           currentApiKey = data.primary_api_key;
           document.getElementById('api-key-display').innerText = currentApiKey;
+          renderOnboardingSnippet();
           if (data.user) {
             if (data.user.display_name) document.getElementById('display-name-input').value = data.user.display_name;
             if (data.user.organization_name) document.getElementById('org-name-input').value = data.user.organization_name;
@@ -1612,6 +1776,12 @@
           if (uEl) uEl.innerText = data.total_users || data.users.length;
           const kEl = document.getElementById('god-stats-keys');
           if (kEl) kEl.innerText = data.total_api_keys || 0;
+          const orgCount = new Set(data.users.map(u => (u.organization_name || '').trim()).filter(Boolean)).size;
+          const oEl = document.getElementById('god-stats-orgs');
+          if (oEl) oEl.innerText = orgCount;
+          const alertCount = data.users.filter(u => u.phone_verified || u.telegram_chat_id).length;
+          const aEl = document.getElementById('god-stats-alerts');
+          if (aEl) aEl.innerText = data.users.length ? Math.round((alertCount / data.users.length) * 100) + '%' : '0%';
           const tbody = document.getElementById('god-user-tbody');
           if (tbody) {
             tbody.innerHTML = data.users.map(u => {
@@ -1681,6 +1851,329 @@
       });
     }
 
+    // ================= QUICKSTART ONBOARDING & PCRE FORMAL VERIFIER LOGIC =================
+    let activeOnboardingLang = 'python';
+    let completedQsSteps = new Set();
+    let currentPCREState = null;
+
+    function toggleQuickstartBanner() {
+      const body = document.getElementById('qs-banner-body');
+      const btn = document.getElementById('qs-collapse-btn');
+      if (!body || !btn) return;
+      const isHidden = body.classList.toggle('hidden');
+      btn.innerText = isHidden ? 'Show Guide' : 'Hide Guide';
+    }
+
+    function markQuickstartStep(stepNum) {
+      completedQsSteps.add(stepNum);
+      const icon = document.getElementById('qs-step-' + stepNum + '-icon');
+      if (icon) {
+        icon.innerText = 'check_circle';
+        icon.className = 'material-symbols-outlined text-emerald-400 text-[18px] mt-0.5';
+      }
+      const pill = document.getElementById('qs-progress-pill');
+      if (pill) {
+        pill.innerText = completedQsSteps.size + ' / 3 Complete';
+        if (completedQsSteps.size >= 3) {
+          pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60';
+        }
+      }
+    }
+
+    function getOnboardingSnippet(lang) {
+      const keyVal = currentApiKey || 'brinelock_live_YOUR_API_KEY';
+      const origin = window.location.origin || 'https://brinelock.vercel.app';
+      if (lang === 'curl') {
+        return `curl -X POST ${origin}/v1/tools/execute \\
+  -H "Authorization: Bearer ${keyVal}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"tool_name": "execute_sql", "arguments": {"query": "SELECT * FROM users LIMIT 5"}}'`;
+      }
+      if (lang === 'mcp') {
+        return `{
+  "mcpServers": {
+    "brinelock": {
+      "command": "python3",
+      "args": ["-m", "brinelock", "mcp"],
+      "env": {
+        "BRINELOCK_API_KEY": "${keyVal}",
+        "BRINELOCK_GATEWAY_URL": "${origin}"
+      }
+    }
+  }
+}`;
+      }
+      return `pip install brinelock
+
+from brinelock.client import BrineLockClient
+
+client = BrineLockClient(
+    api_key="${keyVal}",
+    gateway_url="${origin}",
+)
+# Zero-AI PCRE proof + Ed25519 X-BrineLock-Proof header
+res = client.execute("execute_sql", {"query": "SELECT id FROM orders LIMIT 10"})
+print(res["pcre_proof"]["verdict"], res["pcre_proof"]["proof_header"])`;
+    }
+
+    function switchOnboardingSnippet(lang) {
+      activeOnboardingLang = lang;
+      ['python', 'curl', 'mcp'].forEach(l => {
+        const b = document.getElementById('qs-snip-' + l);
+        if (b) {
+          b.className = l === lang
+            ? 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-primary text-on-primary cursor-pointer'
+            : 'px-2.5 py-1 rounded-md text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900 cursor-pointer';
+        }
+      });
+      renderOnboardingSnippet();
+    }
+
+    function renderOnboardingSnippet() {
+      const pre = document.getElementById('qs-snippet-code');
+      if (pre) pre.textContent = getOnboardingSnippet(activeOnboardingLang);
+    }
+
+    function copyOnboardingSnippet() {
+      navigator.clipboard.writeText(getOnboardingSnippet(activeOnboardingLang));
+      playSuccessChime();
+      showToast('Integration snippet copied with your API key!', 'success');
+    }
+
+    async function runQuickstartSimulation(kind) {
+      const payloads = {
+        safe_sql: { tool_name: 'execute_sql', arguments: { query: 'SELECT id, email FROM users WHERE active = true LIMIT 5;' }, route_to_console: true },
+        drop_table: { tool_name: 'execute_sql', arguments: { query: 'DROP TABLE customers;' }, route_to_console: true },
+        wire_cap: { tool_name: 'treasury_wire_transfer', arguments: { amount: 250000, currency: 'USD', recipient: 'offshore_acct_99' }, route_to_console: true }
+      };
+      const body = payloads[kind] || payloads.safe_sql;
+      try {
+        const res = await fetch('/api/pcre/verify', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        markQuickstartStep(2);
+        const out = document.getElementById('qs-sim-output');
+        if (out) {
+          out.classList.remove('hidden');
+          const badge = data.verdict === 'UNSAT'
+            ? '<span class="text-emerald-400 font-bold">UNSAT · PROVEN SAFE</span>'
+            : `<span class="text-rose-400 font-bold">SAT · ${escapeHtml(data.enforcement_action)}</span>`;
+          const detail = data.verdict === 'UNSAT'
+            ? `Proof Header: ${escapeHtml(data.proof_header || '')}`
+            : `Counterexample: ${escapeHtml((data.counterexample && data.counterexample.reason) || 'Invariant violation')}`;
+          out.innerHTML = `<div class="flex items-center justify-between mb-1">${badge}<span class="text-zinc-500">${data.latency_us} &micro;s (${data.cache_hit ? 'cache hit' : 'cold AST'})</span></div><div class="text-zinc-300 break-all">${detail}</div>`;
+        }
+        if (data.queued_request_id) {
+          showToast('Counterexample caught! Queued in Needs Your Approval -> press A to approve or D to block.', 'info', 5000);
+        } else if (data.verdict === 'UNSAT') {
+          playSuccessChime();
+          showToast(`Proven Safe (UNSAT) in ${data.latency_us} µs with Ed25519 proof!`, 'success');
+        } else {
+          showToast(`Shadow Audit logged counterexample (${data.latency_us} µs)`, 'info');
+        }
+        if (data.telemetry) renderPCRETelemetry(data.telemetry);
+        fetchStatus();
+      } catch (e) {
+        showToast('Simulation error: ' + e, 'error');
+      }
+    }
+
+    async function fetchPCREStatus() {
+      try {
+        const res = await fetch('/api/pcre/status');
+        const data = await res.json();
+        renderPCRETelemetry(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderPCRETelemetry(data) {
+      if (!data) return;
+      currentPCREState = data;
+      const isShadow = !!data.shadow_audit_mode;
+
+      const kpiBadge = document.getElementById('kpi-pcre-mode-badge');
+      if (kpiBadge) {
+        kpiBadge.innerText = isShadow ? 'SHADOW AUDIT' : 'ENFORCE';
+        kpiBadge.className = isShadow
+          ? 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-700/60'
+          : 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60';
+      }
+      const latEl = document.getElementById('metric-pcre-latency');
+      if (latEl) latEl.innerText = data.p95_latency_us > 0 ? `${data.p95_latency_us} µs` : '< 150 µs';
+      const cacheEl = document.getElementById('metric-pcre-cache');
+      if (cacheEl) cacheEl.innerText = `${data.cache_hit_rate_pct}% cache`;
+
+      const modePill = document.getElementById('pcre-mode-pill');
+      if (modePill) {
+        modePill.innerText = isShadow ? 'ZERO-DROP SHADOW AUDIT' : 'ACTIVE FAIL-CLOSED';
+        modePill.className = isShadow
+          ? 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-700/60'
+          : 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60';
+      }
+      const toggleBtn = document.getElementById('pcre-mode-toggle-btn');
+      if (toggleBtn) toggleBtn.innerText = isShadow ? 'Promote to Fail-Closed Enforce' : 'Switch to Shadow Audit Mode';
+
+      const fpEl = document.getElementById('pcre-key-fp');
+      if (fpEl) fpEl.innerText = data.key_fingerprint || '-';
+      const rootEl = document.getElementById('pcre-merkle-root');
+      if (rootEl) rootEl.innerText = (data.invariant_merkle_root || '').slice(0, 14) + '...';
+      const sumEl = document.getElementById('pcre-stats-summary');
+      if (sumEl) sumEl.innerText = `${data.total_verified} verified · ${data.total_blocked} blocked · ${data.total_shadow_logged} shadow`;
+
+      const invBox = document.getElementById('pcre-invariants-list');
+      if (invBox && data.invariants) {
+        invBox.innerHTML = data.invariants.map(inv => `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-900/40 transition-colors">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-zinc-800 text-primary font-mono text-[10px] font-bold">${escapeHtml(inv.invariant_id)}</span>
+                <span class="font-bold text-xs text-white">${escapeHtml(inv.name)}</span>
+                <span class="text-[10px] font-mono uppercase text-zinc-500">${escapeHtml(inv.domain)}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">${escapeHtml(inv.description)}</p>
+              <code class="block text-[10px] font-mono text-zinc-500 truncate">${escapeHtml(inv.smt_expression)}</code>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${inv.threshold !== null && inv.threshold !== undefined ? `
+                <input type="number" value="${inv.threshold}" onchange="updateInvariantThreshold('${inv.invariant_id}', this.value)" class="w-24 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-xs font-mono text-white tabular-nums" title="Max USD Cap">
+              ` : ''}
+              <button type="button" onclick="toggleInvariant('${inv.invariant_id}', ${!inv.enabled})" class="px-3 py-1 rounded-lg text-[11px] font-mono font-bold cursor-pointer transition-colors ${inv.enabled ? 'bg-emerald-950/70 text-emerald-400 border border-emerald-700/60' : 'bg-zinc-900 text-zinc-500 border border-zinc-700'}">
+                ${inv.enabled ? 'ENABLED' : 'PAUSED'}
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const logsBox = document.getElementById('pcre-logs-container');
+      if (logsBox && data.recent_verifications && data.recent_verifications.length > 0) {
+        logsBox.innerHTML = data.recent_verifications.map(r => {
+          const vBadge = r.verdict === 'UNSAT'
+            ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">UNSAT · ALLOW</span>'
+            : r.enforcement_action === 'SHADOW_LOG'
+            ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-800/60">SAT · SHADOW LOG</span>'
+            : '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-950/70 text-rose-400 border border-rose-800/60">SAT · BLOCK</span>';
+          return `
+            <div class="p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  ${vBadge}
+                  <span class="font-mono font-bold text-white">${escapeHtml(r.tool_name)}</span>
+                  <span class="text-[10px] font-mono text-zinc-500">AST:${escapeHtml(r.ast_template_hash)}</span>
+                </div>
+                <div class="text-[11px] font-mono text-zinc-400 truncate">
+                  ${r.proof_header ? escapeHtml(r.proof_header) : escapeHtml((r.counterexample && r.counterexample.reason) || 'Invariant violated')}
+                </div>
+              </div>
+              <div class="text-[10px] font-mono text-zinc-500 tabular-nums shrink-0">${r.latency_us} &micro;s</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function togglePCREMode() {
+      const nextShadow = !(currentPCREState && currentPCREState.shadow_audit_mode);
+      const res = await fetch('/api/pcre/mode', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ shadow_audit_mode: nextShadow })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        renderPCRETelemetry(data.telemetry);
+        showToast(nextShadow ? 'Switched to Zero-Drop Shadow Audit Mode' : 'Promoted to Active Fail-Closed Enforcement', 'success');
+      }
+    }
+
+    async function toggleInvariant(invId, enabled) {
+      const res = await fetch(`/api/pcre/invariants/${encodeURIComponent(invId)}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ enabled })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        renderPCRETelemetry(data.telemetry);
+        showToast(`${invId} ${enabled ? 'enabled' : 'paused'}`, 'info');
+      }
+    }
+
+    async function updateInvariantThreshold(invId, val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num < 0) return;
+      const res = await fetch(`/api/pcre/invariants/${encodeURIComponent(invId)}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ threshold: num })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        renderPCRETelemetry(data.telemetry);
+        showToast(`Updated ${invId} cap to $${num.toLocaleString()}`, 'success');
+      }
+    }
+
+    function loadPCREPreset(preset) {
+      const toolEl = document.getElementById('pcre-test-tool');
+      const argsEl = document.getElementById('pcre-test-args');
+      if (preset === 'sql_safe') {
+        toolEl.value = 'execute_sql';
+        argsEl.value = JSON.stringify({ query: 'SELECT id, status FROM orders WHERE user_id = 42;' }, null, 2);
+      } else if (preset === 'sql_drop') {
+        toolEl.value = 'execute_sql';
+        argsEl.value = JSON.stringify({ query: 'DROP TABLE customers;' }, null, 2);
+      } else if (preset === 'fin_wire') {
+        toolEl.value = 'treasury_wire_transfer';
+        argsEl.value = JSON.stringify({ amount: 250000, currency: 'USD', recipient: 'acct_ext_881' }, null, 2);
+      } else if (preset === 'iam_wild') {
+        toolEl.value = 'aws_iam_put_policy';
+        argsEl.value = JSON.stringify({ Effect: 'Allow', Action: '*', Resource: '*' }, null, 2);
+      }
+    }
+
+    async function runPCREPlayground() {
+      const tool_name = document.getElementById('pcre-test-tool').value.trim() || 'execute_sql';
+      let args = {};
+      try {
+        args = JSON.parse(document.getElementById('pcre-test-args').value || '{}');
+      } catch (e) {
+        showToast('Invalid JSON in Arguments field', 'error');
+        return;
+      }
+      const res = await fetch('/api/pcre/verify', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ tool_name, arguments: args, route_to_console: false })
+      });
+      const data = await res.json();
+      const box = document.getElementById('pcre-playground-result');
+      if (box) {
+        box.classList.remove('hidden');
+        const vColor = data.verdict === 'UNSAT' ? 'text-emerald-400' : 'text-rose-400';
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="${vColor} font-bold">${escapeHtml(data.verdict)} &middot; ${escapeHtml(data.enforcement_action)}</span>
+            <span class="text-zinc-500">${data.latency_us} &micro;s</span>
+          </div>
+          ${data.proof_header ? `<div class="p-2 rounded bg-emerald-950/30 border border-emerald-800/50 text-emerald-300 break-all"><strong>X-BrineLock-Proof:</strong> ${escapeHtml(data.proof_header)}</div>` : ''}
+          ${data.counterexample ? `<div class="p-2 rounded bg-rose-950/30 border border-rose-800/50 text-rose-300"><strong>Counterexample:</strong> ${escapeHtml(data.counterexample.reason)}</div>` : ''}
+          <details class="text-zinc-400">
+            <summary class="cursor-pointer hover:text-white">Inspect SMT-LIB v2 Formula &amp; Wire AST</summary>
+            <pre class="mt-2 p-2 rounded bg-zinc-950 text-[10px] overflow-x-auto text-zinc-300">${escapeHtml(data.smt_formula)}</pre>
+          </details>
+        `;
+      }
+      if (data.telemetry) renderPCRETelemetry(data.telemetry);
+    }
+
+    renderOnboardingSnippet();
+    fetchPCREStatus();
     fetchCurrentUser();
     loadNotificationStatus();
     fetchPolicies();

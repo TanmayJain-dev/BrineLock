@@ -57,6 +57,7 @@ if PSYCOPG2_AVAILABLE:
 from brinelock.notifications import OTPManager, MobileNotifier, NotificationProviderNotConfiguredError
 from brinelock.core.ai_classifier import AIToolClassifier
 from brinelock.core.taxonomy import ActionClass
+from brinelock.core.pcre_verifier import PCREVerifier
 
 
 class RegisterPayload(BaseModel):
@@ -126,6 +127,21 @@ class RemoteUndoPayload(BaseModel):
     steps: int = 1
 
 
+class PCREModePayload(BaseModel):
+    shadow_audit_mode: bool
+
+
+class PCREInvariantUpdatePayload(BaseModel):
+    enabled: Optional[bool] = None
+    threshold: Optional[float] = None
+
+
+class PCREVerifyPayload(BaseModel):
+    tool_name: str
+    arguments: dict[str, Any] = {}
+    route_to_console: bool = False
+
+
 def create_app(session: Optional[VibeSession] = None):
     if not HAS_FASTAPI:
         raise ImportError("FastAPI is required for the BrineLock web platform.")
@@ -152,6 +168,8 @@ def create_app(session: Optional[VibeSession] = None):
     default_approval_mgr = ApprovalConsoleManager(authority=default_session.authority)
     user_sessions: dict[int, VibeSession] = {}
     user_approval_mgrs: dict[int, ApprovalConsoleManager] = {}
+    default_pcre_verifier = PCREVerifier(shadow_audit_mode=False)
+    user_pcre_verifiers: dict[int, PCREVerifier] = {}
 
     @app.exception_handler(DatabaseUnavailableError)
     async def db_unavailable_handler(request: Request, exc: DatabaseUnavailableError):
@@ -203,6 +221,13 @@ def create_app(session: Optional[VibeSession] = None):
             user_sessions[user_id] = user_sess
             user_approval_mgrs[user_id] = ApprovalConsoleManager(authority=user_sess.authority)
         return user_sessions[user_id], user_approval_mgrs[user_id]
+
+    def get_pcre_verifier(user: Optional[UserAccount]) -> PCREVerifier:
+        if not user:
+            return default_pcre_verifier
+        if user.id not in user_pcre_verifiers:
+            user_pcre_verifiers[user.id] = PCREVerifier(shadow_audit_mode=False)
+        return user_pcre_verifiers[user.id]
 
     def resolve_user_from_req(request: Request) -> Optional[UserAccount]:
         auth_hdr = request.headers.get("Authorization")
@@ -1034,6 +1059,7 @@ def create_app(session: Optional[VibeSession] = None):
             "user": user.to_dict() if user else None,
             "policy": sess.policy_studio.active_profile.to_dict(),
             "db_unavailable": db_unavailable,
+            "pcre": get_pcre_verifier(user).telemetry(),
         }
 
     @app.post("/api/approve/{request_id}")
@@ -1096,6 +1122,74 @@ def create_app(session: Optional[VibeSession] = None):
         return {"status": "canceled", "hold_id": hold_id}
 
     # =========================================================================
+    # 4b. PCRE Deterministic Formal Verification & Shadow Audit APIs
+    # =========================================================================
+    @app.get("/api/pcre/status")
+    def get_pcre_status(request: Request):
+        user = resolve_user_from_req(request)
+        return get_pcre_verifier(user).telemetry()
+
+    @app.post("/api/pcre/mode")
+    def set_pcre_mode(payload: PCREModePayload, request: Request):
+        user = resolve_user_from_req(request)
+        verifier = get_pcre_verifier(user)
+        verifier.shadow_audit_mode = bool(payload.shadow_audit_mode)
+        return {
+            "status": "updated",
+            "mode": "SHADOW_AUDIT" if verifier.shadow_audit_mode else "ENFORCE",
+            "shadow_audit_mode": verifier.shadow_audit_mode,
+            "telemetry": verifier.telemetry(),
+        }
+
+    @app.post("/api/pcre/invariants/{invariant_id}")
+    def update_pcre_invariant(invariant_id: str, payload: PCREInvariantUpdatePayload, request: Request):
+        user = resolve_user_from_req(request)
+        verifier = get_pcre_verifier(user)
+        try:
+            inv = verifier.toggle_invariant(
+                invariant_id=invariant_id,
+                enabled=payload.enabled,
+                threshold=payload.threshold,
+            )
+            return {"status": "updated", "invariant": inv.to_dict(), "telemetry": verifier.telemetry()}
+        except KeyError as e:
+            raise HTTPException(status_code=404, detail=str(e))
+
+    @app.post("/api/pcre/verify")
+    def verify_pcre_mutation(payload: PCREVerifyPayload, request: Request, response: Response):
+        user = resolve_user_from_req(request)
+        verifier = get_pcre_verifier(user)
+        result = verifier.verify(payload.tool_name, payload.arguments)
+        if result.proof_header:
+            response.headers["X-BrineLock-Proof"] = result.proof_header
+
+        queued_request_id = None
+        if payload.route_to_console:
+            if user:
+                sess, app_mgr = get_or_create_user_session(user.id)
+            else:
+                sess, app_mgr = default_session, default_approval_mgr
+
+            if result.verdict == "SAT" and not verifier.shadow_audit_mode:
+                reason = (result.counterexample or {}).get("reason", "Formal invariant violation")
+                req_item = app_mgr.queue_request(
+                    tool_name=payload.tool_name,
+                    arguments=payload.arguments,
+                    state_diff={
+                        "diff_summary": f"- PCRE Formal Counterexample ({result.verdict}): {reason}\n- SMT Obligation: {(result.counterexample or {}).get('proof_obligation', '')}",
+                        "pcre_verdict": result.verdict,
+                        "ast_template_hash": result.ast_template_hash,
+                    },
+                    agent_id="pcre_playground_sim",
+                )
+                queued_request_id = req_item.request_id
+
+        out = result.to_dict()
+        out["queued_request_id"] = queued_request_id
+        out["telemetry"] = verifier.telemetry()
+        return out
+
+    # =========================================================================
     # 5. Agent Manifest & Discovery Handshake
     # =========================================================================
     @app.get("/v1/agent/manifest")
@@ -1117,7 +1211,7 @@ def create_app(session: Optional[VibeSession] = None):
     # 6. Remote Cloud Execution Gateway
     # =========================================================================
     @app.post("/v1/tools/execute")
-    def remote_execute_tool(payload: RemoteExecutePayload, request: Request):
+    def remote_execute_tool(payload: RemoteExecutePayload, request: Request, response: Response):
         user = resolve_user_from_req(request)
         if not user:
             raise HTTPException(
@@ -1126,6 +1220,10 @@ def create_app(session: Optional[VibeSession] = None):
             )
 
         sess, app_mgr = get_or_create_user_session(user.id)
+        pcre_verifier = get_pcre_verifier(user)
+        pcre_result = pcre_verifier.verify(payload.tool_name, payload.arguments)
+        if pcre_result.proof_header:
+            response.headers["X-BrineLock-Proof"] = pcre_result.proof_header
 
         # Auto-discover and AI-classify any previously unseen tool name
         ai_info = None
@@ -1172,6 +1270,7 @@ def create_app(session: Optional[VibeSession] = None):
                 "ledger_entry_id": res.ledger_entry.entry_id if res.ledger_entry else None,
                 "action_digest": res.action_digest,
                 "policy_rule": res.policy_rule,
+                "pcre_proof": pcre_result.to_dict(),
                 "ai_classification": ai_info,
                 "agent_guidance": ai_info["agent_guidance"] if ai_info else f"Tool '{payload.tool_name}' executed under policy '{sess.policy_studio.active_profile_id}'.",
             }

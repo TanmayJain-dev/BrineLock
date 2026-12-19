@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>BrineLock | Safety and control for AI agents</title>
-  <meta name="description" content="Add a policy checkpoint between your AI agent and its tools. Review sensitive actions, control permissions, and keep an auditable record."/>
+  <title>BrineLock | Deterministic Proof-Carrying Execution Boundary for AI Agents</title>
+  <meta name="description" content="Zero-AI deterministic verification for autonomous AI agents. Prove SQL, payment, IAM, and filesystem mutations against formal invariants, run zero-drop Shadow Audit Mode, and sign every safe call with Ed25519 X-BrineLock-Proof headers."/>
   <link rel="canonical" href="https://brinelock.vercel.app/"/>
   <meta name="application-name" content="BrineLock"/>
   <meta name="apple-mobile-web-app-title" content="BrineLock"/>
@@ -15,13 +15,13 @@
   <meta property="og:site_name" content="BrineLock"/>
   <meta property="og:url" content="https://brinelock.vercel.app/"/>
   <meta property="og:title" content="BrineLock | Safety and control for AI agents"/>
-  <meta property="og:description" content="Add a policy checkpoint between your AI agent and its tools. Review sensitive actions, control permissions, and keep an auditable record."/>
+  <meta property="og:description" content="Zero-AI deterministic verification for autonomous AI agents. Prove SQL, payment, IAM, and filesystem mutations against formal invariants, run zero-drop Shadow Audit Mode, and sign every safe call with Ed25519 X-BrineLock-Proof headers."/>
   <meta property="og:image" content="https://brinelock.vercel.app/static/assets/brinelock-logo-full-dark.png"/>
 
   <!-- Twitter / X Cards -->
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="BrineLock | Safety and control for AI agents"/>
-  <meta name="twitter:description" content="Add a policy checkpoint between your AI agent and its tools. Review sensitive actions, control permissions, and keep an auditable record."/>
+  <meta name="twitter:description" content="Zero-AI deterministic verification for autonomous AI agents. Prove SQL, payment, IAM, and filesystem mutations against formal invariants, run zero-drop Shadow Audit Mode, and sign every safe call with Ed25519 X-BrineLock-Proof headers."/>
   <meta name="twitter:image" content="https://brinelock.vercel.app/static/assets/brinelock-logo-full-dark.png"/>
 
   <!-- JSON-LD Structured Data for Google Site Name (https://schema.org/WebSite) -->
@@ -145,17 +145,17 @@
                 </a>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
                   <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
-                  <span>BrineLock · A control layer for autonomous AI agents</span>
+                  <span>BrineLock + PCRE &middot; Deterministic Proof-Carrying Runtime</span>
                 </div>
               </div>
 
               <h1 class="bl-display bl-display--xl text-white">
-                <span class="sr-only">BrineLock: </span>Let AI agents do the work.<br/>
-                <span class="text-[#84CC16]">Stay in control of what they can change.</span>
+                <span class="sr-only">BrineLock: </span>Give Autonomous Agents Hands.<br/>
+                <span class="text-[#84CC16]">Mathematically Prove Every Mutation.</span>
               </h1>
 
               <p class="bl-body text-zinc-300 mx-auto text-sm sm:text-base max-w-2xl">
-                BrineLock sits between your agent and its tools. It checks file, database, and API actions against your policies, pauses sensitive operations for approval, and keeps an auditable record of what happened.
+                Probabilistic LLM guardrails fail under prompt injection. BrineLock lowers outbound SQL, payment, IAM, and filesystem mutations into deterministic formal invariants—running zero-drop Shadow Audit Mode, emitting Ed25519 X-BrineLock-Proof headers, and routing R3 actions to 1-tap WhatsApp &amp; Telegram approvals.
               </p>
 
               <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
@@ -233,43 +233,43 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Layer 1: Safer file changes -->
+        <!-- Layer 1: PCRE Deterministic Formal Verifier -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="px-2.5 py-1 rounded-md bg-[#84CC16]/15 text-[#84CC16] font-mono-code text-xs font-semibold">LAYER 01</span>
-            <span class="font-mono-code text-xs text-zinc-400">Instant Git-Like Branch Per Call</span>
+            <span class="px-2.5 py-1 rounded-md bg-[#84CC16]/15 text-[#84CC16] font-mono-code text-xs font-semibold">LAYER 01 &middot; PCRE</span>
+            <span class="font-mono-code text-xs text-zinc-400">Zero-AI Hot Path &middot; AST Cache</span>
           </div>
-          <h3 class="bl-display text-xl text-white">CoW Filesystem Sandbox</h3>
+          <h3 class="bl-display text-xl text-white">Deterministic Formal Verifier</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            File edits run in an isolated Copy-on-Write workspace. Review the proposed diff before it is committed, and roll back supported changes when an agent makes a mistake.
+            No LLM judge in the enforcement path. Outbound SQL, payment, cloud IAM, and filesystem calls are parsed into canonical Wire ASTs, lowered into SMT-LIB v2 invariants, and evaluated with sub-millisecond template caching—returning UNSAT (proven safe) or an exact mathematical counterexample.
           </p>
         </article>
 
-        <!-- Layer 2: Database changes, tested first -->
+        <!-- Layer 2: Shadow Audit Mode & CoW Sandboxes -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 font-mono-code text-xs font-semibold">LAYER 02</span>
-            <span class="font-mono-code text-xs text-zinc-400">SQL Rollback Savepoints</span>
+            <span class="font-mono-code text-xs text-zinc-400">Zero-Drop Rollout + Rollbacks</span>
           </div>
-          <h3 class="bl-display text-xl text-white">Shadow Database Dry-Runs</h3>
+          <h3 class="bl-display text-xl text-white">Shadow Audit &amp; CoW Sandboxes</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Database operations can be tested inside transactional savepoints before they touch production data. Destructive statements can be intercepted before they change real records.
+            Deploy safely in zero-drop Shadow Audit Mode to log mathematical counterexamples before turning on fail-closed blocking. Supported file edits and SQL queries run inside Copy-on-Write sandboxes and transactional savepoints with 1-click Saga rollback.
           </p>
         </article>
 
-        <!-- Layer 3: Permissions that stay scoped -->
+        <!-- Layer 3: Ed25519 X-BrineLock-Proof & 1-Tap HITL -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 font-mono-code text-xs font-semibold">LAYER 03</span>
-            <span class="font-mono-code text-xs text-zinc-400">Sub-Millisecond Lease Expiry</span>
+            <span class="font-mono-code text-xs text-zinc-400">Ed25519 Proofs &amp; Mobile HITL</span>
           </div>
-          <h3 class="bl-display text-xl text-white">Ephemeral Capability Tokens</h3>
+          <h3 class="bl-display text-xl text-white">Signed Proof Receipts &amp; Scoped Leases</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Short-lived, signed capability tokens define what each tool is allowed to do. Delegated agents can receive narrower permissions—not broader access than the agent that created them.
+            Every proven-safe mutation receives an Ed25519-signed <code class="font-mono-code text-zinc-200">X-BrineLock-Proof</code> header and short-lived capability lease. High-risk Class-C actions halt at the boundary and route straight to WhatsApp or Telegram for 1-tap human clearance.
           </p>
         </article>
 
-        <!-- Layer 4: A record you can verify -->
+        <!-- Layer 4: WORM Merkle Audit Ledger -->
         <article class="bl-glass-card p-7 space-y-3">
           <div class="flex items-center justify-between">
             <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 font-mono-code text-xs font-semibold">LAYER 04</span>
@@ -277,9 +277,20 @@
           </div>
           <h3 class="bl-display text-xl text-white">WORM Merkle Audit Ledger</h3>
           <p class="text-sm text-zinc-400 leading-relaxed">
-            Tool calls and approval decisions are written to an append-only audit ledger. Cryptographic hashes help you verify the history instead of relying on an agent's own explanation.
+            Every tool call, SMT counterexample, and human approval decision is sealed in an append-only SHA-256 Merkle ledger. Verify exact execution provenance instead of trusting an agent's self-reported logs.
           </p>
         </article>
+      </div>
+
+      <!-- Honest v2 Enterprise Kernel Roadmap Strip -->
+      <div class="mt-6 bl-glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#84CC16]/25">
+        <div class="flex items-start sm:items-center gap-3">
+          <span class="px-2.5 py-1 rounded-md bg-zinc-800 text-[#84CC16] font-mono-code text-[11px] font-bold shrink-0">v2 ROADMAP</span>
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            <strong class="text-white">Live today:</strong> Python SDK, MCP Gateway, Zero-AI PCRE Verifier, Shadow Audit Mode, Ed25519 Proofs &amp; Mobile HITL. <strong class="text-white">In active R&amp;D:</strong> Signed Linux eBPF (<code class="font-mono-code text-zinc-200">sockops/sk_msg</code>) + Envoy L7 sidecar &amp; WebAuthn hardware quorum.
+          </p>
+        </div>
+        <a href="/dashboard" class="text-xs font-mono-code text-[#84CC16] hover:underline whitespace-nowrap shrink-0">Try Live PCRE Playground &rarr;</a>
       </div>
     </section>
 
@@ -378,10 +389,10 @@
 from brinelock.vibe import guard
 
 with guard(subject="prod_billing_agent") as session:
-    # R1 Reversible write -> staged in CoW Filesystem Sandbox
-    session.run("write_file", path="config.json", content='{"retries": 0}')
+    # Zero-AI PCRE proof -> UNSAT + Ed25519 X-BrineLock-Proof header
+    session.run("execute_sql", query="SELECT id FROM orders WHERE active = true;")
 
-    # R3 Class-C SQL action -> intercepted &amp; routed to WhatsApp for 1-tap approval
+    # Destructive DDL -> deterministic SAT counterexample + 1-tap WhatsApp approval
     session.run("execute_sql", query="DROP TABLE customers;")</pre>
           </div>
         </div>

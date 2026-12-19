@@ -592,7 +592,7 @@ class UserStore:
             e.strip().lower()
             for e in os.environ.get(
                 "ADMIN_EMAILS",
-                "tanmay@agent-sentinel.dev,tanmay.08414802725@cse.mait.ac.in",
+                "tanmay@brinelock.dev,tanmay@agent-sentinel.dev,tanmay.08414802725@cse.mait.ac.in",
             ).split(",")
             if e.strip()
         }
