@@ -154,6 +154,18 @@ class UserStore:
                             expires_at DOUBLE PRECISION NOT NULL
                         );
                     """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS rolling_spend_events (
+                            id SERIAL PRIMARY KEY,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            amount_usd DOUBLE PRECISION NOT NULL,
+                            created_at DOUBLE PRECISION NOT NULL
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE INDEX IF NOT EXISTS idx_rolling_spend_user_time
+                        ON rolling_spend_events (user_id, created_at);
+                    """)
                     for col_sql in (
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT DEFAULT ''",
                         "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_name TEXT DEFAULT ''",
@@ -196,6 +208,19 @@ class UserStore:
                         jti TEXT PRIMARY KEY,
                         expires_at REAL NOT NULL
                     )
+                """)
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS rolling_spend_events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        amount_usd REAL NOT NULL,
+                        created_at REAL NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id)
+                    )
+                """)
+                cur.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_rolling_spend_user_time
+                    ON rolling_spend_events (user_id, created_at)
                 """)
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS sessions (
@@ -723,25 +748,80 @@ class UserStore:
 
 
     def consume_hitl_jti(self, jti: str, expires_at: float) -> bool:
-        """Atomically consume a single-use HITL token JTI. Returns True once, False on replay."""
-        if not jti:
+        """Atomically consume a single-use HITL token JTI and purge expired rows. Returns True once, False on replay."""
+        if not isinstance(jti, str) or not jti.strip():
             return False
+        now = time.time()
         conn = self._get_conn()
         try:
             cur = conn.cursor()
             if self.is_postgres:
+                cur.execute("DELETE FROM consumed_hitl_jtis WHERE expires_at < %s", (now,))
                 cur.execute(
-                    "INSERT INTO consumed_hitl_jtis (jti, expires_at) VALUES (%s, %s) ON CONFLICT (jti) DO NOTHING",
+                    "INSERT INTO consumed_hitl_jtis (jti, expires_at) VALUES (%s, %s) ON CONFLICT (jti) DO NOTHING RETURNING jti",
                     (jti, float(expires_at)),
                 )
+                inserted = cur.fetchone() is not None
             else:
+                cur.execute("DELETE FROM consumed_hitl_jtis WHERE expires_at < ?", (now,))
                 cur.execute(
                     "INSERT OR IGNORE INTO consumed_hitl_jtis (jti, expires_at) VALUES (?, ?)",
                     (jti, float(expires_at)),
                 )
-            inserted = cur.rowcount == 1
+                inserted = cur.rowcount == 1
             conn.commit()
             return inserted
+        finally:
+            conn.close()
+
+    def get_rolling_spend_1h(self, user_id: int, now: Optional[float] = None) -> float:
+        """Return total approved spend for user_id over the past 3600 seconds (pruning expired rows)."""
+        ts = time.time() if now is None else float(now)
+        cutoff = ts - 3600.0
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("DELETE FROM rolling_spend_events WHERE created_at < %s", (cutoff,))
+                cur.execute(
+                    "SELECT COALESCE(SUM(amount_usd), 0.0) FROM rolling_spend_events WHERE user_id = %s AND created_at >= %s",
+                    (user_id, cutoff),
+                )
+            else:
+                cur.execute("DELETE FROM rolling_spend_events WHERE created_at < ?", (cutoff,))
+                cur.execute(
+                    "SELECT COALESCE(SUM(amount_usd), 0.0) FROM rolling_spend_events WHERE user_id = ? AND created_at >= ?",
+                    (user_id, cutoff),
+                )
+            row = cur.fetchone()
+            conn.commit()
+            return round(float(row[0] or 0.0), 2) if row else 0.0
+        finally:
+            conn.close()
+
+    def record_spend_event(self, user_id: int, amount_usd: float, now: Optional[float] = None) -> None:
+        """Persist an executed finance spend event for multi-instance rolling-window enforcement."""
+        amt = float(amount_usd)
+        if amt <= 0:
+            return
+        ts = time.time() if now is None else float(now)
+        cutoff = ts - 3600.0
+        conn = self._get_conn()
+        try:
+            cur = conn.cursor()
+            if self.is_postgres:
+                cur.execute("DELETE FROM rolling_spend_events WHERE created_at < %s", (cutoff,))
+                cur.execute(
+                    "INSERT INTO rolling_spend_events (user_id, amount_usd, created_at) VALUES (%s, %s, %s)",
+                    (user_id, amt, ts),
+                )
+            else:
+                cur.execute("DELETE FROM rolling_spend_events WHERE created_at < ?", (cutoff,))
+                cur.execute(
+                    "INSERT INTO rolling_spend_events (user_id, amount_usd, created_at) VALUES (?, ?, ?)",
+                    (user_id, amt, ts),
+                )
+            conn.commit()
         finally:
             conn.close()
 

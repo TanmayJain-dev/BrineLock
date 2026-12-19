@@ -251,7 +251,7 @@ class CapabilityAuthority:
             self._root_secret = os.urandom(32)
         else:
             self._root_secret = root_secret
-        self._consumed_hitl_jtis: set[str] = set()
+        self._consumed_hitl_jtis: dict[str, float] = {}
 
     def mint_root_token(
         self,
@@ -425,12 +425,17 @@ class CapabilityAuthority:
                 return False
 
             jti = data.get("jti")
-            if not hasattr(self, "_consumed_hitl_jtis"):
-                self._consumed_hitl_jtis = set()
-            if jti and jti in self._consumed_hitl_jtis:
+            if not isinstance(jti, str) or not jti.strip():
                 return False
-            if consume and jti:
-                self._consumed_hitl_jtis.add(jti)
+            if not hasattr(self, "_consumed_hitl_jtis") or not isinstance(self._consumed_hitl_jtis, dict):
+                self._consumed_hitl_jtis = {}
+            now = time.time()
+            # Prune expired JTIs so memory stays bounded
+            self._consumed_hitl_jtis = {k: exp for k, exp in self._consumed_hitl_jtis.items() if exp > now}
+            if jti in self._consumed_hitl_jtis:
+                return False
+            if consume:
+                self._consumed_hitl_jtis[jti] = float(data["expires_at"])
 
             return True
         except Exception:

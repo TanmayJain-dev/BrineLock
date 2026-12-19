@@ -140,6 +140,7 @@ class PCREVerifyPayload(BaseModel):
     tool_name: str
     arguments: dict[str, Any] = {}
     route_to_console: bool = False
+    dry_run: bool = True
 
 
 def create_app(session: Optional[VibeSession] = None):
@@ -195,6 +196,36 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.middleware("http")
     async def security_headers_middleware(request: Request, call_next):
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            has_cookie = bool(request.cookies.get("brinelock_session") or request.cookies.get("sentinel_session"))
+            has_bearer = (request.headers.get("authorization") or "").startswith("Bearer ")
+            if has_cookie and not has_bearer and not request.url.path.startswith("/api/webhooks/"):
+                sec_fetch = (request.headers.get("sec-fetch-site") or "").strip().lower()
+                if sec_fetch == "cross-site":
+                    return JSONResponse(status_code=403, content={"detail": "Cross-site request blocked (CSRF protection)."})
+                req_host = (
+                    (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "")
+                    .split(",")[0]
+                    .strip()
+                    .lower()
+                )
+                origin = (request.headers.get("origin") or "").strip()
+                allowed_origins = {
+                    o.strip().lower() for o in os.environ.get("BRINELOCK_ALLOWED_ORIGINS", "").split(",") if o.strip()
+                }
+                if origin:
+                    if origin.lower() == "null":
+                        return JSONResponse(status_code=403, content={"detail": "Invalid Origin header (CSRF protection)."})
+                    origin_host = urllib.parse.urlparse(origin).netloc.lower()
+                    if origin.lower() not in allowed_origins and origin_host != req_host:
+                        return JSONResponse(status_code=403, content={"detail": "Origin mismatch blocked (CSRF protection)."})
+                elif not sec_fetch:
+                    referer = (request.headers.get("referer") or "").strip()
+                    if referer:
+                        ref_host = urllib.parse.urlparse(referer).netloc.lower()
+                        if ref_host and ref_host != req_host:
+                            return JSONResponse(status_code=403, content={"detail": "Referer mismatch blocked (CSRF protection)."})
+
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
@@ -457,11 +488,11 @@ def create_app(session: Optional[VibeSession] = None):
     # 2. User Authentication & Account Management
     # =========================================================================
     @app.post("/api/auth/register")
-    def register(payload: RegisterPayload, response: Response):
+    def register(payload: RegisterPayload, request: Request, response: Response):
         try:
             user = auth_store.register_user(payload.email, payload.password)
             sess_token = auth_store.create_session(user.id)
-            response.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(), samesite="lax", max_age=86400 * 30)
+            response.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(request), samesite="lax", max_age=86400 * 30)
             keys = auth_store.list_api_keys(user.id)
             primary_key = keys[0]["key"] if keys else ""
             return {
@@ -474,13 +505,13 @@ def create_app(session: Optional[VibeSession] = None):
             raise HTTPException(status_code=400, detail=str(e))
 
     @app.post("/api/auth/login")
-    def login(payload: LoginPayload, response: Response):
+    def login(payload: LoginPayload, request: Request, response: Response):
         user = auth_store.authenticate_user(payload.email, payload.password)
         if not user:
             raise HTTPException(status_code=401, detail="Invalid email or password")
 
         sess_token = auth_store.create_session(user.id)
-        response.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(), samesite="lax", max_age=86400 * 30)
+        response.set_cookie("brinelock_session", sess_token, httponly=True, secure=_is_https_request(request), samesite="lax", max_age=86400 * 30)
         keys = auth_store.list_api_keys(user.id)
         primary_key = keys[0]["key"] if keys else auth_store.create_api_key(user.id)
 
@@ -1147,7 +1178,10 @@ def create_app(session: Optional[VibeSession] = None):
     @app.get("/api/pcre/status")
     def get_pcre_status(request: Request):
         user = resolve_user_from_req(request)
-        return get_pcre_verifier(user).telemetry()
+        tel = get_pcre_verifier(user).telemetry()
+        if user:
+            tel["rolling_1h_spend_usd"] = auth_store.get_rolling_spend_1h(user.id)
+        return tel
 
     @app.get("/api/pcre/public-key")
     def get_pcre_public_key(request: Request):
@@ -1200,9 +1234,16 @@ def create_app(session: Optional[VibeSession] = None):
         if payload.route_to_console and not user:
             raise HTTPException(status_code=401, detail="Authentication required to route simulations to the approval console.")
 
-        # Anonymous callers run against a stateless sandbox verifier so shared state is never mutated
+        # Anonymous callers run against a stateless sandbox verifier so shared state is never mutated.
+        # Previews ALWAYS run with dry_run=True so /api/pcre/verify never debits real rolling spend.
         verifier = get_pcre_verifier(user) if user else PCREVerifier(shadow_audit_mode=False)
-        result = verifier.verify(payload.tool_name, payload.arguments)
+        ext_spend = auth_store.get_rolling_spend_1h(user.id) if user else None
+        result = verifier.verify(
+            payload.tool_name,
+            payload.arguments,
+            dry_run=True,
+            external_rolling_spend_usd=ext_spend,
+        )
         if result.proof_header:
             response.headers["X-BrineLock-Proof"] = result.proof_header
 
@@ -1260,7 +1301,13 @@ def create_app(session: Optional[VibeSession] = None):
 
         sess, app_mgr = get_or_create_user_session(user.id)
         pcre_verifier = get_pcre_verifier(user)
-        pcre_result = pcre_verifier.verify(payload.tool_name, payload.arguments)
+        ext_spend = auth_store.get_rolling_spend_1h(user.id)
+        pcre_result = pcre_verifier.verify(
+            payload.tool_name,
+            payload.arguments,
+            dry_run=True,
+            external_rolling_spend_usd=ext_spend,
+        )
         if pcre_result.proof_header:
             response.headers["X-BrineLock-Proof"] = pcre_result.proof_header
 
@@ -1336,6 +1383,10 @@ def create_app(session: Optional[VibeSession] = None):
                 hitl_approval_token=payload.hitl_approval_token,
                 **payload.arguments,
             )
+            approved_spend = float(((pcre_result.canonical_ast.get("finance") or {}).get("batch_approved_usd")) or 0.0)
+            if approved_spend > 0 and pcre_result.enforcement_action != "BLOCK":
+                auth_store.record_spend_event(user.id, approved_spend, pcre_result.timestamp)
+                pcre_verifier.record_spend(approved_spend, pcre_result.timestamp)
             return {
                 "status": "success",
                 "tool_name": payload.tool_name,

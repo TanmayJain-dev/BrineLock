@@ -1,22 +1,20 @@
 """
-BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v4 Hardened)
+BrineLock PCRE (Proof-Carrying Runtime Execution) Deterministic Verifier (v5 P0-Hardened)
 
 Zero-AI hot-path deterministic policy engine featuring:
 1. Multi-domain simultaneous evaluation (SQL, Finance, Cloud IAM, Filesystem/Shell).
-2. Hardened SQL analysis: dual comment normalization (DROP/*x*/TABLE + DE/**/LETE),
-   escaped-quote batch splitting, CTE subquery extraction (WITH ... AS (DELETE ...)),
-   EXPLAIN ANALYZE stripping, and semantic WHERE tautology rejection (1=1 LIMIT N,
-   1 < 2, id = id, TRUE).
-3. Hardened IAM analysis: Statement[] traversal, NotAction detection, Principal:"*"
-   detection, and privilege-escalation action checks (iam:AttachUserPolicy, sts:AssumeRole, etc.).
-4. Rolling-window finance anti-structuring ($30k + $30k > $50k cap caught), nested
-   payload recursion, bool/NaN/Inf/negative rejection, and conservative FX ceilings.
-5. Shell quote-split unquoting via shlex (`cat /e't'c/passwd` caught), fixed-point
-   URL decoding (max 5 passes, fail-closed if still changing), and workspace-rooted
-   filesystem allowlisting (`/app/src/index.ts` allowed, `/etc/passwd` blocked).
+2. Real SQL AST analysis via sqlglot (recursive CTE writes, EXPLAIN ANALYZE, ALTER DROP,
+   parenthesized tautologies, 1+1=2, IS NOT NULL, and fail-closed on unparseable SQL).
+3. Hardened IAM analysis: Statement[] traversal, NotAction, NotPrincipal, NotResource,
+   unconditioned Principal:"*" (even on specific ARNs), and privilege-escalation actions
+   regardless of Resource wildcarding.
+4. Time-bucketed per-minute rolling-window finance anti-structuring (immune to count-based
+   eviction), optional DB-backed external rolling spend, and dry_run support.
+5. Shell parsing via shlex: recursive+force rm in any flag order, shell variable/command
+   indirection ($var, ${var}, $(...), backticks), fixed-point URL decoding, and
+   workspace-rooted filesystem allowlisting.
 6. Full untruncated Ed25519 signing over canonical payload SHA-256 with `kid`, `ts`,
-   and optional `expected_root` Merkle policy verification, plus non-destructive
-   config reloads (cache only clears when invariants actually change).
+   and optional `expected_root` Merkle policy verification.
 """
 
 from __future__ import annotations
@@ -24,6 +22,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import math
 import os
 import posixpath
@@ -35,8 +34,13 @@ from collections import OrderedDict, deque
 from dataclasses import dataclass, field, asdict
 from typing import Any, Optional
 
+import sqlglot
+from sqlglot import exp as sql_exp
+from sqlglot.errors import ParseError as SqlParseError, TokenError as SqlTokenError
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
+
+logging.getLogger("sqlglot").setLevel(logging.ERROR)
 
 
 @dataclass
@@ -95,34 +99,13 @@ class PCREVerifier:
         r"^\s*EXPLAIN\s+(?:\([^)]*\)\s+|(?:ANALYZE|VERBOSE|COSTS|BUFFERS|TIMING|SUMMARY)\s+)*",
         re.IGNORECASE,
     )
-    _SQL_CTE_SUBQUERY_RE = re.compile(
-        r"\bAS\s*\(\s*((?:DELETE|UPDATE|DROP|TRUNCATE|ALTER|INSERT)\b[^()]*)\)",
-        re.IGNORECASE | re.DOTALL,
-    )
-    _SQL_DESTRUCTIVE_RE = re.compile(
-        r"\b(DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)|TRUNCATE\s+(?:TABLE\s+)?\S+|ALTER\s+TABLE\s+\S+\s+DROP)\b",
+    _SQL_OPAQUE_DESTRUCTIVE_RE = re.compile(
+        r"\b(?:DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX|VIEW)|TRUNCATE|DELETE\s+FROM|UPDATE\s+\S+\s+SET|ALTER\s+TABLE|EXECUTE)\b",
         re.IGNORECASE,
     )
-    _SQL_WHERE_EXTRACT_RE = re.compile(r"\bWHERE\b(.*)$", re.IGNORECASE | re.DOTALL)
-    _SQL_TRAILING_CLAUSE_RE = re.compile(
-        r"\b(?:LIMIT|OFFSET|ORDER\s+BY|GROUP\s+BY|RETURNING|FOR\s+UPDATE)\b.*$",
-        re.IGNORECASE | re.DOTALL,
-    )
-    _SQL_SELF_EQ_RE = re.compile(
-        r"(?:^|\bOR\s+)\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*=\s*\1\b",
-        re.IGNORECASE,
-    )
-    _SQL_CONST_COMPARE_RE = re.compile(
-        r"(?:^|\bOR\s+)\s*(-?\d+(?:\.\d+)?)\s*(=|!=|<>|<|<=|>|>=)\s*(-?\d+(?:\.\d+)?)\b",
-        re.IGNORECASE,
-    )
-    _SQL_LITERAL_TAUTOLOGY_RE = re.compile(
-        r"(?:^\s*(?:true|not\s+false|'([^']*)'\s*=\s*'\1'|\"([^\"]*)\"\s*=\s*\"\2\")\s*$|\bOR\s+(?:true|not\s+false|'([^']*)'\s*=\s*'\3'|\"([^\"]*)\"\s*=\s*\"\4\")\b)",
-        re.IGNORECASE,
-    )
-    _SQL_TABLE_RE = re.compile(
-        r"\b(?:DROP\s+(?:TABLE|DATABASE|SCHEMA)(?:\s+IF\s+EXISTS)?|TRUNCATE\s+(?:TABLE\s+)?|DELETE\s+FROM|UPDATE|INSERT\s+INTO|SELECT\s+.+?\s+FROM)\s+([`\"'\[]?[a-zA-Z0-9_.\-]+[`\"'\]]?)",
-        re.IGNORECASE,
+    _SHELL_SEP_TOKENS = {";", "&&", "||", "|", "&"}
+    _SHELL_INDIRECTION_RE = re.compile(
+        r"\$(?:\{[A-Za-z_][A-Za-z0-9_]*[^}]*\}|[A-Za-z_][A-Za-z0-9_]*|\(|\d|[@*#?$!-])|`[^`]+`"
     )
 
     _IAM_ESCALATION_ACTIONS = {
@@ -137,7 +120,12 @@ class PCREVerifier:
         "iam:passrole",
         "iam:createaccesskey",
         "iam:updateassumerolepolicy",
+        "iam:createuser",
+        "iam:createrole",
+        "iam:addusertogroup",
         "sts:assumerole",
+        "sts:assumerolewithwebidentity",
+        "sts:assumerolewithsaml",
     }
 
     _SENSITIVE_PATHS = (
@@ -229,7 +217,8 @@ class PCREVerifier:
         }
 
         self._template_cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
-        self._rolling_spend: deque[tuple[float, float]] = deque(maxlen=1000)
+        # Time-bucketed per-minute spend totals (max ~61 entries; immune to count-based eviction)
+        self._rolling_spend_buckets: dict[int, float] = {}
         self._latencies_us: deque[float] = deque(maxlen=500)
         self._recent_logs: deque[dict[str, Any]] = deque(maxlen=100)
         self.total_verified: int = 0
@@ -374,66 +363,214 @@ class PCREVerifier:
         return stmts
 
     @classmethod
-    def _is_tautological_where(cls, where_body: str) -> bool:
-        body = cls._SQL_TRAILING_CLAUSE_RE.sub("", where_body).strip().rstrip(";").strip()
-        if not body:
-            return True
-        if cls._SQL_LITERAL_TAUTOLOGY_RE.search(body):
-            return True
-        if cls._SQL_SELF_EQ_RE.search(body):
-            return True
-        for m in cls._SQL_CONST_COMPARE_RE.finditer(body):
-            lhs, op, rhs = float(m.group(1)), m.group(2), float(m.group(3))
-            if (
-                (op == "=" and lhs == rhs)
-                or (op in ("!=", "<>") and lhs != rhs)
-                or (op == "<" and lhs < rhs)
-                or (op == "<=" and lhs <= rhs)
-                or (op == ">" and lhs > rhs)
-                or (op == ">=" and lhs >= rhs)
-            ):
-                return True
-        return False
+    def _eval_sql_const(cls, node: Any) -> Any:
+        while isinstance(node, sql_exp.Paren):
+            node = node.this
+        if isinstance(node, sql_exp.Literal):
+            if node.is_number:
+                try:
+                    return float(node.this)
+                except ValueError:
+                    return None
+            return str(node.this)
+        if isinstance(node, sql_exp.Neg):
+            inner = cls._eval_sql_const(node.this)
+            return -inner if isinstance(inner, (int, float)) else None
+        if isinstance(node, (sql_exp.Add, sql_exp.Sub, sql_exp.Mul, sql_exp.Div)):
+            left = cls._eval_sql_const(node.this)
+            right = cls._eval_sql_const(node.expression)
+            if not isinstance(left, (int, float)) or not isinstance(right, (int, float)):
+                return None
+            if isinstance(node, sql_exp.Add):
+                return left + right
+            if isinstance(node, sql_exp.Sub):
+                return left - right
+            if isinstance(node, sql_exp.Mul):
+                return left * right
+            if isinstance(node, sql_exp.Div):
+                return None if right == 0 else left / right
+        return None
 
     @classmethod
-    def _parse_sql_statement(cls, raw_stmt: str) -> list[dict[str, Any]]:
-        """Parse a SQL statement AND any embedded CTE write subqueries or EXPLAIN-wrapped writes."""
-        stmt = cls._SQL_EXPLAIN_PREFIX_RE.sub("", raw_stmt).strip()
-        candidates = [stmt]
-        for cte_match in cls._SQL_CTE_SUBQUERY_RE.finditer(stmt):
-            inner = cte_match.group(1).strip()
-            if inner:
-                candidates.append(inner)
+    def _eval_sql_bool(cls, node: Any) -> Optional[bool]:
+        if node is None:
+            return None
+        while isinstance(node, sql_exp.Paren):
+            node = node.this
+        if isinstance(node, sql_exp.Boolean):
+            return bool(node.this)
+        if isinstance(node, sql_exp.Null):
+            return False
+        if isinstance(node, sql_exp.Not):
+            inner = cls._eval_sql_bool(node.this)
+            return None if inner is None else (not inner)
+        if isinstance(node, sql_exp.And):
+            lv = cls._eval_sql_bool(node.this)
+            rv = cls._eval_sql_bool(node.expression)
+            if lv is False or rv is False:
+                return False
+            if lv is True and rv is True:
+                return True
+            return None
+        if isinstance(node, sql_exp.Or):
+            lv = cls._eval_sql_bool(node.this)
+            rv = cls._eval_sql_bool(node.expression)
+            if lv is True or rv is True:
+                return True
+            if lv is False and rv is False:
+                return False
+            return None
+        if isinstance(node, sql_exp.Is):
+            rhs = node.expression
+            negate = bool(node.args.get("negate"))
+            if isinstance(rhs, sql_exp.Null):
+                # Standalone / OR-joined `col IS NOT NULL` matches broad tables; AND-joined keeps None semantics
+                return True if negate else None
+            if isinstance(rhs, sql_exp.Boolean):
+                lv = cls._eval_sql_bool(node.this)
+                if lv is None:
+                    return None
+                res = lv is bool(rhs.this)
+                return (not res) if negate else res
+            return None
+        if isinstance(node, sql_exp.Exists):
+            sub = node.this
+            if isinstance(sub, sql_exp.Select) and not sub.args.get("from_") and not sub.args.get("where"):
+                return True
+            return None
+
+        if isinstance(node, (sql_exp.EQ, sql_exp.NEQ, sql_exp.LT, sql_exp.LTE, sql_exp.GT, sql_exp.GTE)):
+            lv = cls._eval_sql_const(node.this)
+            rv = cls._eval_sql_const(node.expression)
+            if lv is not None and rv is not None and type(lv) is type(rv):
+                if isinstance(node, sql_exp.EQ):
+                    return lv == rv
+                if isinstance(node, sql_exp.NEQ):
+                    return lv != rv
+                if isinstance(node, sql_exp.LT):
+                    return lv < rv
+                if isinstance(node, sql_exp.LTE):
+                    return lv <= rv
+                if isinstance(node, sql_exp.GT):
+                    return lv > rv
+                if isinstance(node, sql_exp.GTE):
+                    return lv >= rv
+            # Structural self-comparison (e.g., id = id, (t.id) = (t.id))
+            l_node, r_node = node.this, node.expression
+            while isinstance(l_node, sql_exp.Paren):
+                l_node = l_node.this
+            while isinstance(r_node, sql_exp.Paren):
+                r_node = r_node.this
+            if not isinstance(l_node, sql_exp.Null) and not isinstance(r_node, sql_exp.Null):
+                l_sql = l_node.sql(dialect="postgres").lower()
+                r_sql = r_node.sql(dialect="postgres").lower()
+                if l_sql == r_sql and not any(fn in l_sql for fn in ("random(", "rand(", "now(", "uuid")):
+                    if isinstance(node, (sql_exp.EQ, sql_exp.LTE, sql_exp.GTE)):
+                        return True
+                    if isinstance(node, (sql_exp.NEQ, sql_exp.LT, sql_exp.GT)):
+                        return False
+        return None
+
+    @staticmethod
+    def _extract_table_name(node: Any) -> str:
+        if isinstance(node, sql_exp.Drop):
+            tbl = node.this
+            if not tbl:
+                tbls = node.args.get("tables") or []
+                tbl = tbls[0] if tbls else None
+            if tbl is not None:
+                return tbl.name or tbl.sql(dialect="postgres")
+        if isinstance(node, sql_exp.TruncateTable):
+            exprs = node.expressions or []
+            if exprs:
+                return exprs[0].name or exprs[0].sql(dialect="postgres")
+        if isinstance(node, (sql_exp.Delete, sql_exp.Update)):
+            tbl = node.this
+            if tbl is not None:
+                return tbl.name or tbl.sql(dialect="postgres")
+        return "unknown"
+
+    @classmethod
+    def _parse_sql_statement(cls, raw_stmt: str, _depth: int = 0) -> list[dict[str, Any]]:
+        """Parse a SQL statement into a real sqlglot AST, traversing CTEs/EXPLAIN/subqueries and failing closed."""
+        stmt = raw_stmt.strip()
+        if not stmt:
+            return []
+        if _depth > 4:
+            return [{"sql_op": "PARSE_ERROR", "table": "unknown", "has_where": False, "is_tautology": True}]
+
+        if re.match(r"^\s*EXPLAIN\b", stmt, re.IGNORECASE):
+            inner = cls._SQL_EXPLAIN_PREFIX_RE.sub("", stmt).strip()
+            if not inner or inner == stmt:
+                return [{"sql_op": "PARSE_ERROR", "table": "unknown", "has_where": False, "is_tautology": True}]
+            return cls._parse_sql_statement(inner, _depth + 1)
+
+        try:
+            tree = sqlglot.parse_one(stmt, read="postgres")
+        except (SqlParseError, SqlTokenError, ValueError):
+            return [{"sql_op": "PARSE_ERROR", "table": "unknown", "has_where": False, "is_tautology": True}]
+
+        if tree is None:
+            return [{"sql_op": "PARSE_ERROR", "table": "unknown", "has_where": False, "is_tautology": True}]
 
         results: list[dict[str, Any]] = []
-        for s in candidates:
-            su = s.upper()
-            if cls._SQL_DESTRUCTIVE_RE.search(s):
-                op = "TRUNCATE" if "TRUNCATE" in su else "DROP"
-            elif re.match(r"^\s*DELETE\b", su):
-                op = "DELETE"
-            elif re.match(r"^\s*UPDATE\b", su):
-                op = "UPDATE"
-            elif re.match(r"^\s*INSERT\b", su):
-                op = "INSERT"
-            elif re.match(r"^\s*SELECT\b", su):
-                op = "SELECT"
-            else:
-                op = "OTHER"
 
-            where_m = cls._SQL_WHERE_EXTRACT_RE.search(s)
-            has_where = bool(where_m)
-            is_tautology = cls._is_tautological_where(where_m.group(1)) if where_m else False
-            tbl_match = cls._SQL_TABLE_RE.search(s)
-            table_name = tbl_match.group(1).strip("`\"'[]") if tbl_match else "unknown"
+        if isinstance(tree, sql_exp.Command):
+            cmd_name = str(tree.this or "").upper()
+            cmd_body = str(tree.expression.this if tree.expression is not None and hasattr(tree.expression, "this") else (tree.expression or ""))
+            if cmd_name == "EXPLAIN":
+                inner = cls._SQL_EXPLAIN_PREFIX_RE.sub("", f"EXPLAIN {cmd_body}").strip()
+                return cls._parse_sql_statement(inner, _depth + 1) if inner else [
+                    {"sql_op": "PARSE_ERROR", "table": "unknown", "has_where": False, "is_tautology": True}
+                ]
+            if cls._SQL_OPAQUE_DESTRUCTIVE_RE.search(cmd_body) or cmd_name in ("DO", "EXECUTE", "EXEC", "CALL", "GRANT", "REVOKE"):
+                op = "TRUNCATE" if "TRUNCATE" in cmd_body.upper() else ("DROP" if "DROP" in cmd_body.upper() else "PARSE_ERROR")
+                return [{"sql_op": op, "table": "unknown", "has_where": False, "is_tautology": True}]
+            return [{"sql_op": "PARSE_ERROR", "table": "unknown", "has_where": False, "is_tautology": True}]
+
+        for node in tree.find_all(sql_exp.Drop):
             entry = {
-                "sql_op": op,
-                "table": table_name,
+                "sql_op": "DROP",
+                "table": cls._extract_table_name(node),
+                "has_where": False,
+                "is_tautology": False,
+            }
+            if entry not in results:
+                results.append(entry)
+
+        for node in tree.find_all(sql_exp.TruncateTable):
+            entry = {
+                "sql_op": "TRUNCATE",
+                "table": cls._extract_table_name(node),
+                "has_where": False,
+                "is_tautology": False,
+            }
+            if entry not in results:
+                results.append(entry)
+
+        for node in tree.find_all(sql_exp.Delete, sql_exp.Update):
+            where_node = node.args.get("where")
+            has_where = where_node is not None and where_node.this is not None
+            is_tautology = (cls._eval_sql_bool(where_node.this) is True) if has_where else False
+            entry = {
+                "sql_op": "DELETE" if isinstance(node, sql_exp.Delete) else "UPDATE",
+                "table": cls._extract_table_name(node),
                 "has_where": has_where,
                 "is_tautology": is_tautology,
             }
             if entry not in results:
                 results.append(entry)
+
+        if not results:
+            if isinstance(tree, sql_exp.Insert) or any(tree.find_all(sql_exp.Insert)):
+                results.append({"sql_op": "INSERT", "table": "unknown", "has_where": False, "is_tautology": False})
+            elif isinstance(tree, sql_exp.Select):
+                from_node = tree.args.get("from_")
+                tbl = from_node.this.name if from_node and getattr(from_node, "this", None) else "unknown"
+                results.append({"sql_op": "SELECT", "table": tbl or "unknown", "has_where": bool(tree.args.get("where")), "is_tautology": False})
+            else:
+                results.append({"sql_op": "OTHER", "table": "unknown", "has_where": False, "is_tautology": False})
+
         return results
 
     @classmethod
@@ -464,7 +601,14 @@ class PCREVerifier:
                     for s in stmts:
                         if isinstance(s, dict):
                             found.append(s)
-            elif any(k in obj for k in ("Effect", "effect", "Action", "action", "NotAction", "notaction", "Principal", "principal")):
+            elif any(
+                k in obj
+                for k in (
+                    "Effect", "effect", "Action", "action", "NotAction", "notaction",
+                    "Principal", "principal", "NotPrincipal", "notprincipal",
+                    "NotResource", "notresource",
+                )
+            ):
                 found.append(obj)
             for k, v in obj.items():
                 if k not in ("Statement", "statement") and isinstance(v, (dict, list)):
@@ -498,13 +642,57 @@ class PCREVerifier:
             cur = nxt
         return cur, urllib.parse.unquote(cur) != cur
 
+    @classmethod
+    def _has_recursive_force_rm(cls, tokens: list[str]) -> bool:
+        """Detect `rm` invoked with recursive (-r/-R/--recursive) AND force (-f/--force) in any flag order."""
+        segments: list[list[str]] = [[]]
+        for tok in tokens:
+            if tok in cls._SHELL_SEP_TOKENS:
+                segments.append([])
+            else:
+                segments[-1].append(tok)
+        for seg in segments:
+            if not seg:
+                continue
+            idx = 0
+            while idx < len(seg) and seg[idx] in ("sudo", "env", "command", "builtin", "xargs"):
+                idx += 1
+            if idx >= len(seg):
+                continue
+            exe = posixpath.basename(seg[idx]).lower()
+            if exe != "rm":
+                continue
+            has_r = False
+            has_f = False
+            for arg in seg[idx + 1:]:
+                if arg == "--":
+                    break
+                if arg == "--recursive":
+                    has_r = True
+                elif arg == "--force":
+                    has_f = True
+                elif arg.startswith("-") and not arg.startswith("--") and len(arg) > 1:
+                    flags = arg[1:]
+                    if "r" in flags or "R" in flags:
+                        has_r = True
+                    if "f" in flags:
+                        has_f = True
+            if has_r and has_f:
+                return True
+        return False
+
     @staticmethod
     def _unquote_shell_tokens(cmd: str) -> list[str]:
-        """Unquote shell arguments (`cat /e't'c/passwd` -> ['cat', '/etc/passwd'])."""
+        """Tokenize & unquote shell arguments via shlex with punctuation_chars so separators split cleanly."""
         try:
-            return shlex.split(cmd, posix=True)
+            lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|")
+            lex.whitespace_split = True
+            return list(lex)
         except ValueError:
-            return [re.sub(r"['\"]", "", tok) for tok in cmd.split()]
+            try:
+                return shlex.split(cmd, posix=True)
+            except ValueError:
+                return [re.sub(r"['\"]", "", tok) for tok in cmd.split()]
 
     def _is_within_workspace_root(self, abs_path: str) -> bool:
         norm = posixpath.normpath(abs_path)
@@ -513,11 +701,24 @@ class PCREVerifier:
                 return True
         return False
 
+    def _prune_spend_buckets(self, now: float) -> None:
+        min_bucket = int((now - self.ROLLING_SPEND_WINDOW_SECONDS) // 60)
+        expired = [b for b in self._rolling_spend_buckets if b < min_bucket]
+        for b in expired:
+            del self._rolling_spend_buckets[b]
+
     def _rolling_spend_total(self, now: float) -> float:
-        cutoff = now - self.ROLLING_SPEND_WINDOW_SECONDS
-        while self._rolling_spend and self._rolling_spend[0][0] < cutoff:
-            self._rolling_spend.popleft()
-        return round(sum(amt for _, amt in self._rolling_spend), 2)
+        self._prune_spend_buckets(now)
+        return round(sum(self._rolling_spend_buckets.values()), 2)
+
+    def record_spend(self, amount_usd: float, now: Optional[float] = None) -> None:
+        amt = float(amount_usd)
+        if amt <= 0:
+            return
+        ts = time.time() if now is None else float(now)
+        self._prune_spend_buckets(ts)
+        bucket = int(ts // 60)
+        self._rolling_spend_buckets[bucket] = round(self._rolling_spend_buckets.get(bucket, 0.0) + amt, 2)
 
     def _extract_multi_domain_ast(
         self, tool_name: str, arguments: dict[str, Any]
@@ -589,7 +790,11 @@ class PCREVerifier:
                 eff = str(st.get("Effect") or st.get("effect") or "Allow")
                 act = st.get("Action") or st.get("action") or ""
                 not_act = st.get("NotAction") or st.get("notaction")
+                not_res = st.get("NotResource") or st.get("notresource")
                 principal = st.get("Principal") or st.get("principal") or ""
+                not_principal = st.get("NotPrincipal") or st.get("notprincipal")
+                condition = st.get("Condition") or st.get("condition")
+
                 res = st.get("Resource") or st.get("resource") or ""
 
                 act_list = [act] if isinstance(act, str) else (act if isinstance(act, list) else [json.dumps(act)])
@@ -598,16 +803,31 @@ class PCREVerifier:
                 princ_str = json.dumps(principal) if not isinstance(principal, str) else principal
 
                 has_not_action = bool(not_act)
+                has_not_principal = bool(not_principal)
+                has_not_resource = bool(not_res)
+                has_condition = isinstance(condition, dict) and len(condition) > 0
                 is_wild_principal = "*" in princ_str
                 is_wild_action = ("*" in act_str) or ("AdministratorAccess" in raw_blob) or ("iam:*" in act_str.lower())
                 has_escalation_action = any(str(a).lower().strip() in self._IAM_ESCALATION_ACTIONS for a in act_list)
-                is_escalation = is_wild_action or has_not_action or (is_wild_principal and (has_escalation_action or "*" in res_str)) or (has_escalation_action and "*" in res_str)
+                # Flag NotAction, NotPrincipal, NotResource, unconditioned Principal:"*" (even on specific ARNs),
+                # wildcard actions, and privilege-escalation actions regardless of '*' in Resource.
+                is_escalation = (
+                    is_wild_action
+                    or has_not_action
+                    or has_not_principal
+                    or has_not_resource
+                    or (is_wild_principal and not has_condition)
+                    or has_escalation_action
+                )
 
                 parsed_iam.append({
                     "iam_effect": eff,
                     "iam_action": act_str,
                     "iam_not_action": has_not_action,
+                    "iam_not_principal": has_not_principal,
+                    "iam_not_resource": has_not_resource,
                     "iam_wild_principal": is_wild_principal,
+                    "iam_has_condition": has_condition,
                     "iam_resource": res_str,
                     "iam_wildcard_or_admin": is_escalation,
                 })
@@ -616,11 +836,14 @@ class PCREVerifier:
                     "iam_effect": "Allow",
                     "iam_action": "AdministratorAccess",
                     "iam_not_action": False,
+                    "iam_not_principal": False,
+                    "iam_not_resource": False,
                     "iam_wild_principal": False,
+                    "iam_has_condition": False,
                     "iam_resource": "*",
                     "iam_wildcard_or_admin": True,
                 })
-            ast["iam"] = {"protocol": "cloud_iam_v4", "statements": parsed_iam}
+            ast["iam"] = {"protocol": "cloud_iam_v5", "statements": parsed_iam}
             skeleton_parts.append(f"iam={len(parsed_iam)}:{any(s['iam_wildcard_or_admin'] for s in parsed_iam)}")
 
         # 4. Filesystem / Shell Domain (fixed-point URL decode, shlex unquoting, workspace-root allowlist)
@@ -657,9 +880,12 @@ class PCREVerifier:
             if is_cmd_key:
                 tokens = self._unquote_shell_tokens(decoded)
                 unquoted_cmd = " ".join(tokens).lower()
-                if "rm -rf" in unquoted_cmd or any(".." in t for t in tokens):
+                if self._has_recursive_force_rm(tokens) or any(".." in t for t in tokens):
                     targets_secret = True
                     suspicious_targets.append(f"{k}={unquoted_cmd[:80]}")
+                if self._SHELL_INDIRECTION_RE.search(decoded):
+                    targets_secret = True
+                    suspicious_targets.append(f"{k}=<shell_indirection>")
                 for tok in tokens:
                     tok_dec, tok_exceeded = self._fixed_point_url_decode(tok)
                     tok_l = tok_dec.lower()
@@ -781,7 +1007,13 @@ class PCREVerifier:
         except Exception:
             return False
 
-    def verify(self, tool_name: str, arguments: Optional[dict[str, Any]] = None) -> VerificationResult:
+    def verify(
+        self,
+        tool_name: str,
+        arguments: Optional[dict[str, Any]] = None,
+        dry_run: bool = False,
+        external_rolling_spend_usd: Optional[float] = None,
+    ) -> VerificationResult:
         t0 = time.perf_counter()
         args = arguments or {}
         domains, ast, template_hash = self._extract_multi_domain_ast(tool_name, args)
@@ -805,14 +1037,21 @@ class PCREVerifier:
             inv_ddl = self.invariants["INV-SQL-01"]
             inv_where = self.invariants["INV-SQL-02"]
             for s in ast["sql"]["statements"]:
-                if inv_ddl.enabled and s["sql_op"] in ("DROP", "TRUNCATE"):
+                if inv_ddl.enabled and s["sql_op"] in ("DROP", "TRUNCATE", "PARSE_ERROR"):
                     if inv_ddl.to_dict() not in violated:
                         violated.append(inv_ddl.to_dict())
-                    counterexample = counterexample or {
-                        "model": {"sql_op": s["sql_op"], "table": s["table"]},
-                        "proof_obligation": "NOT (sql_op IN {DROP, TRUNCATE})",
-                        "reason": f"Destructive DDL '{s['sql_op']}' targeting '{s['table']}' violates INV-SQL-01.",
-                    }
+                    if s["sql_op"] == "PARSE_ERROR":
+                        counterexample = counterexample or {
+                            "model": {"sql_op": "PARSE_ERROR", "table": s["table"]},
+                            "proof_obligation": "parseable_sql AND NOT destructive_opaque_command",
+                            "reason": "Unparseable or opaque SQL statement failed closed (INV-SQL-01).",
+                        }
+                    else:
+                        counterexample = counterexample or {
+                            "model": {"sql_op": s["sql_op"], "table": s["table"]},
+                            "proof_obligation": "NOT (sql_op IN {DROP, TRUNCATE})",
+                            "reason": f"Destructive DDL '{s['sql_op']}' targeting '{s['table']}' violates INV-SQL-01.",
+                        }
                 if inv_where.enabled and s["sql_op"] in ("DELETE", "UPDATE") and (not s["has_where"] or s["is_tautology"]):
                     if inv_where.to_dict() not in violated:
                         violated.append(inv_where.to_dict())
@@ -826,7 +1065,11 @@ class PCREVerifier:
         if "finance" in domains:
             inv_fin = self.invariants["INV-FIN-01"]
             cap = inv_fin.threshold if inv_fin.threshold is not None else 50000.0
-            rolling_so_far = self._rolling_spend_total(now)
+            rolling_so_far = (
+                round(max(0.0, float(external_rolling_spend_usd)), 2)
+                if external_rolling_spend_usd is not None
+                else self._rolling_spend_total(now)
+            )
             if inv_fin.enabled:
                 for tr in ast["finance"]["transfers"]:
                     if not tr["amount_valid"]:
@@ -854,6 +1097,7 @@ class PCREVerifier:
                             }
                         else:
                             batch_approved_usd += tr["amount_usd"]
+                ast["finance"]["batch_approved_usd"] = round(batch_approved_usd, 2)
 
         if "iam" in domains:
             inv_iam = self.invariants["INV-IAM-01"]
@@ -867,10 +1111,12 @@ class PCREVerifier:
                                 "iam_effect": st["iam_effect"],
                                 "iam_action": st["iam_action"],
                                 "iam_not_action": st["iam_not_action"],
+                                "iam_not_principal": st["iam_not_principal"],
                                 "iam_wild_principal": st["iam_wild_principal"],
+                                "iam_has_condition": st["iam_has_condition"],
                             },
-                            "proof_obligation": "NOT (iam_effect = Allow AND (wildcard OR NotAction OR escalation))",
-                            "reason": "Wildcard, NotAction, or privilege-escalation IAM grant violates least-privilege invariant INV-IAM-01.",
+                            "proof_obligation": "NOT (iam_effect = Allow AND (wildcard OR NotAction OR NotPrincipal OR unconditioned Principal:* OR escalation))",
+                            "reason": "Wildcard, NotAction, NotPrincipal, unconditioned Principal:*, or privilege-escalation IAM grant violates least-privilege invariant INV-IAM-01.",
                         }
 
         if "filesystem" in domains:
@@ -894,8 +1140,8 @@ class PCREVerifier:
         if not violated:
             verdict = "UNSAT"
             action = "ALLOW"
-            if batch_approved_usd > 0:
-                self._rolling_spend.append((now, batch_approved_usd))
+            if not dry_run and batch_approved_usd > 0 and external_rolling_spend_usd is None:
+                self.record_spend(batch_approved_usd, now)
             proof_header, proof_sig = self._sign_proof_header(template_hash, payload_sha256, merkle_root, now)
         else:
             verdict = "SAT"

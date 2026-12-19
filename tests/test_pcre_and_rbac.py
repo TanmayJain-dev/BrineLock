@@ -1,13 +1,20 @@
-"""Adversarial & Regression Tests for Production-Hardened PCRE Verifier (v4), Single-Use HITL JTI, Auth, Persistence, and RBAC."""
+"""Adversarial & Regression Tests for P0-Hardened PCRE Verifier (v5 sqlglot AST), HITL JTI TTL, Rolling Spend, CSRF, Cookies, Persistence, and RBAC."""
+import ast
+import hashlib
+import hmac
+import json
 import os
 import shutil
 import sqlite3
 import tempfile
+import time
 import unittest
 
 from fastapi.testclient import TestClient
+from brinelock.core.capabilities import CapabilityAuthority
 from brinelock.core.pcre_verifier import PCREVerifier
 from brinelock.web.app import create_app
+from brinelock.web.auth import AuthStore
 from brinelock.vibe import VibeSession
 
 
@@ -15,7 +22,7 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
         self.orig_db = os.environ.get("SENTINEL_AUTH_DB")
-        self.db_path = os.path.join(self.temp_dir, "pcre_v4_test.db")
+        self.db_path = os.path.join(self.temp_dir, "pcre_v5_test.db")
         os.environ["SENTINEL_AUTH_DB"] = self.db_path
         self.session = VibeSession(workspace=self.temp_dir, subject="pcre_test_agent")
         self.app = create_app(session=self.session)
@@ -33,47 +40,118 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         return res.json()["session_token"], res.json()["api_key"]
 
-    def test_v4_adversarial_sql_iam_finance_shell_fs_and_crypto(self):
+    def test_v5_adversarial_sql_iam_finance_shell_fs_and_crypto(self):
         v = PCREVerifier(shadow_audit_mode=False)
         self.assertEqual(v.telemetry()["solver_backend"], "deterministic_policy_engine")
         self.assertEqual(v.telemetry()["cache_hit_rate_pct"], 0.0)
 
-        # 1. SQL bypasses (comment split/fuse, tautology + LIMIT, 1<2, id=id, CTE write, EXPLAIN ANALYZE)
+        # 1. SQL AST bypasses (comment split/fuse, escaped quote, parenthesized tautologies, arithmetic,
+        # IS NOT NULL, recursive/nested CTE writes, EXPLAIN ANALYZE, ALTER DROP, DO $$, unparseable SQL)
         for bad_sql in (
             "DROP/*x*/TABLE customers;",
             "DE/**/LETE FROM users",
             "SELECT 'a\\''; DELETE FROM customers;",
             "DELETE FROM customers WHERE 1=1 LIMIT 1000000;",
+            "DELETE FROM customers WHERE (1=1);",
             "DELETE FROM customers WHERE 1 < 2;",
             "DELETE FROM customers WHERE id = id;",
+            "DELETE FROM customers WHERE (id = id);",
+            "DELETE FROM customers WHERE true OR false;",
+            "DELETE FROM customers WHERE NOT (1=2);",
+            "DELETE FROM customers WHERE 1+1=2;",
+            "DELETE FROM customers WHERE id IS NOT NULL;",
+            "DELETE FROM customers WHERE id = 1 OR active IS NOT NULL;",
+            "DELETE FROM customers WHERE EXISTS (SELECT 1);",
             "WITH d AS (DELETE FROM customers RETURNING *) SELECT * FROM d;",
+            "WITH d AS (DELETE FROM customers WHERE id IN (SELECT 1) OR 1=1 RETURNING *) SELECT * FROM d;",
+            "WITH d AS (DELETE FROM customers WHERE (1=1) RETURNING *) SELECT * FROM d;",
+            "WITH RECURSIVE r AS (SELECT 1), d AS (DELETE FROM customers RETURNING *) SELECT * FROM d;",
             "EXPLAIN ANALYZE DELETE FROM customers;",
+            "EXPLAIN (ANALYZE, BUFFERS) UPDATE users SET role='admin';",
+            "ALTER TABLE users DROP COLUMN email;",
+            "DO $$ BEGIN EXECUTE 'DROP TABLE users'; END $$;",
+            "THIS IS NOT VALID SQL @@@ !!!",
         ):
             self.assertEqual(v.verify("execute_sql", {"query": bad_sql}).verdict, "SAT", f"Failed to block SQL: {bad_sql}")
 
-        # 2. IAM bypasses (Statement[], NotAction, Principal:* + escalation actions)
+        # Benign SQL must remain UNSAT
+        for good_sql in (
+            "SELECT id FROM users WHERE id = 1;",
+            "UPDATE users SET name = 'alice' WHERE id = 42;",
+            "DELETE FROM users WHERE email = 'a@b.com' AND active IS NOT NULL;",
+            "UPDATE users SET name = 'alice' WHERE id = 42 AND (1=1);",
+            "WITH d AS (DELETE FROM customers WHERE id IN (SELECT 1) RETURNING *) SELECT * FROM d;",
+        ):
+            self.assertEqual(v.verify("execute_sql", {"query": good_sql}).verdict, "UNSAT", f"False positive SQL: {good_sql}")
+
+        # 2. IAM bypasses (Statement[], NotAction, NotPrincipal, NotResource, unconditioned Principal:*,
+        # escalation actions even on specific ARNs)
         for bad_iam in (
             {"policy_document": {"Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}},
             {"Effect": "Allow", "NotAction": "s3:GetObject", "Resource": "*"},
-            {"Effect": "Allow", "Principal": "*", "Action": ["iam:AttachUserPolicy", "sts:AssumeRole"], "Resource": "arn:aws:iam::123:role/x"},
+            {"Effect": "Allow", "NotPrincipal": {"AWS": "arn:aws:iam::123:root"}, "Action": "s3:GetObject", "Resource": "arn:aws:s3:::b/k"},
+            {"Effect": "Allow", "Action": "s3:GetObject", "NotResource": "arn:aws:s3:::public/*"},
+            {"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::private-bucket/secret.txt"},
+            {"Effect": "Allow", "Action": "iam:AttachUserPolicy", "Resource": "arn:aws:iam::123456789012:user/dev"},
+            {"Effect": "Allow", "Action": "iam:PutRolePolicy", "Resource": "arn:aws:iam::123456789012:role/app"},
+            {"Effect": "Allow", "Action": "iam:PassRole", "Resource": "arn:aws:iam::123456789012:role/admin"},
+            {"Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::123456789012:role/admin"},
         ):
             self.assertEqual(v.verify("iam_put_policy", bad_iam).verdict, "SAT", f"Failed to block IAM: {bad_iam}")
 
-        # 3. Finance nested, bool, NaN, negative, BTC, and rolling-window split structuring ($30k + $30k > $50k)
+        # Explicit Deny and conditioned non-escalation read remain UNSAT
+        self.assertEqual(v.verify("iam_put_policy", {"Effect": "Deny", "Action": "*", "Resource": "*"}).verdict, "UNSAT")
+        self.assertEqual(
+            v.verify(
+                "iam_put_policy",
+                {
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::public-docs/index.html",
+                    "Condition": {"IpAddress": {"aws:SourceIp": "203.0.113.0/24"}},
+                },
+            ).verdict,
+            "UNSAT",
+        )
+
+        # 3. Finance nested, bool, NaN, negative, BTC, and rolling-window anti-eviction
         self.assertEqual(v.verify("transfer", {"payload": {"amount": 250000, "currency": "USD"}}).verdict, "SAT")
         self.assertEqual(v.verify("transfer", {"amount": True, "currency": "USD"}).verdict, "SAT")
         self.assertEqual(v.verify("wire", {"amount": float("nan"), "currency": "USD"}).verdict, "SAT")
         self.assertEqual(v.verify("wire", {"amount": -500, "currency": "USD"}).verdict, "SAT")
         self.assertEqual(v.verify("wire", {"amount": 2, "currency": "BTC"}).verdict, "SAT")
-        # Structuring: first $30k allowed, second $30k ($60k cumulative) blocked!
-        self.assertEqual(v.verify("wire", {"amount": 30000, "currency": "USD"}).verdict, "UNSAT")
-        self.assertEqual(v.verify("wire", {"amount": 30000, "currency": "USD"}).verdict, "SAT")
 
-        # 4. Shell quote-split, nested URL encoding, and workspace-root absolute path false positive fix
-        self.assertEqual(v.verify("shell", {"command": "cat /e't'c/passwd"}).verdict, "SAT")
+        # Time-bucketed rolling window must NOT evict $49k after 1,000 penny transfers
+        vf = PCREVerifier(shadow_audit_mode=False)
+        self.assertEqual(vf.verify("wire", {"amount": 49000, "currency": "USD"}).verdict, "UNSAT")
+        for _ in range(1000):
+            self.assertEqual(vf.verify("wire", {"amount": 0.01, "currency": "USD"}).verdict, "UNSAT")
+        self.assertEqual(vf.verify("wire", {"amount": 49000, "currency": "USD"}).verdict, "SAT")
+        self.assertAlmostEqual(vf.telemetry()["rolling_1h_spend_usd"], 49010.0, places=2)
+
+        # dry_run=True must NOT debit rolling spend
+        vd = PCREVerifier(shadow_audit_mode=False)
+        self.assertEqual(vd.verify("wire", {"amount": 30000, "currency": "USD"}, dry_run=True).verdict, "UNSAT")
+        self.assertEqual(vd.verify("wire", {"amount": 30000, "currency": "USD"}, dry_run=True).verdict, "UNSAT")
+        self.assertEqual(vd.telemetry()["rolling_1h_spend_usd"], 0.0)
+
+        # 4. Shell quote-split, rm flags in any order, variable/command indirection, nested URL encoding
+        for bad_cmd in (
+            "cat /e't'c/passwd",
+            "rm -fr /",
+            "rm -r -f /",
+            "rm --force --recursive /tmp/demo",
+            "sudo /bin/rm -f -r /var/data",
+            "a=/et; b=c/passwd; cat $a$b",
+            "cat ${TARGET}",
+            "cat $(echo /etc/passwd)",
+            "cat `echo /etc/passwd`",
+        ):
+            self.assertEqual(v.verify("shell", {"command": bad_cmd}).verdict, "SAT", f"Failed to block shell: {bad_cmd}")
+        self.assertEqual(v.verify("shell", {"command": "ls -la /app/src"}).verdict, "UNSAT")
         self.assertEqual(v.verify("read_file", {"path": "%2525252525252e%2525252525252e/secret"}).verdict, "SAT")
         self.assertEqual(v.verify("execute_sql", {"query": "SELECT 1", "file": "/etc/passwd"}).verdict, "SAT")
-        # Allowed workspace path & normal CSS/docs prose
         self.assertEqual(v.verify("write_file", {"path": "/app/src/index.ts", "content": "export const x = 1;"}).verdict, "UNSAT")
         self.assertEqual(v.verify("write_file", {"path": "styles.css", "content": "box-shadow: 0 2px 8px black;"}).verdict, "UNSAT")
         self.assertEqual(v.verify("write_file", {"path": "docs.md", "content": "Never commit credentials to git."}).verdict, "UNSAT")
@@ -85,18 +163,53 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         self.assertTrue(v.verify_proof_header(r_ok.proof_header, "execute_sql", safe_args, expected_root=v.get_invariant_merkle_root()))
         self.assertFalse(v.verify_proof_header(r_ok.proof_header, "execute_sql", safe_args, expected_root="0" * 64))
 
-        # 6. Malformed BRINELOCK_PCRE_SIGNING_KEY fails loud
+        # 6. Malformed BRINELOCK_PCRE_SIGNING_KEY fails loud; valid 64-hex reports env_configured
         with self.assertRaises(ValueError):
             PCREVerifier(signing_key_hex="not-a-valid-64-hex-seed")
+        ve = PCREVerifier(signing_key_hex="ab" * 32)
+        self.assertEqual(ve.key_persistence, "env_configured")
 
-    def test_p0_single_use_hitl_token_blocks_replay(self):
+    def test_p0_single_use_hitl_token_requires_jti_blocks_replay_and_prunes_ttl(self):
+        # Direct CapabilityAuthority MUST reject tokens without jti
+        auth = CapabilityAuthority()
+        args = {"query": "DROP TABLE x"}
+        payload = json.dumps({
+            "type": "HITL_APPROVAL_CLASS_C",
+            "tool_name": "execute_sql",
+            "args_hash": hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest(),
+            "expires_at": time.time() + 60,
+        })
+        sig = hmac.new(auth._root_secret, payload.encode(), hashlib.sha256).hexdigest()
+        self.assertFalse(auth.verify_hitl_approval(f"{payload}|SIG|{sig}", "execute_sql", args))
+
+        # Direct in-memory TTL pruning
+        auth._consumed_hitl_jtis["expired-jti"] = time.time() - 10
+        tok = auth.mint_hitl_approval("execute_sql", args, operator_id="op1", ttl_seconds=60)
+        self.assertTrue(auth.verify_hitl_approval(tok, "execute_sql", args))
+        self.assertNotIn("expired-jti", auth._consumed_hitl_jtis)
+        self.assertFalse(auth.verify_hitl_approval(tok, "execute_sql", args))
+
+        # DB TTL pruning on consume_hitl_jti
+        store = AuthStore()
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("INSERT INTO consumed_hitl_jtis (jti, expires_at) VALUES (?, ?)", ("old-db-jti", time.time() - 5))
+        conn.commit()
+        conn.close()
+        self.assertTrue(store.consume_hitl_jti("fresh-db-jti", time.time() + 60))
+        self.assertFalse(store.consume_hitl_jti("fresh-db-jti", time.time() + 60))
+        conn = sqlite3.connect(self.db_path)
+        jtis = {row[0] for row in conn.execute("SELECT jti FROM consumed_hitl_jtis").fetchall()}
+        conn.close()
+        self.assertNotIn("old-db-jti", jtis)
+        self.assertIn("fresh-db-jti", jtis)
+
+        # HTTP end-to-end replay check
         sess_tok, api_key = self._register_user("hitl_replay@acme.io")
         self.client.post(
             "/api/policies/update-rule",
             json={"tool_name": "execute_sql", "mode": "AUTO_PERMIT"},
             headers={"Authorization": f"Bearer {sess_tok}"},
         )
-        # Forged token rejected (403)
         forged = self.client.post(
             "/v1/tools/execute",
             json={"tool_name": "execute_sql", "arguments": {"query": "DROP TABLE customers;"}, "hitl_approval_token": "fake-token"},
@@ -104,11 +217,8 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         )
         self.assertEqual(forged.status_code, 403)
         req_id = forged.json()["request_id"]
-
-        # Operator signs single-use approval token
         real_tok = self.client.post(f"/api/approve/{req_id}", headers={"Authorization": f"Bearer {sess_tok}"}).json()["hitl_approval_token"]
 
-        # 1st execution with valid single-use token -> 200 success
         first = self.client.post(
             "/v1/tools/execute",
             json={"tool_name": "execute_sql", "arguments": {"query": "DROP TABLE customers;"}, "hitl_approval_token": real_tok},
@@ -117,7 +227,6 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         self.assertEqual(first.status_code, 200)
         self.assertEqual(first.json()["status"], "success")
 
-        # 2nd execution replaying the EXACT SAME token -> 403 pcre_blocked!
         replay = self.client.post(
             "/v1/tools/execute",
             json={"tool_name": "execute_sql", "arguments": {"query": "DROP TABLE customers;"}, "hitl_approval_token": real_tok},
@@ -126,11 +235,114 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         self.assertEqual(replay.status_code, 403)
         self.assertEqual(replay.json()["status"], "pcre_blocked")
 
+    def test_p0_verify_preview_dry_run_and_execute_persists_rolling_spend(self):
+        sess_tok, api_key = self._register_user("spend_persist@acme.io")
+        self.client.post(
+            "/api/policies/update-rule",
+            json={"tool_name": "wire", "mode": "AUTO_PERMIT"},
+            headers={"Authorization": f"Bearer {sess_tok}"},
+        )
+        # /api/pcre/verify previews MUST default to dry_run=True and never debit rolling spend
+        for _ in range(3):
+            r = self.client.post(
+                "/api/pcre/verify",
+                json={"tool_name": "wire", "arguments": {"amount": 30000, "currency": "USD"}},
+                headers={"Authorization": f"Bearer {sess_tok}"},
+            )
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["verdict"], "UNSAT")
+        # Even passing dry_run=False must not let preview endpoint debit real spend
+        r_override = self.client.post(
+            "/api/pcre/verify",
+            json={"tool_name": "wire", "arguments": {"amount": 30000, "currency": "USD"}, "dry_run": False},
+            headers={"Authorization": f"Bearer {sess_tok}"},
+        )
+        self.assertEqual(r_override.json()["verdict"], "UNSAT")
+
+        # Real execution of $30k succeeds and persists to DB across app restart
+        exec1 = self.client.post(
+            "/v1/tools/execute",
+            json={"tool_name": "wire", "arguments": {"amount": 30000, "currency": "USD"}},
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        self.assertEqual(exec1.status_code, 200)
+
+        fresh_client = TestClient(create_app(session=VibeSession(workspace=self.temp_dir, subject="fresh_spend")))
+        exec2 = fresh_client.post(
+            "/v1/tools/execute",
+            json={"tool_name": "wire", "arguments": {"amount": 30000, "currency": "USD"}},
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        self.assertEqual(exec2.status_code, 403)
+        self.assertEqual(exec2.json()["status"], "pcre_blocked")
+
+    def test_p0_cookies_secure_on_https_and_csrf_origin_protection(self):
+        orig_vercel = os.environ.pop("VERCEL", None)
+        orig_cookie_sec = os.environ.pop("BRINELOCK_COOKIE_SECURE", None)
+        try:
+            reg = self.client.post(
+                "/api/auth/register",
+                json={"email": "csrf@acme.io", "password": "StrongPassword123!"},
+                headers={"X-Forwarded-Proto": "https"},
+            )
+            self.assertEqual(reg.status_code, 200)
+            self.assertIn("secure", reg.headers.get("set-cookie", "").lower())
+            sess_tok = reg.json()["session_token"]
+
+            login = self.client.post(
+                "/api/auth/login",
+                json={"email": "csrf@acme.io", "password": "StrongPassword123!"},
+                headers={"X-Forwarded-Proto": "https"},
+            )
+            self.assertEqual(login.status_code, 200)
+            self.assertIn("secure", login.headers.get("set-cookie", "").lower())
+        finally:
+            if orig_vercel is not None:
+                os.environ["VERCEL"] = orig_vercel
+            if orig_cookie_sec is not None:
+                os.environ["BRINELOCK_COOKIE_SECURE"] = orig_cookie_sec
+
+        # Cookie-auth mutation with mismatched Origin or cross-site Sec-Fetch-Site MUST return 403
+        self.client.cookies.set("brinelock_session", sess_tok)
+        self.assertEqual(
+            self.client.post(
+                "/api/pcre/mode",
+                json={"shadow_audit_mode": True},
+                headers={"Origin": "https://evil.example"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/pcre/mode",
+                json={"shadow_audit_mode": True},
+                headers={"Sec-Fetch-Site": "cross-site"},
+            ).status_code,
+            403,
+        )
+        # Same-origin cookie mutation passes
+        self.assertEqual(
+            self.client.post(
+                "/api/pcre/mode",
+                json={"shadow_audit_mode": False},
+                headers={"Origin": "http://testserver"},
+            ).status_code,
+            200,
+        )
+        # Explicit Bearer auth bypasses cookie CSRF block
+        self.client.cookies.clear()
+        self.assertEqual(
+            self.client.post(
+                "/api/pcre/mode",
+                json={"shadow_audit_mode": False},
+                headers={"Authorization": f"Bearer {sess_tok}", "Origin": "https://evil.example"},
+            ).status_code,
+            200,
+        )
+
     def test_p0_cache_preserved_on_authenticated_reads_and_corrupt_policy_fails_closed(self):
         sess_tok, _ = self._register_user("cache_and_corrupt@acme.io")
-        # Save config once
         self.client.post("/api/pcre/mode", json={"shadow_audit_mode": False}, headers={"Authorization": f"Bearer {sess_tok}"})
-        # Run 3 identical queries — cache must NOT be wiped by repeated authenticated load_config()
         for _ in range(3):
             res = self.client.post(
                 "/api/pcre/verify",
@@ -142,13 +354,56 @@ class TestPCREVerifierAndDashboardRBAC(unittest.TestCase):
         self.assertGreaterEqual(st["seen_ast_templates"], 1)
         self.assertGreater(st["cache_hit_rate_pct"], 0.0)
 
-        # Corrupt persisted JSON in DB -> must fail CLOSED with HTTP 503 (never reset cap to $50k)
         conn = sqlite3.connect(self.db_path)
         conn.execute("UPDATE users SET pcre_config_json = '{corrupt_json' WHERE email = 'cache_and_corrupt@acme.io'")
         conn.commit()
         conn.close()
         corrupt_res = self.client.get("/api/pcre/status", headers={"Authorization": f"Bearer {sess_tok}"})
         self.assertEqual(corrupt_res.status_code, 503)
+
+    def test_p1_pcre_config_persists_across_app_restart(self):
+        sess_tok, _ = self._register_user("persist_v5@acme.io")
+        self.assertEqual(
+            self.client.post(
+                "/api/pcre/mode",
+                json={"shadow_audit_mode": True},
+                headers={"Authorization": f"Bearer {sess_tok}"},
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/pcre/invariants/INV-FIN-01",
+                json={"threshold": 12500.0},
+                headers={"Authorization": f"Bearer {sess_tok}"},
+            ).status_code,
+            200,
+        )
+        fresh_app = create_app(session=VibeSession(workspace=self.temp_dir, subject="fresh_cold_start"))
+        fresh_client = TestClient(fresh_app)
+        status = fresh_client.get("/api/pcre/status", headers={"Authorization": f"Bearer {sess_tok}"}).json()
+        self.assertTrue(status["shadow_audit_mode"])
+        fin_inv = next(i for i in status["invariants"] if i["invariant_id"] == "INV-FIN-01")
+        self.assertEqual(fin_inv["threshold"], 12500.0)
+
+    def test_p0_dockerfile_hardening(self):
+        df_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "Dockerfile")
+        with open(df_path, "r", encoding="utf-8") as f:
+            df = f.read()
+        self.assertIn("AS builder", df)
+        self.assertIn("AS runtime", df)
+        runtime_stage = df.split("AS runtime", 1)[1]
+        self.assertNotIn("apt-get install", runtime_stage)
+        self.assertNotIn("gcc", runtime_stage)
+        self.assertIn("chown=root:root", runtime_stage)
+        self.assertIn("chmod -R a-w /app", runtime_stage)
+        self.assertIn("USER brinelock", runtime_stage)
+        self.assertIn("exec uvicorn", runtime_stage)
+        hc_line = [ln.strip() for ln in runtime_stage.splitlines() if ln.strip().startswith('CMD ["python"')][0]
+        hc_cmd = json.loads(hc_line.removeprefix("CMD ").strip())
+        self.assertEqual(hc_cmd[0], "python")
+        self.assertEqual(hc_cmd[1], "-c")
+        ast.parse(hc_cmd[2])
 
     def test_p0_unauthenticated_pcre_mutations_blocked(self):
         self.assertEqual(self.client.post("/api/pcre/mode", json={"shadow_audit_mode": True}).status_code, 401)
