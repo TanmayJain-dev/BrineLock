@@ -309,7 +309,7 @@
     </div>
 
     <!-- Live Defense Shields & Real-Time Latency Sparkline (v1.7.0) -->
-    <div class="surface-card rounded-xl px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+    <div class="surface-card rounded-xl px-4 py-2.5 mb-4 hidden sm:flex flex-wrap items-center justify-between gap-3 text-[11px]">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-zinc-400 font-semibold uppercase tracking-wider text-[11px] mr-1">Active Shields</span>
         <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">PCRE AST</span>
@@ -413,6 +413,8 @@
       <div id="tab-glide-pill" aria-hidden="true"></div>
     </div>
     </div>
+
+    <div id="stale-banner" class="hidden rounded-lg border border-amber-700 bg-amber-950/40 px-4 py-3 text-sm text-amber-200" role="alert">Can’t refresh right now. What you see may be out of date; retrying automatically.</div>
 
     <div id="tab-overview" class="tab-pane space-y-4" role="tabpanel" aria-labelledby="btn-tab-overview">
 <div class="grid gap-4 sm:grid-cols-3">
@@ -1004,6 +1006,13 @@
         }
         btn.classList.remove('is-holding');
       };
+      btn.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat && !timer) start(e);
+      });
+      btn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') cancel(); });
+      btn.addEventListener('blur', cancel);
       btn.addEventListener('mousedown', start);
       btn.addEventListener('touchstart', start, { passive: true });
       ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => btn.addEventListener(evt, cancel));
@@ -1053,6 +1062,7 @@
       if (activeBtn && activeBtn.closest('#console-tablist')) {
         activeBtn.className = 'tab-active pb-3 text-sm flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap';
         activeBtn.setAttribute('aria-selected', 'true');
+        activeBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         positionTabGlide(activeBtn);
       }
 
@@ -1352,22 +1362,34 @@
 
     async function generateKey() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
-      const res = await fetch('/api/keys/generate', { method: 'POST' });
-      if (res.status === 401) { promptGoogleSignIn(); return; }
-      const data = await res.json();
-      currentApiKey = data.key;
-      document.getElementById('api-key-display').innerText = currentApiKey;
-      renderOnboardingSnippet();
-      playSuccessChime();
-      showToast('Rotated BrineLock API key', 'success');
+      if (currentApiKey && !confirm('Rotate your API key? Agents using the current key may stop working until you update them.')) return;
+      try {
+        const res = await fetch('/api/keys/generate', { method: 'POST' });
+        if (res.status === 401) { promptGoogleSignIn(); return; }
+        if (!res.ok) { showToast('Could not rotate the key. Your current key was not replaced.', 'error'); return; }
+        const data = await res.json();
+        if (!data || typeof data.key !== 'string' || !data.key) throw new Error('Invalid key response');
+        currentApiKey = data.key;
+        document.getElementById('api-key-display').innerText = currentApiKey;
+        renderOnboardingSnippet();
+        playSuccessChime();
+        showToast('Rotated BrineLock API key', 'success');
+      } catch (e) {
+        showToast('Could not rotate the API key. Please retry.', 'error');
+      }
     }
 
     async function triggerUndo() {
       try {
         const res = await fetch('/api/undo', { method: 'POST' });
+        if (!res.ok) { showToast('Undo failed. Check Activity before retrying.', 'error'); return; }
         const data = await res.json();
-        playUndoChime();
-        showToast(`Rolled back ${data.rolled_back_count} action(s) via Saga compensation`, 'success');
+        if (!data.rolled_back_count) {
+          showToast('Nothing was undone.', 'info');
+        } else {
+          playUndoChime();
+          showToast(`Rolled back ${data.rolled_back_count} action(s) via Saga compensation`, 'success');
+        }
         fetchStatus();
       } catch (e) {
         showToast('Undo failed: ' + e, 'error');
@@ -1407,7 +1429,8 @@
     function renderOverview(data) {
       const set = (id, text) => { document.getElementById(id).textContent = text; };
       const n = (data.pending_approvals || []).length;
-      set('ov-pending', n ? `${n} waiting for approval` : 'No pending approvals');
+      const failed = (data.entries || []).filter(e => e.status === 'COMPENSATION_FAILED').length;
+      set('ov-pending', [n ? `${n} waiting for approval` : 'No pending approvals', failed ? `${failed} failed undo` + (failed > 1 ? 's' : '') : ''].filter(Boolean).join(', '));
       const recent = [...(data.entries || [])].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
       set('ov-last', recent.length ? new Date(recent[0].timestamp * 1000).toLocaleString() : 'None recorded yet');
       set('ov-policy', (data.policy && (data.policy.name || data.policy.profile_id)) || 'Not available');
@@ -1430,6 +1453,7 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    let lastPendingSig = null;
     const OUTCOMES = { COMMITTED: 'Completed', COMPENSATED: 'Undone', COMPENSATION_FAILED: 'Undo failed', IRREVERSIBLE: 'Cannot be undone' };
 
     function filterLedger() {
@@ -1448,9 +1472,13 @@
       const box = document.getElementById('ledger-container');
       if (!entries.length) {
         const empty = latestEntries.length ? 'No operations match these filters.' : 'No operations recorded yet.';
+        delete box.dataset.sig;
         box.innerHTML = `<p class="py-10 text-center text-sm text-zinc-400">${empty}</p>`;
         return;
       }
+      const sig = JSON.stringify(entries);
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
       const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.entry));
       box.innerHTML = entries.slice().reverse().map(e => {
         const failed = e.status === 'COMPENSATION_FAILED';
@@ -1475,7 +1503,9 @@
     async function fetchStatus(isManual = false) {
       try {
         const res = await fetch('/api/status');
+        if (!res.ok) throw new Error('status ' + res.status);
         const data = await res.json();
+        document.getElementById('stale-banner').classList.add('hidden');
 
         const committed = data.session ? data.session.committed_actions : 0;
         document.getElementById('metric-actions').innerText = committed;
@@ -1500,7 +1530,11 @@
         }
 
         const appBox = document.getElementById('approvals-container');
-        if (pendingCount === 0) {
+        // Rebuild only on change, so polling cannot cancel a hold or drop keyboard focus
+        const pendingSig = JSON.stringify(data.pending_approvals || []);
+        if (pendingSig === lastPendingSig) {
+          // unchanged
+        } else if (pendingCount === 0) {
           appBox.innerHTML = `
             <div class="py-8 text-center text-zinc-400 space-y-1.5">
               <p class="text-xs text-zinc-300">Nothing is waiting for your approval.</p>
@@ -1520,6 +1554,7 @@
               <div>
                 <p class="text-amber-300 font-semibold">Requires your approval</p>
                 <h3 class="text-sm font-bold text-white break-words">Agent wants to run: ${action}</h3>
+                ${req.agent_id ? `<p class="text-zinc-400 break-all">Requested by ${escapeHtml(req.agent_id)}</p>` : ''}
               </div>
               <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 max-h-40 overflow-y-auto">${args}</dl>
               <div>
@@ -1527,13 +1562,17 @@
                 <div class="bg-[#09090B] border border-[#27272A] rounded p-2 max-h-40 overflow-auto whitespace-pre-wrap">${diff ? formatDiff(diff) : 'No preview available. Check the values above before approving.'}</div>
               </div>
               <p class="text-zinc-300">Paused so a person can decide. Approve only if you expect this action: emails, payments and webhooks may not be reversible.</p>
+              <ul class="space-y-1 text-zinc-300">
+                <li><strong class="text-white">If you approve:</strong> a single-use clearance is issued for this action.</li>
+                <li><strong class="text-white">If you deny:</strong> no clearance is issued and this request is closed.</li>
+              </ul>
               <details data-details-id="${id}" ${openIds.has(req.request_id) ? 'open' : ''}>
                 <summary class="cursor-pointer text-zinc-400">Technical details</summary>
                 <pre class="mt-1 whitespace-pre-wrap break-all font-mono text-zinc-400">${escapeHtml(JSON.stringify({ tool: req.tool_name, request_id: req.request_id, arguments: req.arguments }, null, 2))}</pre>
               </details>
               <div class="flex flex-wrap gap-2">
-                <button type="button" data-approve-id="${id}" class="hold-btn hold-btn--lime px-3 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold cursor-pointer"><span class="hold-btn__fill"></span><span class="relative z-10">Hold to approve (A)</span></button>
-                <button type="button" data-reject-id="${id}" class="hold-btn px-3 py-2 rounded-lg border border-rose-800 text-rose-300 font-semibold cursor-pointer"><span class="hold-btn__fill"></span><span class="relative z-10">Hold to deny (D)</span></button>
+                <button type="button" data-approve-id="${id}" class="hold-btn hold-btn--lime px-3 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold cursor-pointer"><span class="hold-btn__fill"></span><span class="relative z-10">Hold to approve · key A</span></button>
+                <button type="button" data-reject-id="${id}" class="hold-btn px-3 py-2 rounded-lg border border-rose-800 text-rose-300 font-semibold cursor-pointer"><span class="hold-btn__fill"></span><span class="relative z-10">Hold to deny · key D</span></button>
               </div>
             </article>`;
           }).join('');
@@ -1546,6 +1585,7 @@
           });
         }
 
+        lastPendingSig = pendingSig;
         latestEntries = data.entries || [];
         renderOverview(data);
         filterLedger();
@@ -1553,6 +1593,14 @@
         if (isManual) showToast('Telemetry refreshed', 'info');
       } catch (e) {
         console.error(e);
+        document.getElementById('stale-banner').classList.remove('hidden');
+        if (lastPendingSig === null) {
+          document.getElementById('ov-pending').textContent = 'Unknown';
+          document.getElementById('ov-last').textContent = 'Unknown';
+          document.getElementById('ov-policy').textContent = 'Unknown';
+          document.getElementById('approvals-container').innerHTML = '<p class="py-8 text-center text-xs text-zinc-300">Approvals could not be loaded.</p>';
+        }
+        if (isManual) showToast('Refresh failed', 'error');
       }
     }
 
@@ -1649,24 +1697,61 @@
       } catch (e) {}
     }
 
+    const DIALOG_IDS = ['action-modal', 'create-profile-modal', 'google-auth-modal'];
+    function openDialog() {
+      return DIALOG_IDS.map(id => document.getElementById(id)).find(m => m && !m.classList.contains('hidden'));
+    }
+    let dialogOpener = null;
+    const dialogWatcher = new MutationObserver(() => {
+      const m = openDialog();
+      document.body.style.overflow = m ? 'hidden' : '';
+      if (m && m.id !== 'google-auth-modal' && !m.contains(document.activeElement)) {
+        dialogOpener = document.activeElement;
+        const first = m.querySelector('input, button, select');
+        if (first) first.focus();
+      } else if (!m && dialogOpener) {
+        if (dialogOpener.isConnected) dialogOpener.focus();
+        dialogOpener = null;
+      }
+    });
+    DIALOG_IDS.forEach(id => {
+      const modal = document.getElementById(id);
+      if (modal) dialogWatcher.observe(modal, { attributes: true, attributeFilter: ['class'] });
+    });
+    document.addEventListener('keydown', (e) => {
+      const m = e.key === 'Tab' && openDialog();
+      if (!m) return;
+      const items = [...m.querySelectorAll('button, a[href], input, select, textarea')].filter(el => !el.disabled && el.offsetParent);
+      if (!items.length) return;
+      const edge = e.shiftKey ? items[0] : items[items.length - 1];
+      if (document.activeElement === edge || !m.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+      }
+    });
+
     // Keyboard Shortcuts (A approve, D reject, Ctrl+Z undo, / focus search, Esc close modals)
     document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
       if (e.key === 'Escape') {
         closeActionModal();
         closeCreateProfileModal();
         closeGoogleModal();
         closeProfileDropdown();
-      } else if (e.key === '/') {
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.repeat || e.altKey || openDialog()) return;
+      if ((e.ctrlKey || e.metaKey) && e.key !== 'z') return;
+      if (e.key === '/') {
         e.preventDefault();
         const s = document.getElementById('ledger-search-input');
         if (s) { switchMainTab('tab-activity'); s.focus(); }
       } else if (e.key === 'a' || e.key === 'A') {
         const btn = !document.getElementById('tab-live').classList.contains('hidden') && document.querySelector('#approvals-container [data-approve-id]');
-        if (btn) approveAction(btn.dataset.approveId);
+        if (btn && confirm('Approve this agent action?')) approveAction(btn.dataset.approveId);
       } else if (e.key === 'd' || e.key === 'D') {
         const btn = !document.getElementById('tab-live').classList.contains('hidden') && document.querySelector('#approvals-container [data-reject-id]');
-        if (btn) rejectAction(btn.dataset.rejectId);
+        if (btn && confirm('Deny this agent action?')) rejectAction(btn.dataset.rejectId);
       } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         triggerUndo();
