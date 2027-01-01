@@ -392,13 +392,15 @@
     <!-- ================= 3 CRISP OPERATIONAL TABS (+ HIDDEN ADMIN TAB) WITH TAB-PILL GLIDE ================= -->
     <div class="relative mb-5 tablist-scroll-wrap">
     <div id="console-tablist" class="border-b border-[#27272A] flex items-center gap-4 sm:gap-6 overflow-x-auto text-sm" role="tablist" aria-label="Console Navigation Tabs">
-      <button type="button" onclick="switchMainTab('tab-live')" id="btn-tab-live" class="tab-active pb-3 text-sm flex items-center gap-1.5 sm:gap-2 text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="true" aria-controls="tab-live">
+      <button type="button" onclick="switchMainTab('tab-overview')" id="btn-tab-overview" class="tab-active pb-3 text-sm text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap" role="tab" aria-selected="true" aria-controls="tab-overview">Overview</button>
+      <button type="button" onclick="switchMainTab('tab-live')" id="btn-tab-live" class="pb-3 text-sm flex items-center gap-1.5 sm:gap-2 text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-live">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>Inbox<span class="hidden sm:inline"> &amp; Ledger</span></span>
+        <span>Approvals</span>
       </button>
+      <button type="button" onclick="switchMainTab('tab-activity')" id="btn-tab-activity" class="pb-3 text-sm text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-activity">Activity</button>
       <button type="button" onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-studio">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span>Policies<span class="hidden sm:inline"> &amp; Sandbox</span></span>
+        <span>Protection</span>
       </button>
       <button type="button" onclick="switchMainTab('tab-settings')" id="btn-tab-settings" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-settings">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
@@ -412,19 +414,29 @@
     </div>
     </div>
 
+    <div id="tab-overview" class="tab-pane space-y-4" role="tabpanel" aria-labelledby="btn-tab-overview">
+<div class="grid gap-4 sm:grid-cols-3">
+<section class="surface-card rounded-xl p-5 space-y-2"><h2 class="text-sm text-zinc-400">Needs your attention</h2><p id="ov-pending" class="text-lg font-bold text-white break-words">Loading…</p><button type="button" onclick="switchMainTab('tab-live')" class="text-sm text-[#84CC16] hover:text-[#A3E635] cursor-pointer">Review approvals</button></section>
+<section class="surface-card rounded-xl p-5 space-y-2"><h2 class="text-sm text-zinc-400">Last recorded agent activity</h2><p id="ov-last" class="text-lg font-bold text-white break-words">Loading…</p><button type="button" onclick="switchMainTab('tab-activity')" class="text-sm text-[#84CC16] hover:text-[#A3E635] cursor-pointer">View activity</button></section>
+<section class="surface-card rounded-xl p-5 space-y-2"><h2 class="text-sm text-zinc-400">Active policy profile</h2><p id="ov-policy" class="text-lg font-bold text-white break-words">Loading…</p><button type="button" onclick="switchMainTab('tab-studio')" class="text-sm text-[#84CC16] hover:text-[#A3E635] cursor-pointer">Review protection</button></section>
+</div>
+<section class="surface-card rounded-xl p-5"><h2 class="text-sm font-bold text-white mb-2">Recent operations</h2><ul id="ov-recent" class="text-sm divide-y divide-[#27272A]"></ul></section>
+<button type="button" onclick="switchMainTab('tab-settings'); document.getElementById('btn-tab-manifest')?.click()" class="px-4 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-sm font-bold cursor-pointer">Set up an agent</button>
+</div>
+
     <!-- ================= VIEW 1: INBOX & LEDGER (SPLIT-PANE) ================= -->
-    <div id="tab-live" class="tab-pane" role="tabpanel" aria-labelledby="btn-tab-live">
+    <div id="tab-live" class="tab-pane hidden" role="tabpanel" aria-labelledby="btn-tab-live">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
         <!-- Left 5 Cols: Pending Class C Approvals -->
-        <div class="lg:col-span-5 space-y-4">
+        <div class="lg:col-span-12 max-w-3xl w-full mx-auto space-y-4">
           <div class="surface-card rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#27272A] flex items-center justify-between bg-[#18181B]/70">
               <div class="flex items-center gap-2">
                 <svg class="text-amber-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <h2 class="font-headline font-bold text-sm text-white">Class C Approvals</h2>
+                <h2 class="font-headline font-bold text-sm text-white">Needs your approval</h2>
               </div>
-              <span id="approval-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/60 text-amber-400 border border-amber-800/60 tabular-nums">0 Pending</span>
+              <span id="approval-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/60 text-amber-400 border border-amber-800/60 tabular-nums">0 pending</span>
             </div>
 
             <div id="approvals-container" class="p-4 space-y-3" aria-live="polite">
@@ -449,14 +461,17 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
 
+    <div id="tab-activity" class="tab-pane hidden" role="tabpanel" aria-labelledby="btn-tab-activity">
         <!-- Right 7 Cols: Live Filterable Action Log -->
         <div class="lg:col-span-7">
           <div class="surface-card rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#18181B]/70">
               <div>
-                <h2 class="font-headline font-bold text-sm text-white">Action Log</h2>
-                <p class="text-[11px] text-zinc-400">Click any row to inspect Ed25519 proof, canonical diff, and rollback status.</p>
+                <h2 class="font-headline font-bold text-sm text-white">Activity</h2>
+                <p class="text-[11px] text-zinc-400">What your agent did and how each operation ended.</p>
               </div>
               <div class="relative">
                 <input type="text" id="ledger-search-input" onkeyup="filterLedger()" placeholder="Search tool or args (/)" class="pl-8 pr-3 py-1.5 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-[#84CC16] w-full">
@@ -466,13 +481,19 @@
 
             <div class="px-4 py-2 border-b border-[#27272A] bg-[#09090B]/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-zinc-400 font-mono text-[11px] uppercase tracking-wider mr-1">Test Live:</span>
+                <span class="text-zinc-400 font-mono text-[11px] uppercase tracking-wider mr-1">Send a test action:</span>
                 <button type="button" onclick="fireLiveConsoleProbe('safe_sql')" class="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/60 font-mono text-emerald-300 cursor-pointer">Safe SQL</button>
                 <button type="button" onclick="fireLiveConsoleProbe('drop_table')" class="px-2 py-0.5 rounded bg-amber-950/60 hover:bg-amber-900/60 border border-amber-800/60 font-mono text-amber-300 cursor-pointer">DROP TABLE</button>
                 <button type="button" onclick="fireLiveConsoleProbe('wire_cap')" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 font-mono text-rose-300 cursor-pointer">$250k Wire</button>
                 <button type="button" onclick="fireLiveConsoleProbe('ssrf_imds')" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 font-mono text-rose-300 cursor-pointer">SSRF IMDS</button>
               </div>
               <span id="live-probe-status" class="font-mono text-[11px] text-zinc-400 truncate max-w-[240px]">Ready &middot; click any probe</span>
+            </div>
+
+            <div class="px-4 py-2 border-b border-[#27272A] flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+              <label>Outcome <select id="activity-status" onchange="filterLedger()" class="rounded-lg border border-[#27272A] bg-[#09090B] px-2 py-1.5 text-zinc-200"><option value="">All outcomes</option><option value="COMMITTED">Completed</option><option value="COMPENSATED">Undone</option><option value="COMPENSATION_FAILED">Undo failed</option><option value="IRREVERSIBLE">Cannot be undone</option></select></label>
+              <label>From <input type="date" id="activity-from" onchange="filterLedger()" class="rounded-lg border border-[#27272A] bg-[#09090B] px-2 py-1.5 text-zinc-200"></label>
+              <label>To <input type="date" id="activity-to" onchange="filterLedger()" class="rounded-lg border border-[#27272A] bg-[#09090B] px-2 py-1.5 text-zinc-200"></label>
             </div>
 
             <div id="ledger-container" class="divide-y divide-[#27272A] max-h-[620px] overflow-y-auto p-3 space-y-2">
@@ -482,8 +503,6 @@
             </div>
           </div>
         </div>
-
-      </div>
     </div>
 
     <!-- ================= VIEW 2: POLICIES & SANDBOX (UNIFIED MATRIX + VERIFIER PLAYGROUND) ================= -->
@@ -494,7 +513,7 @@
         <div class="surface-card rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-headline font-bold text-base text-white">Safety Checks</h2>
+              <h2 class="font-headline font-bold text-base text-white">Security verification</h2>
               <span id="pcre-mode-pill" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">FAIL-CLOSED ENFORCE</span>
             </div>
             <p class="text-xs text-zinc-400">
@@ -517,7 +536,7 @@
           <!-- Left 7 Cols: Formal Invariants -->
           <div class="lg:col-span-7 surface-card rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#27272A] bg-[#18181B]/70 flex items-center justify-between">
-              <h3 class="font-headline font-bold text-sm text-white">Active Rules</h3>
+              <h3 class="font-headline font-bold text-sm text-white">Agent permissions</h3>
               <span id="pcre-stats-summary" class="text-[11px] font-mono text-zinc-400 tabular-nums">0 verified</span>
             </div>
             <div id="pcre-invariants-list" class="divide-y divide-[#27272A]">
@@ -592,7 +611,7 @@
             <select id="new-rule-mode" class="w-full px-2.5 py-1.5 rounded-md border border-[#27272A] bg-[#121215] text-xs text-white">
               <option value="AUTO_PERMIT">Allow</option>
               <option value="HOLD_QUEUE">Hold (Undo Window)</option>
-              <option value="REQUIRE_APPROVAL" selected>Ask Human</option>
+              <option value="REQUIRE_APPROVAL" selected>Ask me</option>
               <option value="STRICTLY_BLOCKED">Block</option>
             </select>
           </div>
@@ -608,7 +627,8 @@
         </div>
 
         <div class="overflow-x-auto rounded-lg border border-[#27272A]">
-          <table class="w-full text-left text-xs border-collapse">
+          <dl class="grid gap-3 sm:grid-cols-4 p-3 text-xs"><div><dt class="font-semibold text-white">Allow</dt><dd class="text-zinc-400">The agent runs this without asking you.</dd></div><div><dt class="font-semibold text-white">Ask me</dt><dd class="text-zinc-400">The action waits until you approve or deny it.</dd></div><div><dt class="font-semibold text-white">Pause briefly</dt><dd class="text-zinc-400">The action is held for a short time so you can cancel it.</dd></div><div><dt class="font-semibold text-white">Block</dt><dd class="text-zinc-400">The agent cannot run this.</dd></div></dl>
+<table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="border-b border-[#27272A] bg-[#18181B] text-zinc-400 uppercase text-[11px] tracking-wider">
                 <th class="py-2.5 px-3.5">Tool</th>
@@ -1057,6 +1077,10 @@
     }
 
     async function switchProfile(profileId) {
+      if (!confirm('Switch policy profile? This changes which rules apply to your agent.')) {
+        fetchPolicies();
+        return;
+      }
       currentProfile = profileId;
       try {
         const res = await fetch('/api/policies/switch', {
@@ -1064,6 +1088,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ profile_id: profileId })
         });
+        if (!res.ok) throw new Error('the profile was not changed');
         const data = await res.json();
         showToast(`Switched workspace to ${data.active_profile.name}`, 'success');
         document.getElementById('profile-jurisdiction').innerText = `Workspace: ${data.active_profile.organization_name || data.active_profile.name}`;
@@ -1100,8 +1125,8 @@
             <td class="py-2.5 px-3.5">
               <div class="inline-flex rounded-lg bg-[#09090B] p-0.5 border border-[#27272A] gap-0.5">
                 <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'AUTO_PERMIT')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'AUTO_PERMIT' ? 'bg-emerald-900/80 text-emerald-200 border border-emerald-700/60' : 'text-zinc-400 hover:text-white'}">Allow</button>
-                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-900/80 text-amber-200 border border-amber-700/60' : 'text-zinc-400 hover:text-white'}">Ask Human</button>
-                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'HOLD_QUEUE' ? 'bg-zinc-800 text-zinc-100 border border-zinc-600' : 'text-zinc-400 hover:text-white'}">Hold</button>
+                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-900/80 text-amber-200 border border-amber-700/60' : 'text-zinc-400 hover:text-white'}">Ask me</button>
+                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'HOLD_QUEUE' ? 'bg-zinc-800 text-zinc-100 border border-zinc-600' : 'text-zinc-400 hover:text-white'}">Pause briefly</button>
                 <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'STRICTLY_BLOCKED')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'STRICTLY_BLOCKED' ? 'bg-rose-900/80 text-rose-200 border border-rose-700/60' : 'text-zinc-400 hover:text-white'}">Block</button>
               </div>
             </td>
@@ -1144,6 +1169,7 @@
     }
 
     async function deleteRule(toolName) {
+      if (!confirm(`Delete the rule for ${toolName}? This rule will no longer apply to it.`)) return;
       const res = await fetch(`/api/policies/rule/${encodeURIComponent(toolName)}`, { method: 'DELETE' });
       if (res.ok) {
         showToast(`Removed rule for ${toolName}`, 'info');
@@ -1236,7 +1262,15 @@
       }
     }
 
+    const MODE_EFFECTS = {
+      AUTO_PERMIT: 'The agent will run it without asking you.',
+      REQUIRE_APPROVAL: 'It will wait for your approval.',
+      HOLD_QUEUE: 'It will pause briefly so you can cancel it.',
+      STRICTLY_BLOCKED: 'The agent will not be able to run it.'
+    };
+
     async function updateRuleMode(toolName, mode) {
+      if (!confirm(`Change the rule for ${toolName}? ${MODE_EFFECTS[mode]}`)) return;
       try {
         const res = await fetch('/api/policies/update-rule', {
           method: 'POST',
@@ -1245,9 +1279,11 @@
         });
         if (res.ok) {
           playSuccessChime();
-          showToast(`Updated ${toolName} -> ${mode}`, 'success');
+          showToast(`Updated ${toolName}. ${MODE_EFFECTS[mode]}`, 'success');
           fetchPolicies();
           fetchManifest();
+        } else {
+          showToast('The rule was not changed.', 'error');
         }
       } catch (e) {
         showToast('Error updating rule: ' + e, 'error');
@@ -1355,13 +1391,29 @@
 
     async function rejectAction(reqId) {
       try {
-        await fetch(`/api/reject/${reqId}`, { method: 'POST' });
-        playUndoChime();
-        showToast('Action blocked by operator.', 'info');
+        const res = await fetch(`/api/reject/${reqId}`, { method: 'POST' });
+        if (res.ok) {
+          playUndoChime();
+          showToast('Denied. The action was not approved.', 'info');
+        } else {
+          showToast('Could not deny this request. Check its status.', 'error');
+        }
         fetchStatus();
       } catch (e) {
         showToast('Block error: ' + e, 'error');
       }
+    }
+
+    function renderOverview(data) {
+      const set = (id, text) => { document.getElementById(id).textContent = text; };
+      const n = (data.pending_approvals || []).length;
+      set('ov-pending', n ? `${n} waiting for approval` : 'No pending approvals');
+      const recent = [...(data.entries || [])].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+      set('ov-last', recent.length ? new Date(recent[0].timestamp * 1000).toLocaleString() : 'None recorded yet');
+      set('ov-policy', (data.policy && (data.policy.name || data.policy.profile_id)) || 'Not available');
+      document.getElementById('ov-recent').innerHTML = recent.length
+        ? recent.map(e => `<li class="py-2 flex justify-between gap-3"><span class="break-all">${escapeHtml(e.tool_name)}</span><span class="text-zinc-400">${escapeHtml(OUTCOMES[e.status] || e.status)}</span></li>`).join('')
+        : '<li class="py-2 text-zinc-400">No operations yet. Set up an agent to get started.</li>';
     }
 
     function formatDiff(diffText) {
@@ -1378,55 +1430,45 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    const OUTCOMES = { COMMITTED: 'Completed', COMPENSATED: 'Undone', COMPENSATION_FAILED: 'Undo failed', IRREVERSIBLE: 'Cannot be undone' };
+
     function filterLedger() {
-      const q = document.getElementById('ledger-search-input').value.toLowerCase();
+      const val = id => document.getElementById(id).value;
+      const q = val('ledger-search-input').toLowerCase();
+      const status = val('activity-status');
+      const from = val('activity-from') ? new Date(val('activity-from') + 'T00:00:00').getTime() / 1000 : -Infinity;
+      const to = val('activity-to') ? new Date(val('activity-to') + 'T23:59:59.999').getTime() / 1000 : Infinity;
       renderLedgerEntries(latestEntries.filter(e =>
-        (e.tool_name && e.tool_name.toLowerCase().includes(q)) ||
-        (e.human_status && e.human_status.toLowerCase().includes(q)) ||
-        (e.arguments && JSON.stringify(e.arguments).toLowerCase().includes(q))
+        (!status || e.status === status) && e.timestamp >= from && e.timestamp <= to &&
+        [e.tool_name, OUTCOMES[e.status], JSON.stringify(e.arguments)].join(' ').toLowerCase().includes(q)
       ));
     }
 
     function renderLedgerEntries(entries) {
       const box = document.getElementById('ledger-container');
-      if (!entries || entries.length === 0) {
-        box.innerHTML = `
-          <div class="py-10 text-center text-zinc-400 space-y-1.5">
-            <p class="text-xs font-medium text-zinc-300">No operations recorded yet.</p>
-            <p class="text-[11px]">Run a dry-run in Policies &amp; Sandbox or open Setup Guide to fire a test check.</p>
-          </div>
-        `;
+      if (!entries.length) {
+        const empty = latestEntries.length ? 'No operations match these filters.' : 'No operations recorded yet.';
+        box.innerHTML = `<p class="py-10 text-center text-sm text-zinc-400">${empty}</p>`;
         return;
       }
-
+      const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.entry));
       box.innerHTML = entries.slice().reverse().map(e => {
-        const isExecuted = e.status === 'COMMITTED';
-        const isReverted = e.status === 'COMPENSATED';
-        const statusBadge = isExecuted
-          ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">SEALED</span>'
-          : isReverted
-          ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/60 text-amber-300 border border-amber-800/60">ROLLED BACK</span>'
-          : `<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-[#18181B] text-zinc-300 border border-[#27272A]">${escapeHtml(e.status)}</span>`;
-
+        const failed = e.status === 'COMPENSATION_FAILED';
+        const diff = e.state_diff && e.state_diff.diff_summary;
         return `
-          <div class="p-3 rounded-lg border border-[#27272A] hover:border-zinc-600 bg-[#09090B]/70 transition-colors cursor-pointer" onclick="openActionModal(${e.entry_id})" tabindex="0" onkeydown="if(event.key==='Enter') openActionModal(${e.entry_id})">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="font-mono text-xs text-white font-semibold flex items-center gap-2">
-                <span class="text-zinc-400">#${e.entry_id}</span>
-                <span class="text-[#84CC16]">${escapeHtml(e.tool_name)}</span>
-              </span>
-              <div class="flex items-center gap-2">
-                ${statusBadge}
-                <span class="text-[11px] text-zinc-400 font-mono tabular-nums">${new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
-              </div>
+          <article class="p-3 rounded-lg border ${failed ? 'border-rose-800' : 'border-[#27272A]'} bg-[#09090B] space-y-1.5 text-xs">
+            <div class="flex flex-wrap justify-between gap-2">
+              <h3 class="text-sm font-semibold text-white break-all">${escapeHtml(String(e.tool_name).replace(/[_.]+/g, ' '))}</h3>
+              <span class="${failed ? 'text-rose-300' : 'text-zinc-300'}">${escapeHtml(OUTCOMES[e.status] || e.status)}</span>
             </div>
-            <div class="text-[11px] text-zinc-400 font-mono truncate mb-1.5">${escapeHtml(JSON.stringify(e.arguments))}</div>
-            <div class="flex items-center justify-between text-[11px] text-zinc-400 font-mono">
-              <span>Leaf: ${e.entry_hash ? escapeHtml(e.entry_hash.slice(0, 12)) + '...' : 'pending'}</span>
-              <span class="text-zinc-300">Inspect proof &rarr;</span>
-            </div>
-          </div>
-        `;
+            <p class="text-zinc-400">${new Date(e.timestamp * 1000).toLocaleString()}</p>
+            <details data-entry="${e.entry_id}" ${open.has(String(e.entry_id)) ? 'open' : ''}>
+              <summary class="cursor-pointer text-zinc-400">Details</summary>
+              <pre class="mt-1 whitespace-pre-wrap break-all font-mono text-zinc-300">${escapeHtml(JSON.stringify(e.arguments, null, 2))}</pre>
+              ${diff ? `<div class="mt-2 whitespace-pre-wrap font-mono">${formatDiff(diff)}</div>` : ''}
+              <button type="button" onclick="openActionModal(${e.entry_id})" class="mt-2 text-[#84CC16] hover:text-[#A3E635] cursor-pointer">View proof and undo status</button>
+            </details>
+          </article>`;
       }).join('');
     }
 
@@ -1447,10 +1489,10 @@
         const prevPending = parseInt(document.getElementById('metric-pending').innerText || '0', 10);
         const pendingCount = (data.pending_approvals || []).length;
         document.getElementById('metric-pending').innerText = pendingCount;
-        document.getElementById('approval-badge').innerText = `${pendingCount} Pending`;
+        document.getElementById('approval-badge').innerText = `${pendingCount} pending`;
 
         if (pendingCount > prevPending) {
-          showToast('New Class-C action paused for approval.', 'info', 4500);
+          showToast('An agent action is waiting for your approval.', 'info', 4500);
         }
 
         if (data.session && data.session.merkle_root) {
@@ -1461,33 +1503,40 @@
         if (pendingCount === 0) {
           appBox.innerHTML = `
             <div class="py-8 text-center text-zinc-400 space-y-1.5">
-              <p class="text-xs text-zinc-300">No pending actions require clearance.</p>
+              <p class="text-xs text-zinc-300">Nothing is waiting for your approval.</p>
               <p class="text-[11px]">Agent activity is within authorized policy bounds.</p>
             </div>
           `;
         } else {
-          appBox.innerHTML = data.pending_approvals.map(req => `
-            <div class="p-3.5 rounded-lg border border-amber-800/60 bg-[#14120D] space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono font-bold text-xs text-amber-300">${escapeHtml(req.tool_name)}</span>
-                <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-amber-950/70 text-amber-300 border border-amber-800/70">HELD</span>
+          const openIds = new Set([...appBox.querySelectorAll('details[open]')].map(d => d.dataset.detailsId));
+          appBox.innerHTML = data.pending_approvals.map(req => {
+            const id = escapeHtml(req.request_id);
+            const action = escapeHtml(String(req.tool_name).replace(/[_.]+/g, ' '));
+            const args = Object.entries(req.arguments || {}).map(([k, v]) =>
+              `<dt class="text-zinc-400">${escapeHtml(k.replace(/_/g, ' '))}</dt><dd class="text-white break-all">${escapeHtml(typeof v === 'string' ? v : JSON.stringify(v))}</dd>`).join('');
+            const diff = req.state_diff && req.state_diff.diff_summary;
+            return `
+            <article class="p-4 rounded-lg border border-amber-800/60 bg-[#18181B] space-y-3 text-xs">
+              <div>
+                <p class="text-amber-300 font-semibold">Requires your approval</p>
+                <h3 class="text-sm font-bold text-white break-words">Agent wants to run: ${action}</h3>
               </div>
-              <div class="text-[11px] font-mono text-zinc-300 break-all">${escapeHtml(JSON.stringify(req.arguments))}</div>
-              <div class="text-[11px] bg-[#09090B] border border-[#27272A] rounded p-2 text-zinc-200 max-h-28 overflow-y-auto">
-                ${formatDiff(req.state_diff ? (req.state_diff.diff_summary || 'Intercepted mutation preview') : 'Intercepted mutation preview')}
+              <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 max-h-40 overflow-y-auto">${args}</dl>
+              <div>
+                <p class="text-zinc-400 mb-1">What will change</p>
+                <div class="bg-[#09090B] border border-[#27272A] rounded p-2 max-h-40 overflow-auto whitespace-pre-wrap">${diff ? formatDiff(diff) : 'No preview available. Check the values above before approving.'}</div>
               </div>
-              <div class="flex items-center gap-2 pt-1">
-                <button type="button" data-approve-id="${escapeHtml(req.request_id)}" class="hold-btn hold-btn--lime bg-primary px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold cursor-pointer">
-                  <span class="hold-btn__fill"></span>
-                  <span class="relative z-10">Hold to Approve (A)</span>
-                </button>
-                <button type="button" data-reject-id="${escapeHtml(req.request_id)}" class="hold-btn border-zinc-700 px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-rose-700 text-zinc-200 text-xs font-semibold cursor-pointer">
-                  <span class="hold-btn__fill"></span>
-                  <span class="relative z-10">Hold to Block (D)</span>
-                </button>
+              <p class="text-zinc-300">Paused so a person can decide. Approve only if you expect this action: emails, payments and webhooks may not be reversible.</p>
+              <details data-details-id="${id}" ${openIds.has(req.request_id) ? 'open' : ''}>
+                <summary class="cursor-pointer text-zinc-400">Technical details</summary>
+                <pre class="mt-1 whitespace-pre-wrap break-all font-mono text-zinc-400">${escapeHtml(JSON.stringify({ tool: req.tool_name, request_id: req.request_id, arguments: req.arguments }, null, 2))}</pre>
+              </details>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-approve-id="${id}" class="hold-btn hold-btn--lime px-3 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold cursor-pointer"><span class="hold-btn__fill"></span><span class="relative z-10">Hold to approve (A)</span></button>
+                <button type="button" data-reject-id="${id}" class="hold-btn px-3 py-2 rounded-lg border border-rose-800 text-rose-300 font-semibold cursor-pointer"><span class="hold-btn__fill"></span><span class="relative z-10">Hold to deny (D)</span></button>
               </div>
-            </div>
-          `).join('');
+            </article>`;
+          }).join('');
 
           appBox.querySelectorAll('[data-approve-id]').forEach(btn => {
             bindHoldToConfirm(btn, () => approveAction(btn.dataset.approveId), 550);
@@ -1498,6 +1547,7 @@
         }
 
         latestEntries = data.entries || [];
+        renderOverview(data);
         filterLedger();
         if (data.pcre) renderPCRETelemetry(data.pcre);
         if (isManual) showToast('Telemetry refreshed', 'info');
@@ -1610,12 +1660,12 @@
       } else if (e.key === '/') {
         e.preventDefault();
         const s = document.getElementById('ledger-search-input');
-        if (s) s.focus();
+        if (s) { switchMainTab('tab-activity'); s.focus(); }
       } else if (e.key === 'a' || e.key === 'A') {
-        const btn = document.querySelector('#approvals-container [data-approve-id]');
+        const btn = !document.getElementById('tab-live').classList.contains('hidden') && document.querySelector('#approvals-container [data-approve-id]');
         if (btn) approveAction(btn.dataset.approveId);
       } else if (e.key === 'd' || e.key === 'D') {
-        const btn = document.querySelector('#approvals-container [data-reject-id]');
+        const btn = !document.getElementById('tab-live').classList.contains('hidden') && document.querySelector('#approvals-container [data-reject-id]');
         if (btn) rejectAction(btn.dataset.rejectId);
       } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -2153,7 +2203,7 @@
       if (wrap && !wrap.contains(e.target)) closeProfileDropdown();
     });
 
-    positionTabGlide(document.getElementById('btn-tab-live'));
+    positionTabGlide(document.getElementById('btn-tab-overview'));
     renderOnboardingSnippet();
     fetchPCREStatus();
     fetchCurrentUser();

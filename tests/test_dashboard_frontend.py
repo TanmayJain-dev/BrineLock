@@ -60,6 +60,8 @@ class TestDashboardFrontendDesign(unittest.TestCase):
         self.assertIn('<header', self.html)
         self.assertIn('<main', self.html)
         self.assertIn('<footer', self.html)
+        for tab in ("overview", "live", "activity", "studio", "settings"):
+            self.assertIn(f'id="tab-{tab}"', self.html)
         self.assertIn('role="tablist"', self.html)
         self.assertIn('role="tab"', self.html)
         self.assertIn('role="tabpanel"', self.html)

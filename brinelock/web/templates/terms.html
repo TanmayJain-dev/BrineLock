@@ -12,9 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <script src="/static/assets/vendor/tailwindcss.js"></script>
   <style>
+    a:focus-visible { outline: 2px solid #84CC16; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } * { transition: none !important; } }
     body {
       font-family: 'Inter', sans-serif;
       background-color: #09090B;
@@ -24,7 +25,7 @@
     .font-mono { font-family: 'JetBrains Mono', monospace; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#09090B] text-zinc-300 antialiased selection:bg-amber-400/25 selection:text-amber-200">
+<body class="min-h-screen flex flex-col bg-[#09090B] text-zinc-300 antialiased selection:bg-lime-400/25 selection:text-lime-200">
 
   <!-- Header Navigation -->
   <header class="sticky top-0 z-50 backdrop-blur-md bg-[#09090B]/85 border-b border-zinc-800/80">
@@ -32,14 +33,14 @@
       <a href="/" class="flex items-center gap-3 group">
         <img src="/static/img/logo-120x120.png" alt="BrineLock Logo" class="w-8 h-8 rounded-lg shadow-sm group-hover:scale-105 transition-transform">
         <span class="font-display font-bold text-lg text-white tracking-tight flex items-center gap-1.5">
-          BrineLock <span class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800/60 uppercase">Cloud</span>
+          BrineLock <span class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-lime-950 text-lime-400 border border-lime-800/60 uppercase">Cloud</span>
         </span>
       </a>
       <div class="flex items-center gap-4 text-xs sm:text-sm font-medium">
         <a href="/" class="text-zinc-400 hover:text-white transition-colors">Overview</a>
         <a href="/dashboard" class="text-zinc-400 hover:text-white transition-colors">Console</a>
         <a href="/privacy" class="text-zinc-400 hover:text-white transition-colors">Privacy</a>
-        <a href="/dashboard" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold transition-all">Launch Console</a>
+        <a href="/dashboard" class="px-3.5 py-1.5 rounded-lg bg-lime-500 hover:bg-lime-400 text-zinc-950 font-semibold transition-all">Launch Console</a>
       </div>
     </div>
   </header>
@@ -48,8 +49,7 @@
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12">
     <!-- Title Card -->
     <div class="mb-12 border-b border-zinc-800/80 pb-8">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/70 border border-amber-800/60 text-amber-400 text-xs font-mono font-medium mb-4">
-        <span class="material-symbols-outlined text-[14px]">gavel</span> Legal Agreement
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-950/70 border border-lime-800/60 text-lime-400 text-xs font-mono font-medium mb-4"> Legal Agreement
       </div>
       <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight mb-3">Terms of Service</h1>
       <p class="text-sm text-zinc-400 font-mono">Last Updated & Effective Date: November 13, 2026</p>
@@ -61,20 +61,20 @@
       <!-- Section 1 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">01.</span> Agreement to Terms
+          <span class="text-lime-400 font-mono text-base">01.</span> Agreement to Terms
         </h2>
         <p class="mb-3">
-          These Terms of Service ("Terms") constitute a legally binding agreement between you ("User", "you", or "your") and BrineLock ("BrineLock", "we", "us", or "our"), governing your access to and use of our platform, APIs, SDKs, and cloud services located at <a href="https://brinelock.vercel.app" class="text-amber-400 hover:underline">https://brinelock.vercel.app</a>.
+          These Terms of Service ("Terms") constitute a legally binding agreement between you ("User", "you", or "your") and BrineLock ("BrineLock", "we", "us", or "our"), governing your access to and use of our platform, APIs, SDKs, and cloud services located at <a href="https://brinelock.vercel.app" class="text-lime-400 hover:underline">https://brinelock.vercel.app</a>.
         </p>
         <p>
-          By creating an account, authenticating via Google OAuth, generating API keys, or using the BrineLock SDK, you agree to be bound by these Terms and our <a href="/privacy" class="text-amber-400 hover:underline">Privacy Policy</a>. If you do not agree, do not access or use BrineLock.
+          By creating an account, authenticating via Google OAuth, generating API keys, or using the BrineLock SDK, you agree to be bound by these Terms and our <a href="/privacy" class="text-lime-400 hover:underline">Privacy Policy</a>. If you do not agree, do not access or use BrineLock.
         </p>
       </section>
 
       <!-- Section 2 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">02.</span> Description of Services
+          <span class="text-lime-400 font-mono text-base">02.</span> Description of Services
         </h2>
         <p class="mb-3">
           BrineLock provides an execution-boundary containment middleware, virtual dry-run engine, deterministic action ledger, and human-in-the-loop approval console for autonomous AI agents (including Claude Code, Cursor Composer, LangGraph, CrewAI, AutoGen, and custom LLM tool-calling loops).
@@ -93,13 +93,13 @@
       <!-- Section 3 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">03.</span> User Accounts & API Key Security
+          <span class="text-lime-400 font-mono text-base">03.</span> User Accounts & API Key Security
         </h2>
         <p class="mb-3">
           You are responsible for safeguarding your login credentials (passwords or Google OAuth tokens) and any API keys minted under your account (`brinelock_live_...`).
         </p>
         <ul class="list-disc list-inside space-y-1.5 text-zinc-300 pl-2">
-          <li>You must immediately notify us at <a href="mailto:jainptanmay@gmail.com" class="text-amber-400">jainptanmay@gmail.com</a> if you suspect any unauthorized access to your account or API keys.</li>
+          <li>You must immediately notify us at <a href="mailto:jainptanmay@gmail.com" class="text-lime-400">jainptanmay@gmail.com</a> if you suspect any unauthorized access to your account or API keys.</li>
           <li>You are solely responsible for all tool executions and agent operations conducted through your API credentials.</li>
           <li>Never commit or hardcode live API keys into public repositories or untrusted agent prompts.</li>
         </ul>
@@ -108,7 +108,7 @@
       <!-- Section 4 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">04.</span> Acceptable Use Policy
+          <span class="text-lime-400 font-mono text-base">04.</span> Acceptable Use Policy
         </h2>
         <p class="mb-3">You agree not to use the BrineLock platform or SDK to:</p>
         <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-2 text-xs text-zinc-300">
@@ -134,7 +134,7 @@
       <!-- Section 5 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">05.</span> Intellectual Property & Data Ownership
+          <span class="text-lime-400 font-mono text-base">05.</span> Intellectual Property & Data Ownership
         </h2>
         <p class="mb-3">
           <strong>Your Code & Assets:</strong> You retain complete and exclusive ownership of all code, repositories, commands, and data processed by your autonomous agents through BrineLock. BrineLock does not claim any intellectual property rights over code written, modified, or tested by your agents.
@@ -147,7 +147,7 @@
       <!-- Section 6 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">06.</span> Disclaimers & Limitation of Liability
+          <span class="text-lime-400 font-mono text-base">06.</span> Disclaimers & Limitation of Liability
         </h2>
         <div class="p-4 rounded-lg bg-zinc-900/50 border border-zinc-800 text-xs text-zinc-400 space-y-2">
           <p>
@@ -162,14 +162,14 @@
       <!-- Section 7 -->
       <section>
         <h2 class="font-display font-bold text-xl text-white mb-3 flex items-center gap-2">
-          <span class="text-amber-400 font-mono text-base">07.</span> Contact & Governing Law
+          <span class="text-lime-400 font-mono text-base">07.</span> Contact & Governing Law
         </h2>
         <p class="mb-2">For legal, licensing, or security inquiries regarding these Terms, contact:</p>
         <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 text-xs space-y-1">
           <div class="text-white font-medium">BrineLock Legal & Operations</div>
           <div>Lead Operator: Tanmay Jain</div>
-          <div>Email: <a href="mailto:jainptanmay@gmail.com" class="text-amber-400 hover:underline">jainptanmay@gmail.com</a></div>
-          <div>Website: <a href="https://brinelock.vercel.app" class="text-amber-400 hover:underline">https://brinelock.vercel.app</a></div>
+          <div>Email: <a href="mailto:jainptanmay@gmail.com" class="text-lime-400 hover:underline">jainptanmay@gmail.com</a></div>
+          <div>Website: <a href="https://brinelock.vercel.app" class="text-lime-400 hover:underline">https://brinelock.vercel.app</a></div>
         </div>
       </section>
 
@@ -187,7 +187,7 @@
         <a href="/" class="hover:text-zinc-300 transition-colors">Home</a>
         <a href="/dashboard" class="hover:text-zinc-300 transition-colors">Dashboard</a>
         <a href="/privacy" class="hover:text-zinc-300 transition-colors">Privacy Policy</a>
-        <a href="/terms" class="text-amber-400 font-medium">Terms of Service</a>
+        <a href="/terms" class="text-lime-400 font-medium">Terms of Service</a>
       </div>
     </div>
   </footer>
