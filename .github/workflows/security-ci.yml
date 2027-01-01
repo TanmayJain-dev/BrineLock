@@ -23,7 +23,7 @@ jobs:
 
       - name: Install dependencies & security linters
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools>=84.1.0
           python -m pip install -e ".[test]" bandit pip-audit
 
       - name: Run full unit & adversarial security test suite
