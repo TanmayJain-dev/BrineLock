@@ -89,6 +89,11 @@ class TestWebPlatform(unittest.TestCase):
         res2 = self.client.post("/api/keys/generate", headers={"Origin": "http://testserver"})
         self.assertEqual(res2.status_code, 200)
         self.assertTrue(res2.json()["key"].startswith("brinelock_live_") or res2.json()["key"].startswith("sentinel_live_"))
+        me = self.client.get("/api/auth/me")
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.json()["primary_api_key"], res2.json()["key"])
+        self.assertGreaterEqual(len(me.json()["api_keys"]), 2)
+        self.assertTrue(all(k["is_active"] for k in me.json()["api_keys"]))
 
     def test_google_auth_status_endpoint(self):
         res = self.client.get("/api/auth/google/status")
