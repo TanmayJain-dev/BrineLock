@@ -44,6 +44,8 @@ class TestWebPlatform(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("BrineLock Console", response.text)
         self.assertIn("Class C Approvals", response.text)
+        self.assertIn("Generate New Key", response.text)
+        self.assertNotIn("Rotate Key", response.text)
 
     def test_dashboard_resilience_and_accessibility_markup(self):
         response = self.client.get("/dashboard")
