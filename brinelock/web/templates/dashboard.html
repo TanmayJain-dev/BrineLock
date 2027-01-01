@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BrineLock Console | Execution-Boundary Control Plane</title>
+  <title>BrineLock Console — Approvals &amp; Action Log</title>
   <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2">
   <link rel="alternate icon" type="image/png" href="/static/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="/static/img/logo-120x120.png?v=2">
@@ -455,7 +455,7 @@
           <div class="surface-card rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#18181B]/70">
               <div>
-                <h2 class="font-headline font-bold text-sm text-white">Merkle Action Stream</h2>
+                <h2 class="font-headline font-bold text-sm text-white">Action Log</h2>
                 <p class="text-[11px] text-zinc-400">Click any row to inspect Ed25519 proof, canonical diff, and rollback status.</p>
               </div>
               <div class="relative">
@@ -494,7 +494,7 @@
         <div class="surface-card rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-headline font-bold text-base text-white">Proof-Carrying Runtime Verifier</h2>
+              <h2 class="font-headline font-bold text-base text-white">Safety Checks</h2>
               <span id="pcre-mode-pill" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">FAIL-CLOSED ENFORCE</span>
             </div>
             <p class="text-xs text-zinc-400">
@@ -517,7 +517,7 @@
           <!-- Left 7 Cols: Formal Invariants -->
           <div class="lg:col-span-7 surface-card rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#27272A] bg-[#18181B]/70 flex items-center justify-between">
-              <h3 class="font-headline font-bold text-sm text-white">Active Invariants</h3>
+              <h3 class="font-headline font-bold text-sm text-white">Active Rules</h3>
               <span id="pcre-stats-summary" class="text-[11px] font-mono text-zinc-400 tabular-nums">0 verified</span>
             </div>
             <div id="pcre-invariants-list" class="divide-y divide-[#27272A]">
@@ -557,7 +557,7 @@
 
         <div class="surface-card rounded-xl overflow-hidden">
           <div class="px-4 py-2.5 border-b border-[#27272A] bg-[#18181B]/70 flex items-center justify-between">
-            <h3 class="font-headline font-bold text-xs uppercase tracking-wider text-zinc-400">Recent Verification Stream</h3>
+            <h3 class="font-headline font-bold text-xs uppercase tracking-wider text-zinc-400">Recent Checks</h3>
             <span class="text-[11px] font-mono text-zinc-400">AST template cache + Ed25519 receipts</span>
           </div>
           <div id="pcre-logs-container" class="divide-y divide-[#27272A] max-h-56 overflow-y-auto">
@@ -570,7 +570,7 @@
       <section class="surface-card rounded-xl p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#27272A] pb-4 mb-4">
           <div>
-            <h2 class="font-headline font-bold text-base text-white">Tool Authority Matrix</h2>
+            <h2 class="font-headline font-bold text-base text-white">Tool Permissions</h2>
             <p class="text-xs text-zinc-400 mt-0.5">Set per-tool policy modes: Allow, Ask Human, Hold, or Block.</p>
           </div>
           <button type="button" onclick="openCreateProfileModal()" class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-xs font-semibold text-zinc-200 cursor-pointer self-start">
@@ -736,7 +736,7 @@
       <div id="tab-manifest" class="surface-card rounded-xl p-5 hidden" role="tabpanel" aria-labelledby="btn-tab-manifest">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-3.5 mb-3.5">
           <div>
-            <h3 class="font-headline font-bold text-sm text-white">Machine-Readable Agent Authority Manifest</h3>
+            <h3 class="font-headline font-bold text-sm text-white">Agent Permission Rules (JSON)</h3>
             <p class="text-xs text-zinc-400 mt-0.5">Paste into your agent system prompt (Cursor, Claude Code, Cline, Windsurf).</p>
           </div>
           <button type="button" onclick="copyManifestPrompt()" class="px-3.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">
@@ -772,7 +772,7 @@
 
       <div class="surface-card rounded-xl overflow-hidden">
         <div class="px-4 py-3 border-b border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#18181B]/70">
-          <h2 class="font-headline font-bold text-sm text-white">Global User Directory</h2>
+          <h2 class="font-headline font-bold text-sm text-white">Users</h2>
           <input type="text" id="god-search-input" onkeyup="filterGodUsers()" placeholder="Filter email or organization..." class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-zinc-200 placeholder-zinc-500 w-full sm:w-64">
         </div>
         <div class="overflow-x-auto">
@@ -811,11 +811,11 @@
       </div>
       <div class="p-5 overflow-y-auto space-y-4 text-xs">
         <div>
-          <h4 class="font-headline font-bold text-zinc-400 mb-1.5 uppercase tracking-wider text-[11px]">Chain of Custody</h4>
+          <h4 class="font-headline font-bold text-zinc-400 mb-1.5 uppercase tracking-wider text-[11px]">What happened</h4>
           <div id="modal-narrative-box" class="bg-[#09090B] border border-[#27272A] rounded-lg p-3.5 text-zinc-200 leading-relaxed">Loading...</div>
         </div>
         <div>
-          <h4 class="font-headline font-bold text-zinc-400 mb-1.5 uppercase tracking-wider text-[11px]">State Diff</h4>
+          <h4 class="font-headline font-bold text-zinc-400 mb-1.5 uppercase tracking-wider text-[11px]">Changes (Before &amp; After)</h4>
           <div id="modal-diff-display" class="bg-[#09090B] border border-[#27272A] text-zinc-100 p-3.5 rounded-lg font-mono text-[11px] max-h-60 overflow-y-auto">(No state changes recorded)</div>
         </div>
       </div>
@@ -829,7 +829,7 @@
   <div id="create-profile-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeCreateProfileModal()" role="dialog" aria-modal="true" aria-labelledby="create-profile-title">
     <div class="bg-[#121215] border border-[#27272A] rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3.5">
       <div class="flex items-center justify-between border-b border-[#27272A] pb-3">
-        <h3 class="font-headline font-bold text-base text-white" id="create-profile-title">Create Policy Profile</h3>
+        <h3 class="font-headline font-bold text-base text-white" id="create-profile-title">Create Profile</h3>
         <button type="button" onclick="closeCreateProfileModal()" class="text-zinc-400 hover:text-white cursor-pointer" aria-label="Close create profile modal">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
