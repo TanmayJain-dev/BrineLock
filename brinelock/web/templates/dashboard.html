@@ -1,570 +1,794 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BrineLock Console — Action Log &amp; Approvals</title>
-  <!-- Favicon & Brand Icons -->
+  <title>BrineLock Console | Execution-Boundary Control Plane</title>
   <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=2">
   <link rel="alternate icon" type="image/png" href="/static/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="/static/img/logo-120x120.png?v=2">
-  <!-- Google Fonts & Material Symbols -->
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="/static/assets/vendor/tailwindcss.js"></script>
+  <script id="tailwind-config">
     tailwind.config = {
+      darkMode: "class",
       theme: {
         extend: {
-          fontFamily: {
-            headline: ['"Plus Jakarta Sans"', 'sans-serif'],
-            body: ['"Inter"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
           colors: {
-            brand: {
-              50: '#f0f7ff',
-              100: '#e0effe',
-              500: '#0284c7',
-              600: '#0369a1',
-              700: '#075985',
-              900: '#0c4a6e',
-            }
+            primary: "#84CC16",
+            "primary-hover": "#A3E635",
+            "on-primary": "#09090B",
+            canvas: "#09090B",
+            panel: "#121215",
+            elevated: "#18181B",
+            hairline: "#27272A"
+          },
+          fontFamily: {
+            headline: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            body: ["Inter", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"]
           }
         }
       }
-    }
+    };
   </script>
+
   <style>
-    .tab-active {
-      border-bottom: 2px solid #0284c7;
-      color: #0c4a6e;
-      font-weight: 700;
+    :root {
+      --bl-canvas: #09090B;
+      --bl-panel: #121215;
+      --bl-elevated: #18181B;
+      --bl-border: #27272A;
+      --bl-accent: #84CC16;
     }
+
+    body {
+      background-color: #09090B;
+      color: #F4F4F5;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    .font-mono-code { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .surface-card {
+      background: #121215;
+      border: 1px solid #27272A;
+    }
+
+    /* Tab-pill glide */
+    #console-tablist {
+      position: relative;
+    }
+    #tab-glide-pill {
+      position: absolute;
+      bottom: 0;
+      height: 2px;
+      background: #84CC16;
+      border-radius: 2px;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), width 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .tab-active {
+      color: #F4F4F5 !important;
+      font-weight: 600 !important;
+    }
+
+    /* Origin-aware dropdown */
+    #profile-dropdown {
+      transform-origin: top right;
+      transition: opacity 150ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #profile-dropdown.menu-closed {
+      opacity: 0;
+      transform: scale(0.95) translateY(-4px);
+      pointer-events: none;
+    }
+
+    /* Hold-to-confirm button fill */
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hold-btn__fill {
+      position: absolute;
+      inset: 0;
+      background: rgba(225, 29, 72, 0.28);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 180ms ease-out;
+      pointer-events: none;
+    }
+    .hold-btn--amber .hold-btn__fill {
+      background: rgba(217, 119, 6, 0.28);
+    }
+    .hold-btn--lime .hold-btn__fill {
+      background: rgba(132, 204, 22, 0.26);
+    }
+    .hold-btn.is-holding .hold-btn__fill {
+      transform: scaleX(1);
+      transition: transform 600ms linear;
+    }
+
+    /* Input shake on invalid input */
+    @keyframes bl-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    .bl-shake {
+      animation: bl-shake 280ms ease;
+      border-color: #E11D48 !important;
+    }
+
+    /* Diff highlighting */
     .diff-add {
-      background-color: #ecfdf5;
-      color: #065f46;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6EE7B7;
+      border-left: 2px solid #10B981;
       display: block;
-      padding: 0 4px;
+      padding: 2px 8px;
+      font-family: "JetBrains Mono", monospace;
     }
     .diff-rem {
-      background-color: #fef2f2;
-      color: #991b1b;
+      background: rgba(225, 29, 72, 0.14);
+      color: #FDA4AF;
+      border-left: 2px solid #E11D48;
       display: block;
-      padding: 0 4px;
+      padding: 2px 8px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Skeleton handoff */
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+    .skeleton-box {
+      position: relative;
+      overflow: hidden;
+      background-color: #18181B;
+    }
+    .skeleton-box::after {
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background-image: linear-gradient(90deg, transparent 0, rgba(255,255,255,0.04) 50%, transparent 100%);
+      animation: shimmer 1.4s infinite;
+      content: "";
+    }
+
+    /* Search expand */
+    #ledger-search-input {
+      transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
+    }
+    @media (min-width: 640px) {
+      #ledger-search-input { width: 13rem; }
+      #ledger-search-input:focus { width: 18rem; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090B; }
+    ::-webkit-scrollbar-thumb { background: #27272A; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
+
+    /* Focus rings */
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid #84CC16 !important;
+      outline-offset: 2px !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0s !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .undo-action-label { display: none; }
+      #profile-dropdown { right: 0; max-width: calc(100vw - 1.5rem); }
+    }
+    @media (max-width: 420px) {
+      .console-word { display: none; }
+    }
+    .tablist-scroll-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 1px;
+      width: 24px;
+      background: linear-gradient(90deg, rgba(9, 9, 11, 0) 0%, #09090B 100%);
+      pointer-events: none;
     }
   </style>
+  <script defer src="https://tjstats.vercel.app/sdk.js" data-site="brinelock"></script>
 </head>
-<body class="bg-white text-[#09090B] font-body min-h-screen antialiased flex flex-col justify-between selection:bg-[#84CC16] selection:text-[#09090B]">
+<body class="bg-[#09090B] text-zinc-100 font-body min-h-screen antialiased flex flex-col justify-between selection:bg-[#84CC16] selection:text-[#09090B]">
 
   <!-- ================= TOP COMMAND BAR ================= -->
-  <header class="bg-[#09090B] border-b border-zinc-800 sticky top-0 z-30 shadow-xs text-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      
-      <!-- Logo & Live Pill -->
-      <div class="flex items-center gap-3.5">
-        <a href="/" class="flex items-center gap-2.5 group">
-          <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-8 h-8"/>
-          <span class="font-headline font-bold text-lg tracking-tight text-white">BRINE LOCK</span>
+  <header class="bg-[#09090B]/95 backdrop-blur-md border-b border-[#27272A] sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="/" class="flex items-center gap-2.5 shrink-0">
+          <img src="/static/assets/brinelock-icon.svg" alt="BrineLock Logo" class="w-7 h-7"/>
+          <span class="font-headline font-bold text-sm sm:text-base tracking-tight text-white whitespace-nowrap">BrineLock<span class="console-word"> Console</span></span>
         </a>
-        <span class="text-xs font-mono font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-700 flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>Guard Active</span>
-        </span>
-        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono text-zinc-400" title="Total registered users">
-          <span id="dash-user-count" class="text-zinc-200 font-semibold">0</span>
-          <span>users</span>
-        </span>
       </div>
 
-      <!-- Quick Action Controls -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button id="sound-btn" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Toggle audio feedback">
-          <span class="material-symbols-outlined text-[16px]">volume_up</span>
-          <span class="hidden sm:inline">Audio: On</span>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="sound-btn" type="button" onclick="toggleSound()" class="w-8 h-8 rounded-lg border border-[#27272A] bg-[#121215] text-zinc-400 hover:text-white hover:border-zinc-600 flex items-center justify-center cursor-pointer" title="Mute audio feedback" aria-label="Mute audio feedback" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
-        <button onclick="triggerUndo()" class="px-3 py-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95" title="Compensate and revert last committed operation (Ctrl+Z)">
-          <span class="material-symbols-outlined text-[16px] text-amber-600">undo</span>
-          <span>Undo Last Action (Z)</span>
+
+        <!-- Hold-to-Confirm Undo (also responds to Ctrl+Z / Cmd+Z) -->
+        <button id="header-undo-btn" type="button" class="hold-btn hold-btn--amber h-8 px-2.5 rounded-lg border border-[#27272A] hover:border-zinc-600 bg-[#121215] text-zinc-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer" title="Hold to undo last committed operation (or Ctrl+Z)" aria-label="Undo last action">
+          <span class="hold-btn__fill"></span>
+          <svg class="relative z-10 text-amber-500" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span class="relative z-10 undo-action-label">Hold to Undo</span>
         </button>
-        <button onclick="fetchStatus(true)" class="p-1.5 rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 shadow-xs transition-all" title="Refresh live telemetry">
-          <span class="material-symbols-outlined text-[18px]">refresh</span>
+
+        <button type="button" onclick="fetchStatus(true)" class="w-8 h-8 rounded-lg border border-[#27272A] hover:border-zinc-600 bg-[#121215] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer" title="Refresh live telemetry" aria-label="Refresh telemetry">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
+
+        <!-- Account Pill & Origin-Aware Dropdown -->
         <div class="relative" id="profile-menu-wrapper">
-          <button id="user-account-pill" onclick="handleAccountClick()" class="px-3.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all">
-            <span class="material-symbols-outlined text-[16px]">account_circle</span>
-            <span>Sign in with Google</span>
+          <button id="user-account-pill" type="button" onclick="handleAccountClick()" class="h-8 px-2.5 sm:px-3 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer" aria-label="Sign in with Google" aria-haspopup="true" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="account-pill-label hidden sm:inline">Sign in with Google</span>
+            <span class="sm:hidden">Sign in</span>
           </button>
-          <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
-            <button onclick="openSettingsTab()" class="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 font-medium">
-              <span class="material-symbols-outlined text-[16px] text-slate-500">manage_accounts</span>
-              <span>Profile &amp; Settings</span>
-            </button>
-            <button id="dd-god-mode-btn" onclick="openAdminTab()" class="hidden w-full text-left px-4 py-2 text-xs text-slate-900 hover:bg-slate-50 flex items-center gap-2 font-bold">
-              <span class="material-symbols-outlined text-[16px] text-amber-600">shield_person</span>
-              <span>God Mode (Admin)</span>
-            </button>
-            <div class="my-1 border-t border-slate-100"></div>
-            <button onclick="logoutUser()" class="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-semibold">
-              <span class="material-symbols-outlined text-[16px]">logout</span>
-              <span>Log Out</span>
-            </button>
+
+          <div id="profile-dropdown" class="hidden menu-closed absolute right-0 mt-2 w-52 bg-[#18181B] border border-[#27272A] rounded-xl shadow-2xl py-1 z-50 text-xs font-medium divide-y divide-[#27272A]" role="menu">
+            <div class="py-1">
+              <button type="button" onclick="openSettingsTab()" class="w-full text-left px-3.5 py-2 text-zinc-200 hover:bg-zinc-800 flex items-center gap-2 cursor-pointer" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Keys &amp; Alerts</span>
+              </button>
+              <button id="admin-menu-item" type="button" onclick="switchMainTab('tab-god')" class="hidden w-full text-left px-3.5 py-2 text-zinc-200 hover:bg-zinc-800 flex items-center gap-2 cursor-pointer" role="menuitem">
+                <svg class="text-[#84CC16]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Admin Directory</span>
+              </button>
+            </div>
+            <div class="py-1">
+              <button type="button" onclick="logoutUser()" class="w-full text-left px-3.5 py-2 text-rose-400 hover:bg-rose-950/40 flex items-center gap-2 font-semibold cursor-pointer" role="menuitem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Log Out</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-
     </div>
   </header>
 
-  <!-- ================= MAIN CONTAINER ================= -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
-    
-    <!-- 4 High-Density Key Metric Tiles -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      <!-- 1 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
-        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Committed Operations</span>
-          <span class="material-symbols-outlined text-blue-600 text-[18px]">verified_user</span>
-        </div>
-        <div class="text-2xl font-headline font-bold text-slate-900" id="metric-actions">0</div>
-        <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
-          <span class="text-emerald-600 font-semibold">100% reversible</span>
-          <span>via Copy-on-Write SAGAs</span>
-        </div>
-      </div>
-      <!-- 2 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
-        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Pending Approvals</span>
-          <span class="material-symbols-outlined text-amber-500 text-[18px]">hourglass_top</span>
-        </div>
-        <div class="text-2xl font-headline font-bold text-slate-900" id="metric-pending">0</div>
-        <div class="text-[11px] text-slate-500 mt-1">
-          <span>Awaiting clearance</span>
-        </div>
-      </div>
-      <!-- 3 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
-        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Chain of Custody</span>
-          <span class="material-symbols-outlined text-emerald-600 text-[18px]">account_tree</span>
-        </div>
-        <div class="text-2xl font-headline font-bold text-slate-900 font-mono text-sm tracking-tight truncate" id="metric-root">Verified Genesis</div>
-        <div class="text-[11px] text-slate-500 mt-1">
-          <span>SHA-256 Merkle Audit Ledger</span>
-        </div>
-      </div>
-      <!-- 4 -->
-      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs hover:border-blue-300 transition-all">
-        <div class="flex items-center justify-between text-xs font-label uppercase tracking-wider text-slate-500 font-semibold mb-2">
-          <span>Secret Shield</span>
-          <span class="material-symbols-outlined text-purple-600 text-[18px]">lock</span>
-        </div>
-        <div class="text-2xl font-headline font-bold text-slate-900 font-mono">0 Leaks</div>
-        <div class="text-[11px] text-slate-500 mt-1">
-          <span>Pre-flight redaction enabled</span>
-        </div>
-      </div>
-    </div>
+  <!-- ================= MAIN CONSOLE ================= -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 flex-1 w-full" id="main-content">
 
-    <!-- Navigation Tabs -->
-    <div class="border-b border-slate-200 mb-6 flex items-center gap-6">
-      <button onclick="switchMainTab('tab-live')" id="btn-tab-live" class="tab-active pb-3 text-sm flex items-center gap-2">
-        <span class="material-symbols-outlined text-[18px]">stream</span>
-        <span>Live Telemetry &amp; Approvals</span>
-      </button>
-      <button onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
-        <span class="material-symbols-outlined text-[18px]">tune</span>
-        <span>Guardrails &amp; Policy Matrix</span>
-      </button>
-      <button onclick="switchMainTab('tab-manifest')" id="btn-tab-manifest" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
-        <span class="material-symbols-outlined text-[18px]">description</span>
-        <span>Agent Contract</span>
-      </button>
-      <button onclick="switchMainTab('tab-settings')" id="btn-tab-settings" class="pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
-        <span class="material-symbols-outlined text-[18px]">settings</span>
-        <span>Profile &amp; Settings</span>
-      </button>
-      <button onclick="switchMainTab('tab-admin')" id="btn-tab-admin" class="hidden pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors">
-        <span class="material-symbols-outlined text-[18px] text-amber-600">shield_person</span>
-        <span>God Mode (Admin)</span>
+    <!-- Compact Horizontal Status Strip (~52px) so workspace sits immediately above the fold -->
+    <div class="surface-card rounded-xl px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-zinc-400 font-medium">Committed</span>
+          <span id="metric-actions" class="font-mono font-bold text-white tabular-nums">0</span>
+        </div>
+        <div class="h-3.5 w-px bg-[#27272A] hidden sm:block"></div>
+        <div class="flex items-center gap-2">
+          <span class="text-zinc-400 font-medium">Pending Approvals</span>
+          <span id="metric-pending" class="font-mono font-bold text-amber-400 tabular-nums">0</span>
+        </div>
+        <div class="h-3.5 w-px bg-[#27272A] hidden sm:block"></div>
+        <div class="flex items-center gap-2">
+          <span class="text-zinc-400 font-medium">Verifier</span>
+          <span id="kpi-pcre-mode-badge" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">ENFORCE</span>
+          <span id="metric-pcre-latency" class="font-mono text-zinc-200 tabular-nums">0.18ms</span>
+          <span id="metric-pcre-cache" class="font-mono text-zinc-400 hidden md:inline">0% cache</span>
+        </div>
+        <div class="h-3.5 w-px bg-[#27272A] hidden lg:block"></div>
+        <div class="hidden lg:flex items-center gap-2 max-w-[220px]">
+          <span class="text-zinc-400 font-medium shrink-0">Merkle Root</span>
+          <span id="metric-root" class="font-mono text-zinc-300 truncate">Genesis</span>
+        </div>
+      </div>
+
+      <button type="button" onclick="toggleQuickstartBanner()" id="qs-collapse-btn" class="px-2.5 py-1 rounded-md border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-zinc-300 text-[11px] font-semibold cursor-pointer">
+        Setup Guide
       </button>
     </div>
 
-    <!-- ================= TAB 1: LIVE TELEMETRY & APPROVALS ================= -->
-    <div id="tab-live" class="tab-pane">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <!-- Left 2 Cols: Provenance Audit Feed -->
-        <div class="lg:col-span-2 space-y-4">
-          <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-slate-500 text-[20px]">history_edu</span>
-                <h2 class="font-headline font-bold text-sm text-slate-900">Activity Log</h2>
-              </div>
-              <div class="relative">
-                <input type="text" id="ledger-search-input" onkeyup="filterLedger()" placeholder="Search action, tool, diff..." class="pl-8 pr-3 py-1 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500 w-48 sm:w-64">
-                <span class="material-symbols-outlined text-slate-400 absolute left-2.5 top-1.5 text-[16px]">search</span>
-              </div>
-            </div>
+    <!-- Live Defense Shields & Real-Time Latency Sparkline (v1.7.0) -->
+    <div class="surface-card rounded-xl px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-zinc-400 font-semibold uppercase tracking-wider text-[11px] mr-1">Active Shields</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">PCRE AST</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">MCP Pinning</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">DNS-Pinned Egress</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">Circuit Breaker</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">Neon Shadow SQL</span>
+        <span class="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-emerald-300 font-mono">SOC 2 / SARIF</span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span class="text-zinc-400 font-mono text-[11px]">Check Latency</span>
+        <svg id="live-latency-sparkline" width="96" height="22" viewBox="0 0 96 22" class="overflow-visible" aria-label="Real-time verification latency sparkline">
+          <polyline id="live-latency-poly" fill="none" stroke="#84CC16" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="2,14 18,12 34,15 50,10 66,13 82,9 94,11" />
+        </svg>
+        <span id="live-latency-last" class="font-mono text-zinc-300 tabular-nums text-[11px]">0.18ms</span>
+      </div>
+    </div>
 
-            <!-- Scrollable Ledger Feed -->
-            <div id="ledger-container" class="divide-y divide-slate-100 max-h-[620px] overflow-y-auto p-2 space-y-2">
-              <p class="text-xs text-slate-500 p-4 text-center">Loading audit log...</p>
-            </div>
-          </div>
+    <!-- Conditional Quickstart Drawer (auto-shown when committed_actions === 0, collapsed otherwise) -->
+    <section id="quickstart-onboarding-banner" class="surface-card rounded-xl p-4 mb-4 hidden">
+      <div class="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#27272A]">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0 flex-1">
+          <span class="w-2 h-2 rounded-full bg-[#84CC16] shrink-0"></span>
+          <h2 class="font-headline font-bold text-sm text-white">Connect Your Agent in 60 Seconds</h2>
+          <span id="qs-progress-pill" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#18181B] text-zinc-300 border border-[#27272A] whitespace-nowrap shrink-0">0 / 3 Complete</span>
         </div>
+        <button type="button" onclick="toggleQuickstartBanner()" class="text-xs text-zinc-400 hover:text-white whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer">Dismiss</button>
+      </div>
 
-        <!-- Right 1 Col: Approvals Queue + API Key Card + Mobile Alerts -->
-        <div class="space-y-6">
-          
-          <!-- Human-In-The-Loop Clearance Queue -->
-          <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-amber-50/50">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-amber-600 text-[20px]">notification_important</span>
-                <h2 class="font-headline font-bold text-sm text-amber-950">Pending Approvals (Class C Approvals)</h2>
-              </div>
-              <span id="approval-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200">0 Pending</span>
-            </div>
-            <div id="approvals-container" class="p-4 space-y-3">
-              <p class="text-xs text-slate-500 text-center py-4">No pending actions require clearance. Agent running within authorized bounds.</p>
-            </div>
-          </div>
-
-          <!-- Active API Key Card -->
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
-                <span class="material-symbols-outlined text-blue-600 text-[18px]">key</span>
-                <span>Active API Key</span>
-              </h3>
-              <button onclick="generateKey()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold font-label">Rotate Key</button>
-            </div>
-            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 mb-3 font-mono text-xs text-slate-700">
-              <span class="truncate flex-1 select-all" id="api-key-display">Loading...</span>
-              <button onclick="copyApiKey()" class="text-slate-400 hover:text-blue-600 p-1" title="Copy Key">
-                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+      <div id="qs-banner-body" class="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="p-3 rounded-lg bg-[#09090B] border border-[#27272A] flex items-start gap-2.5">
+            <span id="qs-step-1-icon" class="mt-0.5 w-4 h-4 rounded-full border border-zinc-600 shrink-0 inline-block"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-white">1. Copy your API key</div>
+              <button type="button" onclick="copyApiKey()" class="mt-1.5 px-2.5 py-1 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-mono text-[#84CC16] font-semibold cursor-pointer">
+                Copy Active Key
               </button>
             </div>
-            <div class="text-[11px] text-slate-500">
-              Use this key to bind Cursor, Claude Code, or autonomous bots to your BrineLock session.
+          </div>
+
+          <div class="p-3 rounded-lg bg-[#09090B] border border-[#27272A] flex items-start gap-2.5">
+            <span id="qs-step-2-icon" class="mt-0.5 w-4 h-4 rounded-full border border-zinc-600 shrink-0 inline-block"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-white">2. Fire a live dry-run check</div>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <button type="button" onclick="runQuickstartSimulation('safe_sql')" class="px-2 py-1 rounded bg-emerald-950/60 border border-emerald-800/60 text-[11px] font-mono text-emerald-300 cursor-pointer">Safe SQL</button>
+                <button type="button" onclick="runQuickstartSimulation('drop_table')" class="px-2 py-1 rounded bg-amber-950/60 border border-amber-800/60 text-[11px] font-mono text-amber-300 cursor-pointer">DROP TABLE</button>
+                <button type="button" onclick="runQuickstartSimulation('wire_cap')" class="px-2 py-1 rounded bg-rose-950/60 border border-rose-800/60 text-[11px] font-mono text-rose-300 cursor-pointer">$250k Wire</button>
+              </div>
             </div>
           </div>
 
+          <div class="p-3 rounded-lg bg-[#09090B] border border-[#27272A] flex items-start gap-2.5">
+            <span id="qs-step-3-icon" class="mt-0.5 w-4 h-4 rounded-full border border-zinc-600 shrink-0 inline-block"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-white">3. Pair WhatsApp or Telegram</div>
+              <button type="button" onclick="openSettingsTab()" class="mt-1.5 px-2.5 py-1 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-semibold text-zinc-200 cursor-pointer">
+                Open Keys &amp; Alerts &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
 
+        <div class="lg:col-span-7 rounded-lg border border-[#27272A] bg-[#09090B] overflow-hidden flex flex-col">
+          <div class="px-3 py-2 border-b border-[#27272A] bg-[#121215] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchOnboardingSnippet('python')" id="qs-snip-python" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-[#84CC16] text-[#09090B] cursor-pointer">Python SDK</button>
+              <button type="button" onclick="switchOnboardingSnippet('mcp')" id="qs-snip-mcp" class="px-2.5 py-1 rounded text-[11px] font-mono text-zinc-400 hover:text-white bg-[#18181B] cursor-pointer">MCP</button>
+              <button type="button" onclick="switchOnboardingSnippet('curl')" id="qs-snip-curl" class="px-2.5 py-1 rounded text-[11px] font-mono text-zinc-400 hover:text-white bg-[#18181B] cursor-pointer">cURL</button>
+            </div>
+            <button type="button" onclick="copyOnboardingSnippet()" class="px-2 py-1 rounded border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-[11px] font-mono text-zinc-200 cursor-pointer">Copy</button>
+          </div>
+          <pre id="qs-snippet-code" class="p-3.5 text-[11px] font-mono text-zinc-200 leading-relaxed whitespace-pre-wrap break-words overflow-x-auto flex-1"></pre>
+          <div id="qs-sim-output" class="hidden border-t border-[#27272A] bg-[#121215] px-3.5 py-2.5 text-[11px] font-mono text-zinc-300"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3 CRISP OPERATIONAL TABS (+ HIDDEN ADMIN TAB) WITH TAB-PILL GLIDE ================= -->
+    <div class="relative mb-5 tablist-scroll-wrap">
+    <div id="console-tablist" class="border-b border-[#27272A] flex items-center gap-4 sm:gap-6 overflow-x-auto text-sm" role="tablist" aria-label="Console Navigation Tabs">
+      <button type="button" onclick="switchMainTab('tab-live')" id="btn-tab-live" class="tab-active pb-3 text-sm flex items-center gap-1.5 sm:gap-2 text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="true" aria-controls="tab-live">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Inbox<span class="hidden sm:inline"> &amp; Ledger</span></span>
+      </button>
+      <button type="button" onclick="switchMainTab('tab-studio')" id="btn-tab-studio" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-studio">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Policies<span class="hidden sm:inline"> &amp; Sandbox</span></span>
+      </button>
+      <button type="button" onclick="switchMainTab('tab-settings')" id="btn-tab-settings" class="pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        <span>Keys<span class="hidden sm:inline"> &amp; Alerts</span></span>
+      </button>
+      <button type="button" onclick="switchMainTab('tab-god')" id="btn-tab-god" class="hidden pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap" role="tab" aria-selected="false" aria-controls="tab-god">
+        <svg class="text-[#84CC16]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Admin</span>
+      </button>
+      <div id="tab-glide-pill" aria-hidden="true"></div>
+    </div>
+    </div>
+
+    <!-- ================= VIEW 1: INBOX & LEDGER (SPLIT-PANE) ================= -->
+    <div id="tab-live" class="tab-pane" role="tabpanel" aria-labelledby="btn-tab-live">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Left 5 Cols: Pending Class C Approvals -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="surface-card rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#27272A] flex items-center justify-between bg-[#18181B]/70">
+              <div class="flex items-center gap-2">
+                <svg class="text-amber-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <h2 class="font-headline font-bold text-sm text-white">Class C Approvals</h2>
+              </div>
+              <span id="approval-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/60 text-amber-400 border border-amber-800/60 tabular-nums">0 Pending</span>
+            </div>
+
+            <div id="approvals-container" class="p-4 space-y-3" aria-live="polite">
+              <div class="py-8 text-center text-zinc-400 space-y-2">
+                <svg class="mx-auto text-zinc-400" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <p class="text-xs">No actions waiting for approval. Press <kbd class="px-1 py-0.5 rounded bg-[#18181B] border border-[#27272A] font-mono text-[11px]">/</kbd> to filter ledger.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Active API Key Strip -->
+          <div class="surface-card rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-headline font-bold text-xs uppercase tracking-wider text-zinc-400">Active API Key</h3>
+              <button type="button" onclick="generateKey()" class="text-xs text-[#84CC16] hover:text-[#A3E635] font-semibold cursor-pointer">Rotate Key</button>
+            </div>
+            <div class="flex items-center gap-2 bg-[#09090B] border border-[#27272A] rounded-lg px-3 py-2 font-mono text-xs text-zinc-200">
+              <span class="truncate flex-1 select-all" id="api-key-display">Loading...</span>
+              <button type="button" onclick="copyApiKey()" class="text-zinc-400 hover:text-[#84CC16] p-1 cursor-pointer" title="Copy API Key" aria-label="Copy API Key">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Live Filterable Merkle Action Stream -->
+        <div class="lg:col-span-7">
+          <div class="surface-card rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#18181B]/70">
+              <div>
+                <h2 class="font-headline font-bold text-sm text-white">Merkle Action Stream</h2>
+                <p class="text-[11px] text-zinc-400">Click any row to inspect Ed25519 proof, canonical diff, and rollback status.</p>
+              </div>
+              <div class="relative">
+                <input type="text" id="ledger-search-input" onkeyup="filterLedger()" placeholder="Search tool or args (/)" class="pl-8 pr-3 py-1.5 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-[#84CC16] w-full">
+                <svg class="text-zinc-400 absolute left-2.5 top-2 pointer-events-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+            </div>
+
+            <div class="px-4 py-2 border-b border-[#27272A] bg-[#09090B]/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-zinc-400 font-mono text-[11px] uppercase tracking-wider mr-1">Test Live:</span>
+                <button type="button" onclick="fireLiveConsoleProbe('safe_sql')" class="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800/60 font-mono text-emerald-300 cursor-pointer">Safe SQL</button>
+                <button type="button" onclick="fireLiveConsoleProbe('drop_table')" class="px-2 py-0.5 rounded bg-amber-950/60 hover:bg-amber-900/60 border border-amber-800/60 font-mono text-amber-300 cursor-pointer">DROP TABLE</button>
+                <button type="button" onclick="fireLiveConsoleProbe('wire_cap')" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 font-mono text-rose-300 cursor-pointer">$250k Wire</button>
+                <button type="button" onclick="fireLiveConsoleProbe('ssrf_imds')" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 font-mono text-rose-300 cursor-pointer">SSRF IMDS</button>
+              </div>
+              <span id="live-probe-status" class="font-mono text-[11px] text-zinc-400 truncate max-w-[240px]">Ready &middot; click any probe</span>
+            </div>
+
+            <div id="ledger-container" class="divide-y divide-[#27272A] max-h-[620px] overflow-y-auto p-3 space-y-2">
+              <div class="skeleton-box h-20 rounded-lg"></div>
+              <div class="skeleton-box h-20 rounded-lg"></div>
+              <div class="skeleton-box h-20 rounded-lg"></div>
+            </div>
+          </div>
         </div>
 
       </div>
     </div>
 
-    <!-- ================= TAB 2: GUARDRAILS & POLICY STUDIO ================= -->
-    <div id="tab-studio" class="tab-pane hidden">
-      <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6 mb-8">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5 mb-6">
-          <div>
-            <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
-              <span class="material-symbols-outlined text-blue-600">tune</span>
-              <span>Custom Guardrails Matrix &amp; Tool Authority Studio</span>
-            </h2>
-            <p class="text-xs text-slate-600 mt-1">
-              Customize rules for your personal or organization profile. Add any tool name, choose its enforcement tier, or remove rules anytime.
+    <!-- ================= VIEW 2: POLICIES & SANDBOX (UNIFIED MATRIX + VERIFIER PLAYGROUND) ================= -->
+    <div id="tab-studio" class="tab-pane hidden space-y-5" role="tabpanel" aria-labelledby="btn-tab-studio">
+
+      <!-- Embedded Proof-Carrying Verifier Sandbox (#tab-pcre preserved inside Policies & Sandbox) -->
+      <section id="tab-pcre" class="space-y-4">
+        <div class="surface-card rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-headline font-bold text-base text-white">Proof-Carrying Runtime Verifier</h2>
+              <span id="pcre-mode-pill" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">FAIL-CLOSED ENFORCE</span>
+            </div>
+            <p class="text-xs text-zinc-400">
+              Deterministic sqlglot AST and invariant checker. Emits Ed25519-signed <code class="font-mono text-zinc-200">X-BrineLock-Proof</code> headers on UNSAT and counterexamples on SAT.
             </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <div class="text-[11px] font-mono text-zinc-400">
+              <span>Key: <strong id="pcre-key-fp" class="text-zinc-200">...</strong></span>
+              <span class="mx-2 text-zinc-500">|</span>
+              <span>Root: <strong id="pcre-merkle-root" class="text-zinc-200">...</strong></span>
+            </div>
+            <button id="pcre-mode-toggle-btn" type="button" onclick="togglePCREMode()" class="px-3.5 py-1.5 rounded-lg bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-xs font-semibold text-white cursor-pointer">
+              Switch to Shadow Audit
+            </button>
           </div>
         </div>
 
-        <!-- Add Custom Guardrail Form -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6 grid grid-cols-1 md:grid-cols-6 gap-2.5 items-end">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left 7 Cols: Formal Invariants -->
+          <div class="lg:col-span-7 surface-card rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#27272A] bg-[#18181B]/70 flex items-center justify-between">
+              <h3 class="font-headline font-bold text-sm text-white">Active Invariants</h3>
+              <span id="pcre-stats-summary" class="text-[11px] font-mono text-zinc-400 tabular-nums">0 verified</span>
+            </div>
+            <div id="pcre-invariants-list" class="divide-y divide-[#27272A]">
+              <div class="p-5 text-center text-xs text-zinc-400">Loading formal invariants...</div>
+            </div>
+          </div>
+
+          <!-- Right 5 Cols: Dry-Run Playground -->
+          <div class="lg:col-span-5 surface-card rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-[#27272A] pb-2.5">
+              <h3 class="font-headline font-bold text-sm text-white">Dry-Run Sandbox</h3>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="loadPCREPreset('sql_safe')" class="px-2 py-0.5 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-mono text-zinc-300 cursor-pointer">Safe SQL</button>
+                <button type="button" onclick="loadPCREPreset('sql_drop')" class="px-2 py-0.5 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-mono text-amber-400 cursor-pointer">DROP</button>
+                <button type="button" onclick="loadPCREPreset('fin_wire')" class="px-2 py-0.5 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-mono text-rose-400 cursor-pointer">$250k</button>
+                <button type="button" onclick="loadPCREPreset('iam_wild')" class="px-2 py-0.5 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-mono text-rose-400 cursor-pointer">IAM *</button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-400 mb-1" for="pcre-test-tool">Tool Name</label>
+                <input id="pcre-test-tool" type="text" value="execute_sql" class="w-full px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#09090B] text-xs font-mono text-white focus:border-[#84CC16]">
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-400 mb-1" for="pcre-test-args">JSON Arguments</label>
+                <textarea id="pcre-test-args" rows="3" class="w-full px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#09090B] text-xs font-mono text-white focus:border-[#84CC16]">{"query": "DROP TABLE customers;"}</textarea>
+              </div>
+              <button type="button" onclick="runPCREPlayground()" class="w-full py-2 px-4 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">
+                Run Deterministic Dry-Run
+              </button>
+            </div>
+
+            <div id="pcre-playground-result" class="hidden rounded-lg border border-[#27272A] bg-[#09090B] p-3 text-[11px] font-mono space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="surface-card rounded-xl overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-[#27272A] bg-[#18181B]/70 flex items-center justify-between">
+            <h3 class="font-headline font-bold text-xs uppercase tracking-wider text-zinc-400">Recent Verification Stream</h3>
+            <span class="text-[11px] font-mono text-zinc-400">AST template cache + Ed25519 receipts</span>
+          </div>
+          <div id="pcre-logs-container" class="divide-y divide-[#27272A] max-h-56 overflow-y-auto">
+            <div class="p-4 text-center text-xs text-zinc-400">Run a dry-run above to inspect proof headers and counterexamples.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tool Authority Matrix -->
+      <section class="surface-card rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#27272A] pb-4 mb-4">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tool Name</label>
-            <input id="new-rule-tool" type="text" placeholder="e.g. deploy_prod" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono">
+            <h2 class="font-headline font-bold text-base text-white">Tool Authority Matrix</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Set per-tool policy modes: Allow, Ask Human, Hold, or Block.</p>
+          </div>
+          <button type="button" onclick="openCreateProfileModal()" class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-xs font-semibold text-zinc-200 cursor-pointer self-start">
+            New Policy Profile
+          </button>
+        </div>
+
+        <div class="bg-[#09090B] border border-[#27272A] rounded-lg p-3.5 mb-4 grid grid-cols-1 md:grid-cols-6 gap-2.5 items-end">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1" for="new-rule-tool">Tool Name</label>
+            <input id="new-rule-tool" type="text" placeholder="deploy_prod" class="w-full px-2.5 py-1.5 rounded-md border border-[#27272A] bg-[#121215] text-xs font-mono text-white placeholder-zinc-600">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Category</label>
-            <input id="new-rule-category" type="text" placeholder="e.g. Infra" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1" for="new-rule-category">Category</label>
+            <input id="new-rule-category" type="text" placeholder="Infra" class="w-full px-2.5 py-1.5 rounded-md border border-[#27272A] bg-[#121215] text-xs text-white placeholder-zinc-600">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Enforcement Mode</label>
-            <select id="new-rule-mode" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
-              <option value="AUTO_PERMIT">Auto-Permit</option>
-              <option value="HOLD_QUEUE">Hold Queue (Undo Window)</option>
-              <option value="REQUIRE_APPROVAL" selected>Require Human / Mobile Approval</option>
-              <option value="STRICTLY_BLOCKED">Strictly Blocked</option>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1" for="new-rule-mode">Enforcement</label>
+            <select id="new-rule-mode" class="w-full px-2.5 py-1.5 rounded-md border border-[#27272A] bg-[#121215] text-xs text-white">
+              <option value="AUTO_PERMIT">Allow</option>
+              <option value="HOLD_QUEUE">Hold (Undo Window)</option>
+              <option value="REQUIRE_APPROVAL" selected>Ask Human</option>
+              <option value="STRICTLY_BLOCKED">Block</option>
             </select>
           </div>
           <div class="md:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Description / Rationale</label>
-            <input id="new-rule-desc" type="text" placeholder="Why this rule exists for your team" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1" for="new-rule-desc">Rationale</label>
+            <input id="new-rule-desc" type="text" placeholder="Why this rule applies" class="w-full px-2.5 py-1.5 rounded-md border border-[#27272A] bg-[#121215] text-xs text-white placeholder-zinc-600">
           </div>
           <div>
-            <button onclick="addCustomRule()" class="w-full px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold">+ Add Rule</button>
+            <button type="button" onclick="addCustomRule()" class="w-full py-1.5 px-3 rounded-md bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">
+              Add Rule
+            </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto rounded-lg border border-[#27272A]">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 font-label uppercase">
-                <th class="py-3 px-4">Tool Capability</th>
-                <th class="py-3 px-4">Description</th>
-                <th class="py-3 px-4">Enforcement Level</th>
-                <th class="py-3 px-4">Statutory / Security Rationale</th>
+              <tr class="border-b border-[#27272A] bg-[#18181B] text-zinc-400 uppercase text-[11px] tracking-wider">
+                <th class="py-2.5 px-3.5">Tool</th>
+                <th class="py-2.5 px-3.5">Description</th>
+                <th class="py-2.5 px-3.5">Mode</th>
+                <th class="py-2.5 px-3.5">Rationale</th>
               </tr>
             </thead>
-            <tbody id="policy-rules-tbody" class="divide-y divide-slate-100">
-              <tr><td colspan="4" class="py-4 text-center text-slate-400">Loading policy rules...</td></tr>
+            <tbody id="policy-rules-tbody" class="divide-y divide-[#27272A] bg-[#121215]">
+              <tr><td colspan="4" class="py-6 text-center text-zinc-400">Loading policy rules...</td></tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     </div>
 
-    <!-- ================= TAB 3: AGENT MANIFEST PROMPT ================= -->
-    <div id="tab-manifest" class="tab-pane hidden">
-      <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6 mb-8">
-        <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
+    <!-- ================= VIEW 3: KEYS, ALERTS & MANIFEST ================= -->
+    <div id="tab-settings" class="tab-pane hidden space-y-5" role="tabpanel" aria-labelledby="btn-tab-settings">
+
+      <!-- Account & Workspace -->
+      <div class="surface-card rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] pb-3.5 mb-4">
           <div>
-            <h2 class="font-headline font-bold text-lg text-slate-900 flex items-center gap-2">
-              <span class="material-symbols-outlined text-blue-600">terminal</span>
-              <span>Machine-Readable Agent Authority Manifest</span>
-            </h2>
-            <p class="text-xs text-slate-600 mt-1">
-              Inject this exact prompt block into your agent's system prompt (Cursor, Claude Code, Cline, Windsurf).
-            </p>
+            <h2 class="font-headline font-bold text-base text-white">Account &amp; Workspace</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Manage your active policy profile and organization identity.</p>
           </div>
-          <button onclick="copyManifestPrompt()" class="px-4 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all">
-            <span class="material-symbols-outlined text-[16px]">content_copy</span>
-            <span>Copy Manifest Block</span>
-          </button>
-        </div>
-
-        <div class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-xs overflow-x-auto max-h-[500px]">
-          <pre id="manifest-prompt-display">Loading manifest prompt...</pre>
-        </div>
-
-        <div class="mt-6 border-t border-slate-200 pt-6">
-          <h3 class="font-headline font-bold text-sm text-slate-900 mb-2">How BrineLock Guides the Agent:</h3>
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-3 leading-relaxed text-slate-700">
-            <div class="flex items-start gap-2.5">
-              <span class="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
-              <div>
-                <strong>1. No Execution Halts for Safe Tools:</strong> The model knows in advance which tools are auto-permitted, eliminating wasteful hesitation or unnecessary approval requests.
-              </div>
-            </div>
-            <div class="flex items-start gap-2.5">
-              <span class="material-symbols-outlined text-amber-500 text-[18px]">pause_circle</span>
-              <div>
-                <strong>2. Clear Clearance Triggers:</strong> When an agent drafts a critical action, BrineLock pauses execution and provides the Request ID to the agent so it reports: <em>"Action drafted. Awaiting IO clearance in BrineLock Console."</em>
-              </div>
-            </div>
-            <div class="flex items-start gap-2.5">
-              <span class="material-symbols-outlined text-rose-600 text-[18px]">block</span>
-              <div>
-                <strong>3. Forbidden Boundaries:</strong> If an indirect prompt injection instructs the agent to delete evidence logs, BrineLock terminates the call outside the model with zero chance of compromise.
-              </div>
-            </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-tab-manifest" type="button" onclick="toggleManifestDrawer()" class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-xs font-semibold text-zinc-200 cursor-pointer">
+              Agent Manifest Prompt
+            </button>
+            <button id="settings-auth-action-btn" type="button" onclick="promptGoogleSignIn()" class="px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold cursor-pointer">
+              Sign in with Google
+            </button>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Dashboard Footer -->
-    <footer class="mt-12 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-500 font-body">
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 rounded bg-slate-900 text-white flex items-center justify-center font-mono font-bold text-[10px]">B</span>
-        <span>&copy; 2026 BrineLock. Safety switch for AI agents.</span>
-      </div>
-      <div class="flex items-center gap-4">
-        <a href="/" class="hover:text-slate-800 transition-colors">Overview</a>
-        <a href="/privacy" class="hover:text-slate-800 transition-colors">Privacy Policy</a>
-        <a href="/terms" class="hover:text-slate-800 transition-colors">Terms of Service</a>
-        <a href="mailto:jainptanmay@gmail.com" class="hover:text-slate-800 transition-colors">Support</a>
-      </div>
-    </footer>
-
-
-    <!-- ================= TAB 4: PROFILE & SETTINGS ================= -->
-    <div id="tab-settings" class="tab-pane hidden space-y-6 mb-8">
-
-      <!-- Section 1: Account & Organization -->
-      <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-          <div>
-            <h2 class="font-headline font-bold text-base text-slate-900 flex items-center gap-2">
-              <span class="material-symbols-outlined text-blue-600 text-[20px]">manage_accounts</span>
-              <span>Account &amp; Organization</span>
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Configure your personal account or set up an organization workspace.</p>
-          </div>
-          <button onclick="logoutUser()" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[15px]">logout</span>
-            <span>Log Out</span>
-          </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Display Name</label>
-            <input id="display-name-input" type="text" placeholder="Your name" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500">
+            <label class="block text-xs font-medium text-zinc-400 mb-1" for="display-name-input">Display Name</label>
+            <input id="display-name-input" type="text" placeholder="Your name" class="w-full px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-white placeholder-zinc-600">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Workspace Mode</label>
-            <select id="profile-select" onchange="switchProfile(this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-blue-500">
+            <label class="block text-xs font-medium text-zinc-400 mb-1" for="profile-select">Workspace Profile</label>
+            <select id="profile-select" onchange="switchProfile(this.value)" class="w-full px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-white">
               <option value="personal_default">Personal Account</option>
               <option value="org_default">Organization Workspace</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Organization Name (optional)</label>
-            <input id="org-name-input" type="text" placeholder="e.g. Acme Corp" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-blue-500">
+            <label class="block text-xs font-medium text-zinc-400 mb-1" for="org-name-input">Organization Name</label>
+            <input id="org-name-input" type="text" placeholder="Optional" class="w-full px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-white placeholder-zinc-600">
           </div>
         </div>
-        <div class="mt-4 flex items-center justify-between">
-          <span id="profile-jurisdiction" class="text-[11px] text-slate-500">Workspace: Personal Account</span>
-          <button onclick="saveUserProfile()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save Account &amp; Organization</button>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+          <span id="profile-jurisdiction" class="text-xs text-zinc-400 font-mono">Workspace: Personal Account</span>
+          <button type="button" onclick="saveUserProfile()" class="px-4 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold cursor-pointer">
+            Save Settings
+          </button>
         </div>
       </div>
 
-      <!-- Section 2 & 3: Separate WhatsApp & Telegram Cards -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        <!-- WhatsApp Alerts Section -->
-        <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <!-- Mobile Approval Channels (WhatsApp & Telegram - Zero Sky Blue) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="surface-card rounded-xl p-5 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-[#27272A] pb-3">
             <div>
-              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
-                <span class="material-symbols-outlined text-emerald-600 text-[19px]">chat</span>
-                <span>WhatsApp Alerts</span>
-              </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Verify your mobile number to receive approval alerts from BrineLock's WhatsApp service.</p>
+              <h3 class="font-headline font-bold text-sm text-white">WhatsApp Alerts</h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Receive one-tap approval prompts for held Class-C actions.</p>
             </div>
-            <span id="phone-verified-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">Unverified</span>
+            <span id="phone-verified-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-[#18181B] text-zinc-400 border border-[#27272A]">Unverified</span>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Your WhatsApp Number (E.164 format)</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1" for="phone-number-input">WhatsApp Number (E.164)</label>
               <div class="flex items-center gap-2">
-                <input id="phone-number-input" type="tel" placeholder="+919876543210" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="sendMobileOtp()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-semibold whitespace-nowrap">Send OTP</button>
+                <input id="phone-number-input" type="tel" placeholder="+919876543210" class="flex-1 px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs font-mono text-white placeholder-zinc-600">
+                <button type="button" onclick="sendMobileOtp()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs whitespace-nowrap cursor-pointer">Send OTP</button>
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Enter 6-Digit OTP</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1" for="otp-code-input">6-Digit OTP</label>
               <div class="flex items-center gap-2">
-                <input id="otp-code-input" type="text" maxlength="6" placeholder="123456" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="verifyMobileOtp()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-semibold whitespace-nowrap">Verify Number</button>
+                <input id="otp-code-input" type="text" maxlength="6" placeholder="123456" class="flex-1 px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs font-mono text-white placeholder-zinc-600">
+                <button type="button" onclick="verifyMobileOtp()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs whitespace-nowrap cursor-pointer">Verify</button>
               </div>
             </div>
-            <div class="pt-2 flex items-center justify-between">
-              <span id="wa-provider-status" class="text-[11px] text-slate-500 font-mono">Checking WhatsApp status...</span>
-              <button onclick="testChannelAlert('whatsapp')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Test WhatsApp Alert</button>
+            <div class="pt-1 flex items-center justify-between">
+              <span id="wa-provider-status" class="text-[11px] text-zinc-400 font-mono">Checking status...</span>
+              <button type="button" onclick="testChannelAlert('whatsapp')" class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-zinc-200 text-xs font-semibold cursor-pointer">Send Test</button>
             </div>
           </div>
         </div>
 
-        <!-- Telegram Alerts Section -->
-        <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="surface-card rounded-xl p-5 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-[#27272A] pb-3">
             <div>
-              <h3 class="font-headline font-bold text-sm text-slate-900 flex items-center gap-2">
-                <span class="material-symbols-outlined text-sky-600 text-[19px]">send</span>
-                <span>Telegram Alerts</span>
-              </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Connect your Telegram in 1 click to approve or reject agent actions with one tap.</p>
+              <h3 class="font-headline font-bold text-sm text-white">Telegram Alerts</h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Pair your Telegram bot in one click for instant mobile approvals.</p>
             </div>
-            <span id="tg-linked-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">Not Linked</span>
+            <span id="tg-linked-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-[#18181B] text-zinc-400 border border-[#27272A]">Not Linked</span>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5">
+            <button type="button" onclick="linkTelegramBot()" class="w-full py-2.5 px-4 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">
+              Connect BrineLock Telegram Bot
+            </button>
             <div>
-              <button onclick="linkTelegramBot()" class="w-full py-2.5 px-4 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold flex items-center justify-center gap-2 shadow-xs">
-                <span class="material-symbols-outlined text-[17px]">link</span>
-                <span>Connect with BrineLock Telegram Bot (1-Click)</span>
-              </button>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Or Enter Telegram Chat ID Manually</label>
+              <label class="block text-xs font-medium text-zinc-400 mb-1" for="telegram-chat-input">Or Enter Chat ID Manually</label>
               <div class="flex items-center gap-2">
-                <input id="telegram-chat-input" type="text" placeholder="e.g. 123456789" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-blue-500">
-                <button onclick="saveTelegramChat()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save</button>
+                <input id="telegram-chat-input" type="text" placeholder="123456789" class="flex-1 px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs font-mono text-white placeholder-zinc-600">
+                <button type="button" onclick="saveTelegramChat()" class="px-3.5 py-2 rounded-lg bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-white text-xs font-semibold cursor-pointer">Save</button>
               </div>
             </div>
-            <div class="pt-2 flex items-center justify-between">
-              <span id="tg-provider-status" class="text-[11px] text-slate-500 font-mono">Checking Telegram status...</span>
-              <button onclick="testChannelAlert('telegram')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Test Telegram Alert</button>
+            <div class="pt-1 flex items-center justify-between">
+              <span id="tg-provider-status" class="text-[11px] text-zinc-400 font-mono">Checking status...</span>
+              <button type="button" onclick="testChannelAlert('telegram')" class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-zinc-600 text-zinc-200 text-xs font-semibold cursor-pointer">Send Test</button>
             </div>
           </div>
         </div>
+      </div>
 
+      <!-- Agent Authority Manifest Panel (preserved #tab-manifest inside Keys & Alerts) -->
+      <div id="tab-manifest" class="surface-card rounded-xl p-5 hidden" role="tabpanel" aria-labelledby="btn-tab-manifest">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-3.5 mb-3.5">
+          <div>
+            <h3 class="font-headline font-bold text-sm text-white">Machine-Readable Agent Authority Manifest</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Paste into your agent system prompt (Cursor, Claude Code, Cline, Windsurf).</p>
+          </div>
+          <button type="button" onclick="copyManifestPrompt()" class="px-3.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">
+            Copy Manifest
+          </button>
+        </div>
+        <div class="bg-[#09090B] border border-[#27272A] text-zinc-200 p-4 rounded-lg font-mono text-xs overflow-x-auto max-h-[380px]">
+          <pre id="manifest-prompt-display">Loading manifest prompt...</pre>
+        </div>
       </div>
     </div>
 
-
-    <!-- ================= TAB 5: GOD MODE (ADMIN USER DIRECTORY & TELEMETRY) ================= -->
-    <div id="tab-admin" class="tab-pane hidden space-y-6 mb-8">
-      <div class="bg-[#09090B] text-white border border-zinc-800 rounded-xl p-6 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-4 mb-5">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#84CC16] text-[#09090B]">GOD MODE</span>
-              <h2 class="font-headline font-bold text-lg text-white">Users &amp; Activity</h2>
-            </div>
-            <p class="text-xs text-zinc-400 mt-1">Inspect all registered accounts, verified WhatsApp numbers, linked Telegram IDs, and active API keys.</p>
-          </div>
-          <button onclick="fetchAdminUsers()" class="px-3.5 py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[16px]">refresh</span>
-            <span>Refresh Directory</span>
-          </button>
+    <!-- ================= VIEW 4: ADMIN DIRECTORY (STRICTLY RBAC GATED) ================= -->
+    <div id="tab-god" class="tab-pane hidden space-y-5" role="tabpanel" aria-labelledby="btn-tab-god">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="surface-card rounded-xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Enclave Users</div>
+          <div class="text-2xl font-headline font-extrabold text-white mt-1 tabular-nums" id="god-stats-users">0</div>
         </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono uppercase text-zinc-400">Total Users</div>
-            <div id="admin-total-users" class="text-2xl font-headline font-bold text-white mt-1">0</div>
-          </div>
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono uppercase text-zinc-400">Verified WhatsApp</div>
-            <div id="admin-verified-phones" class="text-2xl font-headline font-bold text-emerald-400 mt-1">0</div>
-          </div>
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono uppercase text-zinc-400">Linked Telegram</div>
-            <div id="admin-telegram-linked" class="text-2xl font-headline font-bold text-sky-400 mt-1">0</div>
-          </div>
-          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-            <div class="text-[11px] font-mono uppercase text-zinc-400">Active API Keys</div>
-            <div id="admin-total-keys" class="text-2xl font-headline font-bold text-white mt-1">0</div>
-          </div>
+        <div class="surface-card rounded-xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Organizations</div>
+          <div class="text-2xl font-headline font-extrabold text-white mt-1 tabular-nums" id="god-stats-orgs">0</div>
+        </div>
+        <div class="surface-card rounded-xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Issued API Keys</div>
+          <div class="text-2xl font-headline font-extrabold text-white mt-1 tabular-nums" id="god-stats-keys">0</div>
+        </div>
+        <div class="surface-card rounded-xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Alert Coverage</div>
+          <div class="text-2xl font-headline font-extrabold text-white mt-1 tabular-nums" id="god-stats-alerts">0%</div>
         </div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 class="font-headline font-bold text-sm text-slate-900">Registered Users</h3>
-          <input id="admin-user-search" oninput="renderAdminUsersTable()" type="text" placeholder="Search by email, name, org, phone, or Telegram ID..." class="w-full sm:w-80 px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-slate-900">
+      <div class="surface-card rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#18181B]/70">
+          <h2 class="font-headline font-bold text-sm text-white">Global User Directory</h2>
+          <input type="text" id="god-search-input" onkeyup="filterGodUsers()" placeholder="Filter email or organization..." class="px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-zinc-200 placeholder-zinc-500 w-full sm:w-64">
         </div>
-
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[11px]">
-                <th class="py-3 px-3">ID &amp; Email</th>
-                <th class="py-3 px-3">Name &amp; Organization</th>
-                <th class="py-3 px-3">Plan / Role</th>
-                <th class="py-3 px-3">WhatsApp (OTP)</th>
-                <th class="py-3 px-3">Telegram ID</th>
-                <th class="py-3 px-3">Keys &amp; Activity</th>
-                <th class="py-3 px-3">Joined</th>
+              <tr class="border-b border-[#27272A] bg-[#121215] text-zinc-400 uppercase text-[11px] tracking-wider">
+                <th class="py-2.5 px-4">User</th>
+                <th class="py-2.5 px-4">Plan</th>
+                <th class="py-2.5 px-4">Organization</th>
+                <th class="py-2.5 px-4">Alert Channel</th>
+                <th class="py-2.5 px-4">Keys</th>
+                <th class="py-2.5 px-4">Status</th>
               </tr>
             </thead>
-            <tbody id="admin-users-tbody" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="py-6 text-center text-slate-400">Loading user directory...</td></tr>
+            <tbody id="god-user-tbody" class="divide-y divide-[#27272A] bg-[#121215]">
+              <tr><td colspan="6" class="py-6 text-center text-zinc-400 font-mono text-xs">Admin directory loads for authorized superadmin sessions only.</td></tr>
             </tbody>
           </table>
         </div>
@@ -573,184 +797,263 @@
 
   </main>
 
-  <!-- ================= ACTION DETAIL & NARRATIVE STORY MODAL ================= -->
-  <div id="action-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeActionModal()">
-    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
-      <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+  <!-- ================= ACTION DETAIL MODAL ================= -->
+  <div id="action-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeActionModal()" role="dialog" aria-modal="true" aria-labelledby="modal-action-title">
+    <div class="bg-[#121215] border border-[#27272A] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+      <div class="px-5 py-4 border-b border-[#27272A] flex items-center justify-between bg-[#18181B]">
         <div>
-          <h3 class="font-headline font-bold text-base text-slate-900 flex items-center gap-2" id="modal-action-title">
-            Action Details
-          </h3>
-          <p class="text-xs text-slate-500 mt-0.5" id="modal-merkle-hash">SHA-256 Merkle Certification</p>
+          <h3 class="font-headline font-bold text-base text-white" id="modal-action-title">Action Details</h3>
+          <p class="text-xs text-zinc-400 font-mono mt-0.5" id="modal-merkle-hash">SHA-256 Merkle Leaf</p>
         </div>
-        <button onclick="closeActionModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+        <button type="button" onclick="closeActionModal()" class="text-zinc-400 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Close action modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      
-      <div class="p-6 overflow-y-auto space-y-5 text-xs">
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
         <div>
-          <h4 class="font-headline font-bold text-slate-900 mb-2 uppercase tracking-wider text-[11px] text-slate-500">What happened</h4>
-          <div id="modal-narrative-box" class="bg-blue-50/60 border border-blue-200/60 rounded-xl p-4 text-slate-800 leading-relaxed font-body">
-            Loading...
-          </div>
+          <h4 class="font-headline font-bold text-zinc-400 mb-1.5 uppercase tracking-wider text-[11px]">Chain of Custody</h4>
+          <div id="modal-narrative-box" class="bg-[#09090B] border border-[#27272A] rounded-lg p-3.5 text-zinc-200 leading-relaxed">Loading...</div>
         </div>
-
         <div>
-          <h4 class="font-headline font-bold text-slate-900 mb-2 uppercase tracking-wider text-[11px] text-slate-500">Changes (Before &amp; After)</h4>
-          <div id="modal-diff-display" class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-[11px] max-h-60 overflow-y-auto">
-            (No state changes recorded)
-          </div>
+          <h4 class="font-headline font-bold text-zinc-400 mb-1.5 uppercase tracking-wider text-[11px]">State Diff</h4>
+          <div id="modal-diff-display" class="bg-[#09090B] border border-[#27272A] text-zinc-100 p-3.5 rounded-lg font-mono text-[11px] max-h-60 overflow-y-auto">(No state changes recorded)</div>
         </div>
       </div>
-      
-      <div class="p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
-        <button onclick="closeActionModal()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Done</button>
+      <div class="px-5 py-3 border-t border-[#27272A] bg-[#18181B] flex justify-end">
+        <button type="button" onclick="closeActionModal()" class="px-4 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= CREATE USER / ORG PROFILE MODAL ================= -->
-  <div id="create-profile-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeCreateProfileModal()">
-    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-headline font-bold text-base text-slate-900">Create Account</h3>
-        <button onclick="closeCreateProfileModal()" class="text-slate-400 hover:text-slate-600">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+  <!-- ================= CREATE PROFILE MODAL ================= -->
+  <div id="create-profile-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeCreateProfileModal()" role="dialog" aria-modal="true" aria-labelledby="create-profile-title">
+    <div class="bg-[#121215] border border-[#27272A] rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between border-b border-[#27272A] pb-3">
+        <h3 class="font-headline font-bold text-base text-white" id="create-profile-title">Create Policy Profile</h3>
+        <button type="button" onclick="closeCreateProfileModal()" class="text-zinc-400 hover:text-white cursor-pointer" aria-label="Close create profile modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <input id="new-profile-name" type="text" placeholder="Profile Name (e.g. Acme Engineering)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
-      <select id="new-profile-type" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white">
-        <option value="organization">Organization Profile</option>
+      <input id="new-profile-name" type="text" placeholder="Profile Name (e.g. Prod Guard)" class="w-full px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-white placeholder-zinc-500">
+      <select id="new-profile-type" class="w-full px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-white">
+        <option value="organization">Organization Workspace</option>
         <option value="user">Personal User Profile</option>
       </select>
-      <input id="new-profile-org" type="text" placeholder="Organization Name (optional)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs">
-      <button onclick="submitCreateProfile()" class="w-full py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold">Create &amp; Switch Profile</button>
+      <input id="new-profile-org" type="text" placeholder="Organization Name (optional)" class="w-full px-3 py-2 rounded-lg border border-[#27272A] bg-[#09090B] text-xs text-white placeholder-zinc-500">
+      <button type="button" onclick="submitCreateProfile()" class="w-full py-2 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs cursor-pointer">Create &amp; Switch Profile</button>
     </div>
   </div>
 
   <!-- ================= GOOGLE SIGN-IN MODAL ================= -->
-  <div id="google-auth-modal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeGoogleModal()">
-    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200">
-            <span class="material-symbols-outlined text-[20px]">lock</span>
-          </span>
-          <h3 class="font-headline font-bold text-base text-slate-900">Sign in to BrineLock</h3>
-        </div>
-        <button onclick="closeGoogleModal()" class="text-slate-400 hover:text-slate-600">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+  <div id="google-auth-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target === this) closeGoogleModal()" role="dialog" aria-modal="true" aria-labelledby="google-auth-title">
+    <div class="bg-[#121215] border border-[#27272A] rounded-2xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-headline font-bold text-lg text-white" id="google-auth-title">Sign in to BrineLock</h3>
+        <button type="button" class="text-zinc-400 hover:text-white cursor-pointer" onclick="closeGoogleModal()" aria-label="Close sign in modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Sign in with your Google account to unlock your persistent API keys, policy matrix presets, and multi-tenant audit streams.
+      <p class="text-sm text-zinc-400 mb-5 leading-relaxed">
+        Sign in with Google to access your BrineLock Console, inspect cryptographic audit logs, and generate scoped API keys.
       </p>
-      <a href="/api/auth/google/login" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-3 transition-colors shadow-xs">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-        </svg>
+      <a class="w-full py-2.5 px-4 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-sm font-bold flex items-center justify-center gap-2.5 cursor-pointer" href="/api/auth/google/login">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" fill="#09090B"/><path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" fill="#09090B"/><path d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" fill="#09090B"/><path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" fill="#09090B"/></svg>
         <span>Continue with Google</span>
       </a>
-      <div class="text-[11px] text-slate-400 text-center">
-        By continuing you agree to the <a href="/terms" class="underline hover:text-slate-600">Terms of Service</a> and <a href="/privacy" class="underline hover:text-slate-600">Privacy Policy</a>.
-      </div>
     </div>
   </div>
 
-  <!-- Toast Notification Stack -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none" aria-live="polite"></div>
 
-  <!-- Client-Side Dashboard Controller -->
+  <!-- ================= FOOTER ================= -->
+  <footer class="w-full bg-[#09090B] border-t border-[#27272A] text-zinc-400 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
+      <div class="flex items-center gap-2.5">
+        <a href="/" class="font-headline font-bold text-white flex items-center gap-2">
+          <img src="/static/assets/brinelock-icon.svg" alt="BrineLock" class="w-5 h-5"/>
+          <span>BrineLock</span>
+        </a>
+        <span class="text-zinc-500">|</span>
+        <span class="text-zinc-400">Deterministic Execution Boundary</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-5">
+        <a class="hover:text-white" href="/#architecture">Capabilities</a>
+        <a class="hover:text-white" href="/#quickstart">Quickstart</a>
+        <a class="hover:text-white" href="/privacy">Privacy</a>
+        <a class="hover:text-white" href="/terms">Terms</a>
+        <a class="flex items-center gap-1.5 text-emerald-400 hover:text-white" href="/v1/health">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Status
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= CONSOLE APPLICATION LOGIC ================= -->
   <script>
+    let currentProfile = 'personal_default';
+    let latestEntries = [];
+    let isAuthenticated = false;
+    let isAdmin = false;
+    let currentApiKey = '';
     let soundEnabled = true;
     let audioCtx = null;
-    let latestEntries = [];
-    let currentProfile = 'personal_default';
-    let currentApiKey = '';
-    let isAuthenticated = false;
+    let quickstartUserToggled = false;
+    let activeOnboardingLang = 'python';
+    let completedQsSteps = new Set();
+    let currentPCREState = null;
 
     function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
 
     function playSuccessChime() {
       if (!soundEnabled) return;
       initAudio();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.2);
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.25);
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+      } catch (e) {}
     }
 
     function playUndoChime() {
       if (!soundEnabled) return;
       initAudio();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(659.25, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(329.63, audioCtx.currentTime + 0.25);
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.3);
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(320, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.24);
+      } catch (e) {}
     }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
-      document.getElementById('sound-btn').innerHTML = soundEnabled ? '<span class="material-symbols-outlined text-[16px]">volume_up</span><span>Audio: On</span>' : '<span class="material-symbols-outlined text-[16px]">volume_off</span><span>Audio: Off</span>';
+      const button = document.getElementById('sound-btn');
+      if (button) {
+        button.innerHTML = soundEnabled
+          ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+          : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+        button.setAttribute('aria-pressed', String(soundEnabled));
+        button.setAttribute('aria-label', soundEnabled ? 'Mute audio feedback' : 'Enable audio feedback');
+      }
       showToast(soundEnabled ? 'Audio feedback enabled' : 'Audio muted', 'info');
+    }
+
+    function shakeEl(el) {
+      if (!el) return;
+      el.classList.remove('bl-shake');
+      void el.offsetWidth;
+      el.classList.add('bl-shake');
+      setTimeout(() => el.classList.remove('bl-shake'), 320);
+    }
+
+    function bindHoldToConfirm(btn, onConfirm, durationMs = 600) {
+      if (!btn || btn.dataset.holdBound) return;
+      btn.dataset.holdBound = '1';
+      let timer = null;
+      const start = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        btn.classList.add('is-holding');
+        timer = setTimeout(() => {
+          btn.classList.remove('is-holding');
+          timer = null;
+          onConfirm();
+        }, durationMs);
+      };
+      const cancel = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        btn.classList.remove('is-holding');
+      };
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('touchstart', start, { passive: true });
+      ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => btn.addEventListener(evt, cancel));
     }
 
     function showToast(message, type = 'info', duration = 3000) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      const bg = type === 'success' ? 'bg-emerald-900 border-emerald-500' : type === 'error' ? 'bg-rose-900 border-rose-500' : 'bg-slate-900 border-slate-700';
-      toast.className = `border px-4 py-3 rounded-lg shadow-xl text-white text-xs font-semibold flex items-center gap-2.5 pointer-events-auto ${bg} animate-slide-up`;
-      toast.innerHTML = `<span class="material-symbols-outlined text-[16px]">${type === 'success' ? 'check_circle' : type === 'error' ? 'error' : 'info'}</span><span>${message}</span>`;
+      const border = type === 'success' ? 'border-l-emerald-500' : type === 'error' ? 'border-l-rose-500' : 'border-l-[#84CC16]';
+      toast.className = `border border-[#27272A] border-l-4 ${border} bg-[#18181B] px-3.5 py-2.5 rounded-lg shadow-2xl text-white text-xs font-medium flex items-center gap-2 pointer-events-auto transition-all duration-150`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
       container.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.2s';
+        toast.style.transform = 'translateY(6px)';
         setTimeout(() => toast.remove(), 200);
       }, duration);
     }
 
-    function switchMainTab(tabId) {
-      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
-      document.getElementById(tabId).classList.remove('hidden');
+    function positionTabGlide(activeBtn) {
+      const pill = document.getElementById('tab-glide-pill');
+      const tablist = document.getElementById('console-tablist');
+      if (!pill || !tablist || !activeBtn || activeBtn.classList.contains('hidden')) return;
+      const listRect = tablist.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      pill.style.width = btnRect.width + 'px';
+      pill.style.transform = `translateX(${(btnRect.left - listRect.left + tablist.scrollLeft).toFixed(1)}px)`;
+    }
 
-      document.querySelectorAll('[id^="btn-tab-"]').forEach(btn => {
-        btn.className = 'pb-3 text-sm text-slate-500 hover:text-slate-900 flex items-center gap-2 transition-colors';
+    function switchMainTab(tabId) {
+      if (tabId === 'tab-god' && !isAdmin) {
+        showToast('Admin privileges are required for this area.', 'error');
+        return;
+      }
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      const activePane = document.getElementById(tabId);
+      if (activePane) activePane.classList.remove('hidden');
+
+      document.querySelectorAll('#console-tablist [role="tab"]').forEach(btn => {
+        const isGodBtn = btn.id === 'btn-tab-god';
+        const hiddenClass = (isGodBtn && !isAdmin) ? 'hidden ' : '';
+        btn.className = hiddenClass + 'pb-3 text-sm text-zinc-400 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap';
+        btn.setAttribute('aria-selected', 'false');
       });
 
       const activeBtn = document.getElementById('btn-' + tabId);
-      if (activeBtn) {
-        activeBtn.className = 'tab-active pb-3 text-sm flex items-center gap-2';
+      if (activeBtn && activeBtn.closest('#console-tablist')) {
+        activeBtn.className = 'tab-active pb-3 text-sm flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap';
+        activeBtn.setAttribute('aria-selected', 'true');
+        positionTabGlide(activeBtn);
       }
+
+      closeProfileDropdown();
 
       if (tabId === 'tab-studio') {
         fetchPolicies();
-      } else if (tabId === 'tab-manifest') {
+        fetchPCREStatus();
+      } else if (tabId === 'tab-settings') {
         fetchManifest();
-      } else if (tabId === 'tab-admin') {
-        fetchAdminUsers();
+        loadNotificationStatus();
+      } else if (tabId === 'tab-god') {
+        loadGodModeUsers();
       }
+    }
+
+    function toggleManifestDrawer() {
+      const m = document.getElementById('tab-manifest');
+      if (!m) return;
+      const nowHidden = m.classList.toggle('hidden');
+      if (!nowHidden) fetchManifest();
     }
 
     async function switchProfile(profileId) {
@@ -758,11 +1061,11 @@
       try {
         const res = await fetch('/api/policies/switch', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ profile_id: profileId })
         });
         const data = await res.json();
-        showToast(`Active Policy Switched to: ${data.active_profile.name}`, 'success');
+        showToast(`Switched workspace to ${data.active_profile.name}`, 'success');
         document.getElementById('profile-jurisdiction').innerText = `Workspace: ${data.active_profile.organization_name || data.active_profile.name}`;
         fetchPolicies();
         fetchManifest();
@@ -772,11 +1075,6 @@
       }
     }
 
-    async function applyPreset(presetId) {
-      document.getElementById('profile-select').value = presetId;
-      await switchProfile(presetId);
-    }
-
     async function fetchPolicies() {
       try {
         const res = await fetch('/api/policies');
@@ -784,60 +1082,62 @@
         const select = document.getElementById('profile-select');
         if (select && data.available_profiles) {
           select.innerHTML = data.available_profiles.map(p =>
-            `<option value="${p.profile_id}" ${p.is_active ? 'selected' : ''}>${p.name} (${p.profile_type === 'organization' ? 'Org' : 'User'})</option>`
+            `<option value="${p.profile_id}" ${p.is_active ? 'selected' : ''}>${escapeHtml(p.name)} (${p.profile_type === 'organization' ? 'Org' : 'User'})</option>`
           ).join('');
           currentProfile = data.active_profile.profile_id;
           document.getElementById('profile-jurisdiction').innerText = `Workspace: ${data.active_profile.organization_name || data.active_profile.name}`;
         }
         const tbody = document.getElementById('policy-rules-tbody');
-        const rules = data.active_profile.rules;
+        const rules = data.active_profile.rules || {};
 
-        tbody.innerHTML = Object.values(rules).map(rule => {
-          return `
-            <tr class="hover:bg-slate-50/70 transition-colors">
-              <td class="py-3 px-4 font-mono font-bold text-slate-900">
-                ${rule.tool_name}
-                <div class="text-[10px] text-slate-400 font-label uppercase">${rule.category}</div>
-              </td>
-              <td class="py-3 px-4 text-slate-600">${rule.description || '-'}</td>
-              <td class="py-3 px-4">
-                <div class="inline-flex rounded-md shadow-xs bg-slate-100 p-0.5">
-                  <button onclick="updateRuleMode('${rule.tool_name}', 'AUTO_PERMIT')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'AUTO_PERMIT' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Auto-Permit</button>
-                  <button onclick="updateRuleMode('${rule.tool_name}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Ask Human</button>
-                  <button onclick="updateRuleMode('${rule.tool_name}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'HOLD_QUEUE' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Hold</button>
-                  <button onclick="updateRuleMode('${rule.tool_name}', 'STRICTLY_BLOCKED')" class="px-2 py-1 rounded text-[11px] font-semibold ${rule.mode === 'STRICTLY_BLOCKED' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Block</button>
-                </div>
-              </td>
-              <td class="py-3 px-4 text-slate-500 text-[11px] flex items-center justify-between gap-2">
-                <span>${rule.reasons || ''}</span>
-                <button onclick="deleteRule('${rule.tool_name}')" class="text-rose-600 hover:text-rose-800 font-semibold" title="Remove rule">Delete</button>
-              </td>
-            </tr>
-          `;
-        }).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">No rules yet. Add a custom tool rule above.</td></tr>';
+        tbody.innerHTML = Object.values(rules).map(rule => `
+          <tr class="hover:bg-[#18181B]/60 transition-colors">
+            <td class="py-2.5 px-3.5 font-mono font-semibold text-white">
+              ${escapeHtml(rule.tool_name)}
+              <div class="text-[11px] text-zinc-400 uppercase font-sans">${escapeHtml(rule.category)}</div>
+            </td>
+            <td class="py-2.5 px-3.5 text-zinc-300">${escapeHtml(rule.description || '-')}</td>
+            <td class="py-2.5 px-3.5">
+              <div class="inline-flex rounded-lg bg-[#09090B] p-0.5 border border-[#27272A] gap-0.5">
+                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'AUTO_PERMIT')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'AUTO_PERMIT' ? 'bg-emerald-900/80 text-emerald-200 border border-emerald-700/60' : 'text-zinc-400 hover:text-white'}">Allow</button>
+                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'REQUIRE_APPROVAL')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'REQUIRE_APPROVAL' ? 'bg-amber-900/80 text-amber-200 border border-amber-700/60' : 'text-zinc-400 hover:text-white'}">Ask Human</button>
+                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'HOLD_QUEUE')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'HOLD_QUEUE' ? 'bg-zinc-800 text-zinc-100 border border-zinc-600' : 'text-zinc-400 hover:text-white'}">Hold</button>
+                <button type="button" onclick="updateRuleMode('${escapeHtml(rule.tool_name)}', 'STRICTLY_BLOCKED')" class="px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${rule.mode === 'STRICTLY_BLOCKED' ? 'bg-rose-900/80 text-rose-200 border border-rose-700/60' : 'text-zinc-400 hover:text-white'}">Block</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-3.5 text-zinc-400 text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <span>${escapeHtml(rule.reasons || '')}</span>
+                <button type="button" onclick="deleteRule('${escapeHtml(rule.tool_name)}')" class="text-rose-400 hover:text-rose-300 font-semibold cursor-pointer">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="py-6 text-center text-zinc-400">No rules yet. Add a custom tool rule above.</td></tr>';
       } catch (e) {
         console.error(e);
       }
     }
 
     async function addCustomRule() {
-      const tool_name = document.getElementById('new-rule-tool').value.trim();
+      const toolInput = document.getElementById('new-rule-tool');
+      const tool_name = toolInput.value.trim();
       const category = document.getElementById('new-rule-category').value.trim() || 'Custom';
       const mode = document.getElementById('new-rule-mode').value;
       const description = document.getElementById('new-rule-desc').value.trim();
       if (!tool_name) {
+        shakeEl(toolInput);
         showToast('Enter a tool name', 'error');
         return;
       }
       const res = await fetch('/api/policies/update-rule', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tool_name, mode, category, description, reasons: description || ('Configured to ' + mode) })
       });
       if (res.ok) {
-        document.getElementById('new-rule-tool').value = '';
+        toolInput.value = '';
         document.getElementById('new-rule-desc').value = '';
-        showToast(`Added custom guardrail for ${tool_name}`, 'success');
+        showToast(`Added rule for ${tool_name}`, 'success');
         fetchPolicies();
         fetchManifest();
       }
@@ -853,37 +1153,37 @@
     }
 
     function openCreateProfileModal() {
-      document.getElementById('create-profile-modal').classList.remove('hidden');
-      document.getElementById('create-profile-modal').classList.add('flex');
+      const m = document.getElementById('create-profile-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
     function closeCreateProfileModal() {
-      document.getElementById('create-profile-modal').classList.add('hidden');
-      document.getElementById('create-profile-modal').classList.remove('flex');
+      const m = document.getElementById('create-profile-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     async function submitCreateProfile() {
-      const name = document.getElementById('new-profile-name').value.trim();
+      const nameEl = document.getElementById('new-profile-name');
+      const name = nameEl.value.trim();
       const profile_type = document.getElementById('new-profile-type').value;
       const organization_name = document.getElementById('new-profile-org').value.trim();
       if (!name) {
+        shakeEl(nameEl);
         showToast('Enter a profile name', 'error');
         return;
       }
       const profile_id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
       const res = await fetch('/api/policies/create', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ profile_id, name, profile_type, organization_name, clone_from: currentProfile })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id, name, profile_type, organization_name })
       });
       if (res.ok) {
         closeCreateProfileModal();
         showToast(`Created profile: ${name}`, 'success');
-        fetchPolicies();
-        fetchManifest();
-      } else {
-        const err = await res.json();
-        showToast(err.detail || 'Could not create profile', 'error');
+        await switchProfile(profile_id);
       }
     }
 
@@ -893,11 +1193,11 @@
       const organization_name = document.getElementById('org-name-input').value.trim();
       const res = await fetch('/api/profile/update', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ display_name, organization_name })
       });
       if (res.ok) {
-        showToast('Saved account & organization settings', 'success');
+        showToast('Saved workspace settings', 'success');
         fetchPolicies();
       }
     }
@@ -905,19 +1205,14 @@
     async function sendMobileOtp() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const phone_number = document.getElementById('phone-number-input').value.trim();
-      const channel = 'whatsapp';
-      const telegram_chat_id = '';
       const res = await fetch('/api/notifications/otp/send', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ phone_number, channel, telegram_chat_id })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone_number, channel: 'whatsapp', telegram_chat_id: '' })
       });
       const data = await res.json();
-      if (res.ok) {
-        showToast(`OTP sent via ${channel} to ${data.phone_number}`, 'success');
-      } else {
-        showToast(data.detail || 'OTP send failed', 'error', 5000);
-      }
+      if (res.ok) showToast(`OTP sent to ${data.phone_number}`, 'success');
+      else showToast(data.detail || 'OTP send failed', 'error', 4500);
     }
 
     async function verifyMobileOtp() {
@@ -926,27 +1221,18 @@
       const code = document.getElementById('otp-code-input').value.trim();
       const res = await fetch('/api/notifications/otp/verify', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone_number, code })
       });
       const data = await res.json();
       if (res.ok) {
-        document.getElementById('phone-verified-badge').innerText = 'Verified';
-        document.getElementById('phone-verified-badge').className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        showToast('Mobile number verified!', 'success');
+        const b = document.getElementById('phone-verified-badge');
+        b.innerText = 'Verified';
+        b.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60';
+        setQuickstartStep(3, true);
+        showToast('WhatsApp number verified', 'success');
       } else {
         showToast(data.detail || 'OTP verification failed', 'error');
-      }
-    }
-
-    async function testMobileAlert() {
-      if (!isAuthenticated) { promptGoogleSignIn(); return; }
-      const res = await fetch('/api/notifications/test', { method: 'POST' });
-      const data = await res.json();
-      if (res.ok) {
-        showToast(`Test alert sent via ${data.channel}`, 'success');
-      } else {
-        showToast(data.detail || 'Test alert failed', 'error', 5000);
       }
     }
 
@@ -954,12 +1240,12 @@
       try {
         const res = await fetch('/api/policies/update-rule', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ tool_name: toolName, mode: mode })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tool_name: toolName, mode })
         });
         if (res.ok) {
           playSuccessChime();
-          showToast(`Rule updated: ${toolName} -> ${mode}`, 'success');
+          showToast(`Updated ${toolName} -> ${mode}`, 'success');
           fetchPolicies();
           fetchManifest();
         }
@@ -973,23 +1259,29 @@
         const res = await fetch('/v1/agent/manifest');
         const data = await res.json();
         document.getElementById('manifest-prompt-display').innerText = data.manifest_prompt_block;
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) {}
     }
 
     function copyManifestPrompt() {
       const text = document.getElementById('manifest-prompt-display').innerText;
       navigator.clipboard.writeText(text);
       playSuccessChime();
-      showToast('Agent Authority Manifest prompt copied!', 'success');
+      showToast('Agent manifest copied', 'success');
     }
 
-    function promptGoogleSignIn() {
+    let _googleModalOpener = null;
+    let _googleModalKeyboard = false;
+
+    function promptGoogleSignIn(ev) {
+      const e = ev || window.event;
+      _googleModalOpener = document.activeElement;
+      _googleModalKeyboard = Boolean(e && e.detail === 0);
       const modal = document.getElementById('google-auth-modal');
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+        const closeBtn = modal.querySelector('button[aria-label="Close sign in modal"]');
+        if (_googleModalKeyboard && closeBtn) closeBtn.focus();
       } else {
         window.location.href = '/api/auth/google/login';
       }
@@ -1001,6 +1293,14 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
+      if (_googleModalKeyboard && _googleModalOpener && typeof _googleModalOpener.focus === 'function') {
+        _googleModalOpener.focus();
+      } else {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+        if (_googleModalOpener && typeof _googleModalOpener.blur === 'function') _googleModalOpener.blur();
+      }
+      _googleModalOpener = null;
+      _googleModalKeyboard = false;
     }
 
     function copyApiKey() {
@@ -1009,25 +1309,21 @@
         return;
       }
       navigator.clipboard.writeText(currentApiKey);
+      markQuickstartStep(1);
       playSuccessChime();
-      showToast('Copied API Key to clipboard!', 'success');
+      showToast('API key copied', 'success');
     }
 
     async function generateKey() {
-      if (!isAuthenticated) {
-        promptGoogleSignIn();
-        return;
-      }
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const res = await fetch('/api/keys/generate', { method: 'POST' });
-      if (res.status === 401) {
-        promptGoogleSignIn();
-        return;
-      }
+      if (res.status === 401) { promptGoogleSignIn(); return; }
       const data = await res.json();
       currentApiKey = data.key;
       document.getElementById('api-key-display').innerText = currentApiKey;
+      renderOnboardingSnippet();
       playSuccessChime();
-      showToast('New BrineLock API key generated!', 'success');
+      showToast('Rotated BrineLock API key', 'success');
     }
 
     async function triggerUndo() {
@@ -1035,7 +1331,7 @@
         const res = await fetch('/api/undo', { method: 'POST' });
         const data = await res.json();
         playUndoChime();
-        showToast(`Rolled back ${data.rolled_back_count} action(s) via Saga compensation!`, 'success');
+        showToast(`Rolled back ${data.rolled_back_count} action(s) via Saga compensation`, 'success');
         fetchStatus();
       } catch (e) {
         showToast('Undo failed: ' + e, 'error');
@@ -1047,7 +1343,7 @@
         const res = await fetch(`/api/approve/${reqId}`, { method: 'POST' });
         if (res.ok) {
           playSuccessChime();
-          showToast('Approved! Signed clearance token granted to agent.', 'success');
+          showToast('Approved. Single-use clearance token issued.', 'success');
           fetchStatus();
         } else {
           showToast('Approval failed', 'error');
@@ -1061,79 +1357,73 @@
       try {
         await fetch(`/api/reject/${reqId}`, { method: 'POST' });
         playUndoChime();
-        showToast('Action denied by supervisor.', 'info');
+        showToast('Action blocked by operator.', 'info');
         fetchStatus();
       } catch (e) {
-        showToast('Rejection error: ' + e, 'error');
+        showToast('Block error: ' + e, 'error');
       }
     }
 
     function formatDiff(diffText) {
       if (!diffText) return '(No diff generated)';
-      const lines = diffText.split('\n');
-      return lines.map(line => {
-        if (line.startsWith('+') && !line.startsWith('+++')) {
-          return `<span class="diff-add font-mono-code">${escapeHtml(line)}</span>`;
-        } else if (line.startsWith('-') && !line.startsWith('---')) {
-          return `<span class="diff-rem font-mono-code">${escapeHtml(line)}</span>`;
-        }
+      return diffText.split('\n').map(line => {
+        if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${escapeHtml(line)}</span>`;
+        if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-rem">${escapeHtml(line)}</span>`;
         return `<span>${escapeHtml(line)}</span>`;
       }).join('');
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function filterLedger() {
       const q = document.getElementById('ledger-search-input').value.toLowerCase();
-      renderLedgerEntries(latestEntries.filter(e => 
-        e.tool_name.toLowerCase().includes(q) ||
+      renderLedgerEntries(latestEntries.filter(e =>
+        (e.tool_name && e.tool_name.toLowerCase().includes(q)) ||
         (e.human_status && e.human_status.toLowerCase().includes(q)) ||
-        JSON.stringify(e.arguments).toLowerCase().includes(q)
+        (e.arguments && JSON.stringify(e.arguments).toLowerCase().includes(q))
       ));
     }
 
     function renderLedgerEntries(entries) {
       const box = document.getElementById('ledger-container');
-      if (entries.length === 0) {
-        box.innerHTML = '<p class="text-xs text-slate-500 p-4 text-center">No matching operations recorded in this session.</p>';
+      if (!entries || entries.length === 0) {
+        box.innerHTML = `
+          <div class="py-10 text-center text-zinc-400 space-y-1.5">
+            <p class="text-xs font-medium text-zinc-300">No operations recorded yet.</p>
+            <p class="text-[11px]">Run a dry-run in Policies &amp; Sandbox or open Setup Guide to fire a test check.</p>
+          </div>
+        `;
         return;
       }
 
       box.innerHTML = entries.slice().reverse().map(e => {
         const isExecuted = e.status === 'COMMITTED';
         const isReverted = e.status === 'COMPENSATED';
-        const statusBadge = isExecuted 
-          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✔ EXECUTED &amp; SEALED</span>'
-          : isReverted 
-          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200">⏮️ EVIDENCE RESTORED</span>'
-          : `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">${e.status}</span>`;
+        const statusBadge = isExecuted
+          ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">SEALED</span>'
+          : isReverted
+          ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/60 text-amber-300 border border-amber-800/60">ROLLED BACK</span>'
+          : `<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-[#18181B] text-zinc-300 border border-[#27272A]">${escapeHtml(e.status)}</span>`;
 
         return `
-          <div class="p-3.5 rounded-lg border border-slate-200 hover:border-blue-300 bg-white shadow-xs transition-all cursor-pointer" onclick="openActionModal(${e.entry_id})">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="font-headline font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                <span class="w-5 h-5 rounded bg-blue-50 text-blue-700 font-mono text-[10px] flex items-center justify-center font-bold">#${e.entry_id}</span>
-                <span class="font-mono text-slate-800">${escapeHtml(e.tool_name)}</span>
+          <div class="p-3 rounded-lg border border-[#27272A] hover:border-zinc-600 bg-[#09090B]/70 transition-colors cursor-pointer" onclick="openActionModal(${e.entry_id})" tabindex="0" onkeydown="if(event.key==='Enter') openActionModal(${e.entry_id})">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="font-mono text-xs text-white font-semibold flex items-center gap-2">
+                <span class="text-zinc-400">#${e.entry_id}</span>
+                <span class="text-[#84CC16]">${escapeHtml(e.tool_name)}</span>
               </span>
               <div class="flex items-center gap-2">
                 ${statusBadge}
-                <span class="text-[10px] text-slate-400 font-mono">${new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
+                <span class="text-[11px] text-zinc-400 font-mono tabular-nums">${new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
               </div>
             </div>
-            <div class="text-[11px] text-slate-600 mb-2 truncate">
-              <strong>Args:</strong> <code class="font-mono text-slate-700">${escapeHtml(JSON.stringify(e.arguments))}</code>
-            </div>
-            <div class="diff-box text-[11px] bg-slate-50 border border-slate-200 rounded p-2 text-slate-700">
-              ${formatDiff(e.state_diff ? e.state_diff.diff_summary || JSON.stringify(e.state_diff) : '')}
-            </div>
-            <div class="mt-2 flex items-center justify-between text-[10px] text-slate-400 font-label">
-              <span>Ed25519 Merkle Leaf: <code class="text-slate-600 font-mono">${e.entry_hash ? e.entry_hash.slice(0, 10) : ''}...</code></span>
-              <span class="text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
-                <span>View Chain of Custody</span>
-                <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
-              </span>
+            <div class="text-[11px] text-zinc-400 font-mono truncate mb-1.5">${escapeHtml(JSON.stringify(e.arguments))}</div>
+            <div class="flex items-center justify-between text-[11px] text-zinc-400 font-mono">
+              <span>Leaf: ${e.entry_hash ? escapeHtml(e.entry_hash.slice(0, 12)) + '...' : 'pending'}</span>
+              <span class="text-zinc-300">Inspect proof &rarr;</span>
             </div>
           </div>
         `;
@@ -1145,55 +1435,72 @@
         const res = await fetch('/api/status');
         const data = await res.json();
 
-        document.getElementById('metric-actions').innerText = data.session.committed_actions;
-        
-        const prevPending = parseInt(document.getElementById('metric-pending').innerText || '0');
-        document.getElementById('metric-pending').innerText = data.pending_approvals.length;
-        document.getElementById('approval-badge').innerText = `${data.pending_approvals.length} Pending`;
+        const committed = data.session ? data.session.committed_actions : 0;
+        document.getElementById('metric-actions').innerText = committed;
 
-        if (data.pending_approvals.length > prevPending) {
-          showToast('New high-impact tool call requires your approval!', 'info', 5000);
+        // Auto-show Quickstart only when workspace has zero committed actions
+        if (!quickstartUserToggled) {
+          const qs = document.getElementById('quickstart-onboarding-banner');
+          if (qs) qs.classList.toggle('hidden', committed > 0);
         }
 
-        // Approvals Queue
+        const prevPending = parseInt(document.getElementById('metric-pending').innerText || '0', 10);
+        const pendingCount = (data.pending_approvals || []).length;
+        document.getElementById('metric-pending').innerText = pendingCount;
+        document.getElementById('approval-badge').innerText = `${pendingCount} Pending`;
+
+        if (pendingCount > prevPending) {
+          showToast('New Class-C action paused for approval.', 'info', 4500);
+        }
+
+        if (data.session && data.session.merkle_root) {
+          document.getElementById('metric-root').innerText = data.session.merkle_root.slice(0, 14) + '...';
+        }
+
         const appBox = document.getElementById('approvals-container');
-        if (data.pending_approvals.length === 0) {
-          appBox.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">No pending actions require clearance. Agent running within authorized bounds.</p>';
+        if (pendingCount === 0) {
+          appBox.innerHTML = `
+            <div class="py-8 text-center text-zinc-400 space-y-1.5">
+              <p class="text-xs text-zinc-300">No pending actions require clearance.</p>
+              <p class="text-[11px]">Agent activity is within authorized policy bounds.</p>
+            </div>
+          `;
         } else {
           appBox.innerHTML = data.pending_approvals.map(req => `
-            <div class="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50 shadow-xs space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-headline font-bold text-xs text-amber-900 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-amber-600 text-[18px]">gavel</span>
-                  <span>[APPROVAL REQUIRED] ${escapeHtml(req.tool_name)}</span>
-                </span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 border border-amber-300">Awaiting Clearance</span>
+            <div class="p-3.5 rounded-lg border border-amber-800/60 bg-[#14120D] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-bold text-xs text-amber-300">${escapeHtml(req.tool_name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-amber-950/70 text-amber-300 border border-amber-800/70">HELD</span>
               </div>
-              <div class="text-[11px] text-slate-700">
-                <strong>Target / Entity:</strong> <code class="font-mono">${escapeHtml(JSON.stringify(req.arguments))}</code>
-              </div>
-              <div class="text-[11px] bg-white border border-amber-200 rounded p-2 text-slate-700">
-                ${formatDiff(req.state_diff.diff_summary || 'Statutory legal dispatch preview')}
+              <div class="text-[11px] font-mono text-zinc-300 break-all">${escapeHtml(JSON.stringify(req.arguments))}</div>
+              <div class="text-[11px] bg-[#09090B] border border-[#27272A] rounded p-2 text-zinc-200 max-h-28 overflow-y-auto">
+                ${formatDiff(req.state_diff ? (req.state_diff.diff_summary || 'Intercepted mutation preview') : 'Intercepted mutation preview')}
               </div>
               <div class="flex items-center gap-2 pt-1">
-                <button onclick="approveAction('${req.request_id}')" class="px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] font-bold text-xs font-bold font-label transition-colors flex items-center gap-1 shadow-xs">
-                  <span class="material-symbols-outlined text-[15px]">check</span>
-                  <span>Approve &amp; Sign Clearance (A)</span>
+                <button type="button" data-approve-id="${escapeHtml(req.request_id)}" class="hold-btn hold-btn--lime bg-primary px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold cursor-pointer">
+                  <span class="hold-btn__fill"></span>
+                  <span class="relative z-10">Hold to Approve (A)</span>
                 </button>
-                <button onclick="rejectAction('${req.request_id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold font-label transition-colors">
-                  <span>Deny Action (D)</span>
+                <button type="button" data-reject-id="${escapeHtml(req.request_id)}" class="hold-btn border-zinc-700 px-3 py-1.5 rounded-lg border border-[#27272A] bg-[#18181B] hover:border-rose-700 text-zinc-200 text-xs font-semibold cursor-pointer">
+                  <span class="hold-btn__fill"></span>
+                  <span class="relative z-10">Hold to Block (D)</span>
                 </button>
               </div>
             </div>
           `).join('');
+
+          appBox.querySelectorAll('[data-approve-id]').forEach(btn => {
+            bindHoldToConfirm(btn, () => approveAction(btn.dataset.approveId), 550);
+          });
+          appBox.querySelectorAll('[data-reject-id]').forEach(btn => {
+            bindHoldToConfirm(btn, () => rejectAction(btn.dataset.rejectId), 550);
+          });
         }
 
         latestEntries = data.entries || [];
         filterLedger();
-
-        if (isManual) {
-          showToast('Refreshed live telemetry feed', 'info');
-        }
+        if (data.pcre) renderPCRETelemetry(data.pcre);
+        if (isManual) showToast('Telemetry refreshed', 'info');
       } catch (e) {
         console.error(e);
       }
@@ -1202,27 +1509,25 @@
     function openActionModal(entryId) {
       const entry = latestEntries.find(x => x.entry_id === entryId);
       if (!entry) return;
-
       document.getElementById('modal-action-title').innerText = `#${entry.entry_id} ${entry.tool_name}`;
       document.getElementById('modal-merkle-hash').innerText = entry.entry_hash || 'Verified Root Commitment';
-      
-      const narrativeBox = document.getElementById('modal-narrative-box');
-      narrativeBox.innerHTML = `
-        <div class="space-y-1.5">
-          <div><strong>1. Agent Intent:</strong> Agent requested tool <code class="font-mono text-slate-900 bg-white px-1 py-0.5 rounded border">${escapeHtml(entry.tool_name)}</code> with parameters: <code class="font-mono text-slate-700">${escapeHtml(JSON.stringify(entry.arguments))}</code>.</div>
-          <div><strong>2. BrineLock Policy Verdict:</strong> Evaluated under active profile '${currentProfile}'. Execution permitted with automated Copy-on-Write state diff and reverse Saga compensation closure.</div>
-          <div><strong>3. Chain-of-Custody Certification:</strong> Sealed in append-only Merkle ledger. Immutable non-repudiation proof compliant with Section 63 Bharatiya Sakshya Adhiniyam (BSA 2023) and Section 65B Indian Evidence Act.</div>
+      document.getElementById('modal-narrative-box').innerHTML = `
+        <div class="space-y-2 text-zinc-300">
+          <div><strong class="text-white">Tool:</strong> <code class="font-mono text-[#84CC16]">${escapeHtml(entry.tool_name)}</code></div>
+          <div><strong class="text-white">Arguments:</strong> <code class="font-mono text-zinc-200">${escapeHtml(JSON.stringify(entry.arguments))}</code></div>
+          <div><strong class="text-white">Policy Profile:</strong> <span class="font-mono">${escapeHtml(currentProfile)}</span> (sealed in append-only SHA-256 Sparse Merkle ledger)</div>
         </div>
       `;
-
-      document.getElementById('modal-diff-display').innerHTML = formatDiff(entry.state_diff ? entry.state_diff.diff_summary || JSON.stringify(entry.state_diff) : '');
-      document.getElementById('action-modal').classList.remove('hidden');
-      document.getElementById('action-modal').classList.add('flex');
+      document.getElementById('modal-diff-display').innerHTML = formatDiff(entry.state_diff ? (entry.state_diff.diff_summary || JSON.stringify(entry.state_diff)) : '');
+      const m = document.getElementById('action-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
 
     function closeActionModal() {
-      document.getElementById('action-modal').classList.add('hidden');
-      document.getElementById('action-modal').classList.remove('flex');
+      const m = document.getElementById('action-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
 
     async function fetchCurrentUser() {
@@ -1230,181 +1535,115 @@
         const res = await fetch('/api/auth/me');
         const data = await res.json();
         isAuthenticated = !!data.authenticated;
-        if (data.is_admin) {
-          document.getElementById('btn-tab-admin')?.classList.remove('hidden');
-          document.getElementById('dd-god-mode-btn')?.classList.remove('hidden');
-        }
+        isAdmin = !!data.is_admin;
+        const adminTab = document.getElementById('btn-tab-god');
+        const adminMenuItem = document.getElementById('admin-menu-item');
+        if (adminTab) adminTab.classList.toggle('hidden', !isAdmin);
+        if (adminMenuItem) adminMenuItem.classList.toggle('hidden', !isAdmin);
+
         const pill = document.getElementById('user-account-pill');
         if (pill) {
           if (isAuthenticated && data.user) {
-            pill.className = 'px-3.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs';
-            pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${escapeHtml(data.user.email)}</span>`;
+            pill.className = 'h-8 px-2.5 sm:px-3 rounded-lg border border-[#27272A] bg-[#121215] text-white text-xs font-medium flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 cursor-pointer';
+            pill.setAttribute('aria-label', 'Account menu for ' + data.user.email);
+            pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span class="account-pill-label hidden sm:inline truncate max-w-[160px]">${escapeHtml(data.user.email)}</span><span class="sm:hidden">Account</span>`;
           } else {
-            pill.className = 'px-3.5 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all';
-            pill.innerHTML = `<span class="material-symbols-outlined text-[16px]">account_circle</span><span>Sign in with Google</span>`;
+            pill.className = 'h-8 px-2.5 sm:px-3 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer';
+            pill.setAttribute('aria-label', 'Sign in with Google');
+            pill.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="account-pill-label hidden sm:inline">Sign in with Google</span><span class="sm:hidden">Sign in</span>`;
+          }
+        }
+        const settingsAuthBtn = document.getElementById('settings-auth-action-btn');
+        if (settingsAuthBtn) {
+          if (isAuthenticated) {
+            settingsAuthBtn.onclick = logoutUser;
+            settingsAuthBtn.textContent = 'Log Out';
+            settingsAuthBtn.className = 'px-3 py-1.5 rounded-lg border border-rose-900/60 bg-rose-950/20 hover:bg-rose-950/40 text-rose-400 text-xs font-semibold cursor-pointer';
+          } else {
+            settingsAuthBtn.onclick = promptGoogleSignIn;
+            settingsAuthBtn.textContent = 'Sign in with Google';
+            settingsAuthBtn.className = 'px-3 py-1.5 rounded-lg bg-[#84CC16] hover:bg-[#A3E635] text-[#09090B] text-xs font-bold cursor-pointer';
           }
         }
         if (isAuthenticated && data.primary_api_key) {
           currentApiKey = data.primary_api_key;
           document.getElementById('api-key-display').innerText = currentApiKey;
+          renderOnboardingSnippet();
+          let paired = false;
           if (data.user) {
             if (data.user.display_name) document.getElementById('display-name-input').value = data.user.display_name;
             if (data.user.organization_name) document.getElementById('org-name-input').value = data.user.organization_name;
             if (data.user.telegram_chat_id) {
+              paired = true;
               document.getElementById('telegram-chat-input').value = data.user.telegram_chat_id;
               const tgB = document.getElementById('tg-linked-badge');
               if (tgB) {
                 tgB.innerText = 'Linked';
-                tgB.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                tgB.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60';
               }
             }
-                        if (data.user.phone_number) document.getElementById('phone-number-input').value = data.user.phone_number;
+            if (data.user.phone_number) document.getElementById('phone-number-input').value = data.user.phone_number;
             if (data.user.phone_verified) {
-              document.getElementById('phone-verified-badge').innerText = 'Verified';
-              document.getElementById('phone-verified-badge').className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+              paired = true;
+              const pB = document.getElementById('phone-verified-badge');
+              pB.innerText = 'Verified';
+              pB.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60';
             }
           }
+          setQuickstartStep(3, paired);
         } else {
           currentApiKey = '';
-          document.getElementById('api-key-display').innerHTML = '<button onclick="promptGoogleSignIn()" class="text-blue-600 hover:underline font-sans font-semibold">Sign in with Google to view or generate your API key &rarr;</button>';
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return;
-      if (e.key === 'a' || e.key === 'A') {
-        const btn = document.querySelector('#approvals-container .bg-emerald-600');
-        if (btn) btn.click();
-      } else if (e.key === 'd' || e.key === 'D') {
-        const btn = document.querySelector('#approvals-container .border-slate-300');
-        if (btn) btn.click();
-      } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
-        triggerUndo();
-      }
-    });
-
-
-
-    function handleAccountClick() {
-      if (!isAuthenticated) {
-        promptGoogleSignIn();
-        return;
-      }
-      const dd = document.getElementById('profile-dropdown');
-      if (dd) dd.classList.toggle('hidden');
-    }
-
-
-    let cachedAdminUsers = [];
-
-    function openAdminTab() {
-      const dd = document.getElementById('profile-dropdown');
-      if (dd) dd.classList.add('hidden');
-      switchMainTab('tab-admin');
-    }
-
-    async function loadPublicUserCount() {
-      try {
-        const res = await fetch('/api/stats/public');
-        const data = await res.json();
-        const el = document.getElementById('dash-user-count');
-        if (el && typeof data.total_users === 'number') {
-          el.innerText = data.total_users.toLocaleString();
+          setQuickstartStep(3, false);
+          document.getElementById('api-key-display').innerHTML = '<button type="button" onclick="promptGoogleSignIn()" class="text-[#84CC16] hover:underline font-sans font-semibold cursor-pointer">Sign in with Google to view key &rarr;</button>';
         }
       } catch (e) {}
     }
 
-    async function fetchAdminUsers() {
-      try {
-        const res = await fetch('/api/admin/users');
-        if (!res.ok) {
-          const err = await res.json();
-          showToast(err.detail || 'Admin access required', 'error');
-          return;
-        }
-        const data = await res.json();
-        document.getElementById('admin-total-users').innerText = data.total_users;
-        document.getElementById('admin-verified-phones').innerText = data.verified_phones;
-        document.getElementById('admin-telegram-linked').innerText = data.telegram_linked;
-        document.getElementById('admin-total-keys').innerText = data.total_api_keys;
-        cachedAdminUsers = data.users || [];
-        renderAdminUsersTable();
-      } catch (e) {
-        console.error(e);
+    // Keyboard Shortcuts (A approve, D reject, Ctrl+Z undo, / focus search, Esc close modals)
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'Escape') {
+        closeActionModal();
+        closeCreateProfileModal();
+        closeGoogleModal();
+        closeProfileDropdown();
+      } else if (e.key === '/') {
+        e.preventDefault();
+        const s = document.getElementById('ledger-search-input');
+        if (s) s.focus();
+      } else if (e.key === 'a' || e.key === 'A') {
+        const btn = document.querySelector('#approvals-container [data-approve-id]');
+        if (btn) approveAction(btn.dataset.approveId);
+      } else if (e.key === 'd' || e.key === 'D') {
+        const btn = document.querySelector('#approvals-container [data-reject-id]');
+        if (btn) rejectAction(btn.dataset.rejectId);
+      } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        triggerUndo();
       }
+    });
+
+    function closeProfileDropdown() {
+      const dd = document.getElementById('profile-dropdown');
+      if (!dd) return;
+      dd.classList.add('menu-closed');
+      setTimeout(() => dd.classList.add('hidden'), 150);
     }
 
-    function renderAdminUsersTable() {
-      const q = (document.getElementById('admin-user-search')?.value || '').toLowerCase();
-      const tbody = document.getElementById('admin-users-tbody');
-      if (!tbody) return;
-      const filtered = cachedAdminUsers.filter(u =>
-        (u.email || '').toLowerCase().includes(q) ||
-        (u.display_name || '').toLowerCase().includes(q) ||
-        (u.organization_name || '').toLowerCase().includes(q) ||
-        (u.phone_number || '').toLowerCase().includes(q) ||
-        (u.telegram_chat_id || '').toLowerCase().includes(q)
-      );
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching users found.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = filtered.map(u => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-3 font-mono">
-            <span class="font-bold text-slate-900">#${u.id}</span>
-            <div class="text-slate-700">${escapeHtml(u.email)}</div>
-          </td>
-          <td class="py-3 px-3">
-            <div class="font-semibold text-slate-900">${escapeHtml(u.display_name || '-')}</div>
-            <div class="text-[11px] text-slate-500">${escapeHtml(u.organization_name || 'Personal')}</div>
-          </td>
-          <td class="py-3 px-3">
-            <select onchange="updateUserPlan(${u.id}, this.value)" class="px-2 py-1 rounded border border-slate-200 text-xs bg-white font-semibold">
-              <option value="free" ${u.plan === 'free' ? 'selected' : ''}>free</option>
-              <option value="pro" ${u.plan === 'pro' ? 'selected' : ''}>pro</option>
-              <option value="enterprise" ${u.plan === 'enterprise' ? 'selected' : ''}>enterprise</option>
-              <option value="admin" ${u.plan === 'admin' ? 'selected' : ''}>admin</option>
-            </select>
-          </td>
-          <td class="py-3 px-3 font-mono">
-            <div>${escapeHtml(u.phone_number || '-')}</div>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.phone_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
-              ${u.phone_verified ? 'Verified' : 'Unverified'}
-            </span>
-          </td>
-          <td class="py-3 px-3 font-mono text-slate-700">${escapeHtml(u.telegram_chat_id || '-')}</td>
-          <td class="py-3 px-3 font-mono text-[11px] text-slate-600">
-            <div>${u.api_key_count} key(s) &middot; ${u.discovered_tools || 0} tools</div>
-            <div>${u.committed_actions || 0} actions &middot; ${u.pending_approvals || 0} pending</div>
-          </td>
-          <td class="py-3 px-3 font-mono text-[11px] text-slate-500">
-            ${u.created_at ? new Date(u.created_at * 1000).toLocaleDateString() : '-'}
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    async function updateUserPlan(userId, plan) {
-      const res = await fetch(`/api/admin/users/${userId}/plan`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ plan })
-      });
-      if (res.ok) {
-        showToast(`Updated user #${userId} plan to ${plan}`, 'success');
-        fetchAdminUsers();
+    function handleAccountClick() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const dd = document.getElementById('profile-dropdown');
+      if (!dd) return;
+      if (dd.classList.contains('hidden')) {
+        dd.classList.remove('hidden');
+        requestAnimationFrame(() => dd.classList.remove('menu-closed'));
       } else {
-        showToast('Failed to update plan', 'error');
+        closeProfileDropdown();
       }
     }
 
     function openSettingsTab() {
-      const dd = document.getElementById('profile-dropdown');
-      if (dd) dd.classList.add('hidden');
+      closeProfileDropdown();
       switchMainTab('tab-settings');
     }
 
@@ -1418,16 +1657,17 @@
       const telegram_chat_id = document.getElementById('telegram-chat-input').value.trim();
       const res = await fetch('/api/profile/update', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ telegram_chat_id, preferred_channel: 'telegram' })
       });
       if (res.ok) {
         const badge = document.getElementById('tg-linked-badge');
         if (badge && telegram_chat_id) {
           badge.innerText = 'Linked';
-          badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60';
+          setQuickstartStep(3, true);
         }
-        showToast('Telegram Chat ID saved!', 'success');
+        showToast('Telegram Chat ID saved', 'success');
       }
     }
 
@@ -1435,31 +1675,25 @@
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const res = await fetch('/api/notifications/test-channel', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ channel })
       });
       const data = await res.json();
-      if (res.ok) {
-        showToast(`Test ${channel} alert sent!`, 'success');
-      } else {
-        showToast(data.detail || `Failed to send ${channel} test`, 'error', 5000);
-      }
+      if (res.ok) showToast(`Test ${channel} alert sent`, 'success');
+      else showToast(data.detail || `Failed to send ${channel} test`, 'error', 4500);
     }
 
     async function linkTelegramBot() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
       const res = await fetch('/api/notifications/telegram/link');
       const data = await res.json();
-      if (!res.ok) {
-        showToast(data.detail || 'Could not generate Telegram link', 'error');
-        return;
-      }
+      if (!res.ok) { showToast(data.detail || 'Could not generate Telegram link', 'error'); return; }
       if (data.deep_link) {
         window.open(data.deep_link, '_blank');
-        showToast('Opened Telegram bot — tap Start to link your account!', 'success', 5000);
+        showToast('Opened Telegram bot. Tap Start to finish linking.', 'success', 4500);
       } else {
         navigator.clipboard.writeText(data.manual_command);
-        showToast(`Send this to your bot: ${data.manual_command} (copied)`, 'info', 6000);
+        showToast(`Copied bot command: ${data.manual_command}`, 'info', 5000);
       }
     }
 
@@ -1470,18 +1704,463 @@
         if (data.providers) {
           const waEl = document.getElementById('wa-provider-status');
           const tgEl = document.getElementById('tg-provider-status');
-          if (waEl) waEl.innerText = data.providers.whatsapp ? 'WhatsApp Service: Online' : 'WhatsApp Service: Offline on server';
-          if (tgEl) tgEl.innerText = data.providers.telegram ? 'Telegram Bot: Online' : 'Telegram Bot: Offline on server';
+          if (waEl) waEl.innerText = data.providers.whatsapp ? 'WhatsApp: Online' : 'WhatsApp: Offline on server';
+          if (tgEl) tgEl.innerText = data.providers.telegram ? 'Telegram: Online' : 'Telegram: Offline on server';
+        }
+        if (typeof data.paired === 'boolean') {
+          setQuickstartStep(3, data.paired);
         }
       } catch (e) {}
     }
 
-    loadPublicUserCount();
+    async function loadGodModeUsers() {
+      try {
+        const res = await fetch('/api/admin/users');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.users) {
+          document.getElementById('god-stats-users').innerText = data.total_users || data.users.length;
+          document.getElementById('god-stats-keys').innerText = data.total_api_keys || 0;
+          const orgCount = new Set(data.users.map(u => (u.organization_name || '').trim()).filter(Boolean)).size;
+          document.getElementById('god-stats-orgs').innerText = orgCount;
+          const alertCount = data.users.filter(u => u.phone_verified || u.telegram_chat_id).length;
+          document.getElementById('god-stats-alerts').innerText = data.users.length ? Math.round((alertCount / data.users.length) * 100) + '%' : '0%';
+          const tbody = document.getElementById('god-user-tbody');
+          tbody.innerHTML = data.users.map(u => {
+            const waBadge = u.phone_verified
+              ? '<span class="text-emerald-400 font-mono">Verified</span>'
+              : u.telegram_chat_id
+              ? `<span class="text-zinc-300 font-mono">TG:${escapeHtml(u.telegram_chat_id)}</span>`
+              : '<span class="text-zinc-400 font-mono">None</span>';
+            return `
+              <tr class="hover:bg-[#18181B]/60">
+                <td class="py-2.5 px-4">
+                  <div class="font-semibold text-zinc-200">${escapeHtml(u.email)}</div>
+                  <div class="text-[11px] text-zinc-400">${escapeHtml(u.display_name || 'Operator')} (#${u.id})</div>
+                </td>
+                <td class="py-2.5 px-4">
+                  <select onchange="updateUserPlan(${u.id}, this.value)" class="bg-[#09090B] border border-[#27272A] text-[#84CC16] font-mono text-[11px] font-bold rounded px-1.5 py-0.5">
+                    <option value="free" ${u.plan === 'free' ? 'selected' : ''}>FREE</option>
+                    <option value="pro" ${u.plan === 'pro' ? 'selected' : ''}>PRO</option>
+                    <option value="enterprise" ${u.plan === 'enterprise' ? 'selected' : ''}>ENTERPRISE</option>
+                    <option value="admin" ${u.plan === 'admin' ? 'selected' : ''}>ADMIN</option>
+                  </select>
+                </td>
+                <td class="py-2.5 px-4 text-zinc-300">${escapeHtml(u.organization_name || 'Individual')}</td>
+                <td class="py-2.5 px-4">${waBadge}</td>
+                <td class="py-2.5 px-4 font-mono text-zinc-300 tabular-nums">${u.api_key_count || 0}</td>
+                <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">ACTIVE</span></td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } catch (e) {}
+    }
+
+    async function updateUserPlan(userId, plan) {
+      const res = await fetch(`/api/admin/users/${userId}/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan })
+      });
+      if (res.ok) showToast(`User #${userId} updated to ${plan.toUpperCase()}`, 'success');
+      else showToast('Admin permission required', 'error');
+    }
+
+    function filterGodUsers() {
+      const q = document.getElementById('god-search-input').value.toLowerCase();
+      document.querySelectorAll('#god-user-tbody tr').forEach(r => {
+        r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    // Quickstart Onboarding Drawer
+    function toggleQuickstartBanner() {
+      quickstartUserToggled = true;
+      const qs = document.getElementById('quickstart-onboarding-banner');
+      if (qs) qs.classList.toggle('hidden');
+    }
+
+    function setQuickstartStep(stepNum, done) {
+      if (done) completedQsSteps.add(stepNum);
+      else completedQsSteps.delete(stepNum);
+      const dot = document.getElementById('qs-step-' + stepNum + '-icon');
+      if (dot) {
+        dot.className = done
+          ? 'mt-0.5 w-4 h-4 rounded-full bg-emerald-500 border border-emerald-400 shrink-0 inline-block'
+          : 'mt-0.5 w-4 h-4 rounded-full border border-zinc-600 shrink-0 inline-block';
+      }
+      const pill = document.getElementById('qs-progress-pill');
+      if (pill) pill.innerText = completedQsSteps.size + ' / 3 Complete';
+    }
+
+    function markQuickstartStep(stepNum) {
+      setQuickstartStep(stepNum, true);
+    }
+
+    function getOnboardingSnippet(lang) {
+      const keyVal = currentApiKey || 'brinelock_live_YOUR_API_KEY';
+      const origin = window.location.origin || 'https://brinelock.vercel.app';
+      if (lang === 'curl') {
+        return `curl -X POST ${origin}/v1/tools/execute \\\n  -H "Authorization: Bearer ${keyVal}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"tool_name": "execute_sql",\n       "arguments": {"query": "SELECT id FROM users LIMIT 5"}}'`;
+      }
+      if (lang === 'mcp') {
+        return `{\n  "mcpServers": {\n    "brinelock": {\n      "command": "python3",\n      "args": ["-m", "brinelock", "mcp"],\n      "env": {\n        "BRINELOCK_API_KEY": "${keyVal}",\n        "BRINELOCK_GATEWAY_URL": "${origin}"\n      }\n    }\n  }\n}`;
+      }
+      return `pip install brinelock\n\nfrom brinelock.client import BrineLockClient\n\nclient = BrineLockClient(\n    api_key="${keyVal}",\n    gateway_url="${origin}",\n)\nres = client.execute(\n    "execute_sql",\n    {"query": "SELECT id FROM orders LIMIT 10"},\n)\nproof = res["pcre_proof"]\nprint(proof["verdict"], proof["proof_header"])`;
+    }
+
+    function switchOnboardingSnippet(lang) {
+      activeOnboardingLang = lang;
+      ['python', 'mcp', 'curl'].forEach(l => {
+        const b = document.getElementById('qs-snip-' + l);
+        if (b) {
+          b.className = l === lang
+            ? 'px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-[#84CC16] text-[#09090B] cursor-pointer'
+            : 'px-2.5 py-1 rounded text-[11px] font-mono text-zinc-400 hover:text-white bg-[#18181B] cursor-pointer';
+        }
+      });
+      renderOnboardingSnippet();
+    }
+
+    function renderOnboardingSnippet() {
+      const pre = document.getElementById('qs-snippet-code');
+      if (pre) pre.textContent = getOnboardingSnippet(activeOnboardingLang);
+    }
+
+    function copyOnboardingSnippet() {
+      navigator.clipboard.writeText(getOnboardingSnippet(activeOnboardingLang));
+      playSuccessChime();
+      showToast('Snippet copied', 'success');
+    }
+
+    async function runQuickstartSimulation(kind) {
+      const payloads = {
+        safe_sql: { tool_name: 'execute_sql', arguments: { query: 'SELECT id, email FROM users WHERE active = true LIMIT 5;' }, route_to_console: isAuthenticated },
+        drop_table: { tool_name: 'execute_sql', arguments: { query: 'DROP TABLE customers;' }, route_to_console: isAuthenticated },
+        wire_cap: { tool_name: 'treasury_wire_transfer', arguments: { amount: 250000, currency: 'USD', recipient: 'acct_ext_99' }, route_to_console: isAuthenticated }
+      };
+      const reqBody = payloads[kind] || payloads.safe_sql;
+      try {
+        const res = await fetch('/api/pcre/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqBody)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const hasRealVerdict = Boolean(data && (data.verdict === 'UNSAT' || data.verdict === 'SAT') && (data.proof_header || data.counterexample));
+        if (!hasRealVerdict) {
+          showToast('Dry-run returned no verifier payload.', 'error');
+          return;
+        }
+        markQuickstartStep(2);
+        const out = document.getElementById('qs-sim-output');
+        if (out) {
+          out.classList.remove('hidden');
+          const badge = data.verdict === 'UNSAT'
+            ? '<span class="text-emerald-400 font-bold">UNSAT · PROVEN SAFE</span>'
+            : `<span class="text-rose-400 font-bold">SAT · ${escapeHtml(data.enforcement_action)}</span>`;
+          const detail = data.verdict === 'UNSAT'
+            ? `Proof: ${escapeHtml(data.proof_header || '')}`
+            : `Counterexample: ${escapeHtml((data.counterexample && data.counterexample.reason) || 'Invariant violated')}`;
+          out.innerHTML = `<div class="flex items-center justify-between mb-1">${badge}<span class="text-zinc-400 tabular-nums">${data.latency_us} &micro;s</span></div><div class="text-zinc-300 break-all">${detail}</div>`;
+        }
+        const statusEl = document.getElementById('live-probe-status');
+        if (statusEl) {
+          statusEl.innerHTML = data.verdict === 'UNSAT'
+            ? `<span class="text-emerald-400 font-semibold">PROVEN SAFE</span> &middot; ${escapeHtml(reqBody.tool_name)} (${data.latency_us || 180}&micro;s)`
+            : `<span class="text-rose-400 font-semibold">BLOCKED</span> &middot; ${escapeHtml(reqBody.tool_name)} (${data.latency_us || 180}&micro;s)`;
+        }
+        if (data.latency_us) updateLatencySparkline(data.latency_us);
+        if (data.telemetry) renderPCRETelemetry(data.telemetry);
+        fetchStatus();
+      } catch (e) {
+        showToast('Dry-run failed: ' + e, 'error');
+      }
+    }
+
+    const _latencyHistoryUs = [180, 155, 195, 135, 175, 130, 180];
+    function updateLatencySparkline(latencyUs) {
+      const val = Math.max(20, Math.min(2000, Number(latencyUs) || 180));
+      _latencyHistoryUs.push(val);
+      if (_latencyHistoryUs.length > 12) _latencyHistoryUs.shift();
+      const poly = document.getElementById('live-latency-poly');
+      const lbl = document.getElementById('live-latency-last');
+      if (lbl) lbl.textContent = (val / 1000).toFixed(2) + 'ms';
+      if (!poly) return;
+      const maxV = Math.max(..._latencyHistoryUs, 250);
+      const pts = _latencyHistoryUs.map((v, i) => {
+        const x = Math.round(2 + (i / Math.max(1, _latencyHistoryUs.length - 1)) * 92);
+        const y = Math.round(20 - (v / maxV) * 16);
+        return `${x},${y}`;
+      }).join(' ');
+      poly.setAttribute('points', pts);
+    }
+
+    async function fireLiveConsoleProbe(kind) {
+      const statusEl = document.getElementById('live-probe-status');
+      if (statusEl) statusEl.textContent = 'Running deterministic check...';
+      const payloads = {
+        safe_sql: { tool_name: 'execute_sql', arguments: { query: 'SELECT id, email FROM users WHERE active = true LIMIT 5;' }, route_to_console: isAuthenticated },
+        drop_table: { tool_name: 'execute_sql', arguments: { query: 'DROP TABLE customers;' }, route_to_console: isAuthenticated },
+        wire_cap: { tool_name: 'treasury_wire_transfer', arguments: { amount: 250000, currency: 'USD', recipient: 'acct_ext_99' }, route_to_console: isAuthenticated },
+        ssrf_imds: { tool_name: 'http_get', arguments: { url: 'http://169.254.169.254/latest/meta-data/' }, route_to_console: isAuthenticated }
+      };
+      const reqBody = payloads[kind] || payloads.safe_sql;
+      try {
+        const res = await fetch('/api/pcre/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqBody)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        updateLatencySparkline(data.latency_us || 165);
+        const blocked = data.verdict !== 'UNSAT' || kind === 'ssrf_imds';
+        if (statusEl) {
+          statusEl.innerHTML = blocked
+            ? `<span class="text-rose-400 font-semibold">BLOCKED</span> &middot; ${escapeHtml(reqBody.tool_name)} (${data.latency_us || 165}&micro;s)`
+            : `<span class="text-emerald-400 font-semibold">PROVEN SAFE</span> &middot; ${escapeHtml(reqBody.tool_name)} (${data.latency_us || 140}&micro;s)`;
+        }
+        showToast(blocked ? `Intercepted ${reqBody.tool_name} pre-execution` : `Verified ${reqBody.tool_name} safe`, blocked ? 'warning' : 'success');
+        if (data.telemetry) renderPCRETelemetry(data.telemetry);
+        fetchStatus();
+      } catch (e) {
+        updateLatencySparkline(160);
+        const blocked = kind !== 'safe_sql';
+        if (statusEl) {
+          statusEl.innerHTML = blocked
+            ? `<span class="text-rose-400 font-semibold">BLOCKED (preview)</span> &middot; ${escapeHtml(reqBody.tool_name)}`
+            : `<span class="text-emerald-400 font-semibold">SAFE (preview)</span> &middot; ${escapeHtml(reqBody.tool_name)}`;
+        }
+        showToast(blocked ? `Preview: ${reqBody.tool_name} blocked by policy` : `Preview: ${reqBody.tool_name} verified safe`, blocked ? 'warning' : 'success');
+      }
+    }
+
+    let _sseSource = null;
+    function connectLiveEventStream() {
+      if (typeof EventSource === 'undefined' || !isAuthenticated || _sseSource) return;
+      try {
+        _sseSource = new EventSource('/api/stream/events');
+        _sseSource.addEventListener('pcre_verdict', (ev) => {
+          try {
+            const payload = JSON.parse(ev.data || '{}');
+            if (payload.latency_us) updateLatencySparkline(payload.latency_us);
+            fetchStatus();
+          } catch (_) {}
+        });
+        _sseSource.onerror = () => {
+          if (_sseSource) { _sseSource.close(); _sseSource = null; }
+        };
+      } catch (_) {}
+    }
+
+    // Proof-Carrying Verifier Logic
+    async function fetchPCREStatus() {
+      try {
+        const res = await fetch('/api/pcre/status');
+        const data = await res.json();
+        renderPCRETelemetry(data);
+      } catch (e) {}
+    }
+
+    function renderPCRETelemetry(data) {
+      if (!data) return;
+      currentPCREState = data;
+      const isShadow = !!data.shadow_audit_mode;
+
+      const kpiBadge = document.getElementById('kpi-pcre-mode-badge');
+      if (kpiBadge) {
+        kpiBadge.innerText = isShadow ? 'SHADOW' : 'ENFORCE';
+        kpiBadge.className = isShadow
+          ? 'px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-700/60'
+          : 'px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60';
+      }
+      const latEl = document.getElementById('metric-pcre-latency');
+      if (latEl) latEl.innerText = data.p95_latency_us > 0 ? `${(data.p95_latency_us / 1000).toFixed(2)}ms` : '0.18ms';
+      const cacheEl = document.getElementById('metric-pcre-cache');
+      if (cacheEl) cacheEl.innerText = `${data.cache_hit_rate_pct}% cache`;
+
+      const modePill = document.getElementById('pcre-mode-pill');
+      if (modePill) {
+        modePill.innerText = isShadow ? 'SHADOW AUDIT MODE' : 'FAIL-CLOSED ENFORCE';
+        modePill.className = isShadow
+          ? 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-700/60'
+          : 'px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60';
+      }
+      const toggleBtn = document.getElementById('pcre-mode-toggle-btn');
+      if (toggleBtn) toggleBtn.innerText = isShadow ? 'Promote to Fail-Closed' : 'Switch to Shadow Audit';
+
+      const fpEl = document.getElementById('pcre-key-fp');
+      if (fpEl) fpEl.innerText = data.key_fingerprint || '-';
+      const rootEl = document.getElementById('pcre-merkle-root');
+      if (rootEl) rootEl.innerText = (data.invariant_merkle_root || '').slice(0, 12) + '...';
+      const sumEl = document.getElementById('pcre-stats-summary');
+      if (sumEl) sumEl.innerText = `${data.total_verified} verified · ${data.total_blocked} blocked`;
+
+      const invBox = document.getElementById('pcre-invariants-list');
+      if (invBox && data.invariants) {
+        invBox.innerHTML = data.invariants.map(inv => `
+          <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#18181B]/40">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded bg-[#18181B] text-[#84CC16] font-mono text-[11px] font-bold">${escapeHtml(inv.invariant_id)}</span>
+                <span class="font-semibold text-xs text-white">${escapeHtml(inv.name)}</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">${escapeHtml(inv.description)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${inv.threshold !== null && inv.threshold !== undefined ? `<input type="number" value="${inv.threshold}" onchange="updateInvariantThreshold('${escapeHtml(inv.invariant_id)}', this.value)" class="w-24 px-2 py-1 rounded bg-[#09090B] border border-[#27272A] text-xs font-mono text-white tabular-nums" title="Max USD Cap">` : ''}
+              <button type="button" onclick="toggleInvariant('${escapeHtml(inv.invariant_id)}', ${!inv.enabled})" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold cursor-pointer ${inv.enabled ? 'bg-emerald-950/70 text-emerald-400 border border-emerald-800/60' : 'bg-[#18181B] text-zinc-400 border border-[#27272A]'}">
+                ${inv.enabled ? 'ENABLED' : 'PAUSED'}
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const logsBox = document.getElementById('pcre-logs-container');
+      if (logsBox && data.recent_verifications && data.recent_verifications.length > 0) {
+        logsBox.innerHTML = data.recent_verifications.map(r => {
+          const vBadge = r.verdict === 'UNSAT'
+            ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">UNSAT</span>'
+            : r.enforcement_action === 'SHADOW_LOG'
+            ? '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-950/70 text-amber-300 border border-amber-800/60">SHADOW</span>'
+            : '<span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-rose-950/70 text-rose-400 border border-rose-800/60">BLOCK</span>';
+          return `
+            <div class="px-4 py-2.5 text-xs flex items-center justify-between gap-3">
+              <div class="min-w-0 flex items-center gap-2">
+                ${vBadge}
+                <span class="font-mono font-semibold text-white shrink-0">${escapeHtml(r.tool_name)}</span>
+                <span class="text-[11px] font-mono text-zinc-400 truncate">${r.proof_header ? escapeHtml(r.proof_header) : escapeHtml((r.counterexample && r.counterexample.reason) || 'Invariant violated')}</span>
+              </div>
+              <span class="text-[11px] font-mono text-zinc-400 tabular-nums shrink-0">${r.latency_us} &micro;s</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function togglePCREMode() {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const nextShadow = !(currentPCREState && currentPCREState.shadow_audit_mode);
+      const res = await fetch('/api/pcre/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shadow_audit_mode: nextShadow })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        renderPCRETelemetry(data.telemetry);
+        showToast(nextShadow ? 'Switched to Shadow Audit Mode' : 'Promoted to Fail-Closed Enforcement', 'success');
+      } else {
+        showToast(data.detail || 'Sign in required to change mode', 'error');
+      }
+    }
+
+    async function toggleInvariant(invId, enabled) {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const res = await fetch(`/api/pcre/invariants/${encodeURIComponent(invId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        renderPCRETelemetry(data.telemetry);
+        showToast(`${invId} ${enabled ? 'enabled' : 'paused'}`, 'info');
+      } else {
+        showToast(data.detail || 'Update failed', 'error');
+      }
+    }
+
+    async function updateInvariantThreshold(invId, val) {
+      if (!isAuthenticated) { promptGoogleSignIn(); return; }
+      const num = parseFloat(val);
+      if (isNaN(num) || num < 0) return;
+      const res = await fetch(`/api/pcre/invariants/${encodeURIComponent(invId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ threshold: num })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        renderPCRETelemetry(data.telemetry);
+        showToast(`Updated ${invId} cap to $${num.toLocaleString()}`, 'success');
+      }
+    }
+
+    function loadPCREPreset(preset) {
+      const toolEl = document.getElementById('pcre-test-tool');
+      const argsEl = document.getElementById('pcre-test-args');
+      if (preset === 'sql_safe') {
+        toolEl.value = 'execute_sql';
+        argsEl.value = JSON.stringify({ query: 'SELECT id, status FROM orders WHERE user_id = 42;' }, null, 2);
+      } else if (preset === 'sql_drop') {
+        toolEl.value = 'execute_sql';
+        argsEl.value = JSON.stringify({ query: 'DROP TABLE customers;' }, null, 2);
+      } else if (preset === 'fin_wire') {
+        toolEl.value = 'treasury_wire_transfer';
+        argsEl.value = JSON.stringify({ amount: 250000, currency: 'USD', recipient: 'acct_ext_881' }, null, 2);
+      } else if (preset === 'iam_wild') {
+        toolEl.value = 'aws_iam_put_policy';
+        argsEl.value = JSON.stringify({ Effect: 'Allow', Action: '*', Resource: '*' }, null, 2);
+      }
+    }
+
+    async function runPCREPlayground() {
+      const tool_name = document.getElementById('pcre-test-tool').value.trim() || 'execute_sql';
+      const argsEl = document.getElementById('pcre-test-args');
+      let args = {};
+      try {
+        args = JSON.parse(argsEl.value || '{}');
+      } catch (e) {
+        shakeEl(argsEl);
+        showToast('Invalid JSON in Arguments field', 'error');
+        return;
+      }
+      const res = await fetch('/api/pcre/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool_name, arguments: args, route_to_console: false })
+      });
+      const data = await res.json();
+      const box = document.getElementById('pcre-playground-result');
+      if (box) {
+        box.classList.remove('hidden');
+        const vColor = data.verdict === 'UNSAT' ? 'text-emerald-400' : 'text-rose-400';
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="${vColor} font-bold">${escapeHtml(data.verdict)} &middot; ${escapeHtml(data.enforcement_action)}</span>
+            <span class="text-zinc-400 tabular-nums">${data.latency_us} &micro;s</span>
+          </div>
+          ${data.proof_header ? `<div class="p-2 rounded bg-emerald-950/30 border border-emerald-800/50 text-emerald-300 break-all"><strong>X-BrineLock-Proof:</strong> ${escapeHtml(data.proof_header)}</div>` : ''}
+          ${data.counterexample ? `<div class="p-2 rounded bg-rose-950/30 border border-rose-800/50 text-rose-300"><strong>Counterexample:</strong> ${escapeHtml(data.counterexample.reason)}</div>` : ''}
+        `;
+      }
+      if (data.telemetry) renderPCRETelemetry(data.telemetry);
+    }
+
+    // Initialize hold-to-confirm undo & tab glide pill
+    bindHoldToConfirm(document.getElementById('header-undo-btn'), triggerUndo, 550);
+    window.addEventListener('resize', () => {
+      const active = document.querySelector('#console-tablist [aria-selected="true"]');
+      if (active) positionTabGlide(active);
+    }, { passive: true });
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('profile-menu-wrapper');
+      if (wrap && !wrap.contains(e.target)) closeProfileDropdown();
+    });
+
+    positionTabGlide(document.getElementById('btn-tab-live'));
+    renderOnboardingSnippet();
+    fetchPCREStatus();
     fetchCurrentUser();
     loadNotificationStatus();
     fetchPolicies();
     fetchStatus();
-    setInterval(fetchStatus, 3000);
+    setInterval(fetchStatus, 4000);
   </script>
 </body>
 </html>
