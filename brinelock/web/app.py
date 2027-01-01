@@ -181,7 +181,12 @@ def create_app(session: Optional[VibeSession] = None):
     user_pcre_verifiers: dict[int, PCREVerifier] = {}
     try:
         from brinelock.web.rate_limiter import PersistentRateLimiter
-        rate_limiter = PersistentRateLimiter()
+        rl_db_path = (
+            os.path.join(os.path.dirname(os.path.abspath(auth_store.db_path)), "brinelock_ratelimit.db")
+            if (not auth_store.is_postgres and auth_store.db_path)
+            else None
+        )
+        rate_limiter = PersistentRateLimiter(db_path=rl_db_path)
         _rl_backend = "postgres" if rate_limiter.is_postgres else "sqlite_wal"
     except Exception:
         rate_limiter = SlidingWindowRateLimiter()
