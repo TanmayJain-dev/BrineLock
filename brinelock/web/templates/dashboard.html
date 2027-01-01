@@ -1740,6 +1740,7 @@
         return;
       }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if (e.target.isContentEditable || (e.target.closest && e.target.closest('button, a, summary, [contenteditable="true"]'))) return;
       if (e.repeat || e.altKey || openDialog()) return;
       if ((e.ctrlKey || e.metaKey) && e.key !== 'z') return;
       if (e.key === '/') {
@@ -1754,7 +1755,7 @@
         if (btn && confirm('Deny this agent action?')) rejectAction(btn.dataset.rejectId);
       } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        triggerUndo();
+        if (confirm('Undo the last committed operation?')) triggerUndo();
       }
     });
 
