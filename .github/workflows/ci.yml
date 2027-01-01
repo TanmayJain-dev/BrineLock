@@ -56,10 +56,10 @@ jobs:
           import re
           from pathlib import Path
           html = Path("brinelock/web/templates/dashboard.html").read_text()
-          scripts = re.findall(r'<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script\\s*>', html, flags=re.I | re.S)
+          scripts = re.findall(r'<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script\s*>', html, flags=re.I | re.S)
           if not scripts:
               raise SystemExit("No inline dashboard scripts found")
-          Path("/tmp/brinelock-dashboard-inline.js").write_text("\\n;\\n".join(scripts))
+          Path("/tmp/brinelock-dashboard-inline.js").write_text("\n;\n".join(scripts))
           PY
           node --check /tmp/brinelock-dashboard-inline.js
 
