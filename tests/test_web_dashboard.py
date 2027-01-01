@@ -45,6 +45,20 @@ class TestWebPlatform(unittest.TestCase):
         self.assertIn("BrineLock Console", response.text)
         self.assertIn("Class C Approvals", response.text)
 
+    def test_dashboard_resilience_and_accessibility_markup(self):
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 200)
+        html = response.text
+        for marker in (
+            'id="stale-banner"',
+            'id="tab-overview"',
+            'id="activity-status"',
+            'const DIALOG_IDS',
+            "btn.addEventListener('keydown'",
+            "confirm('Undo the last committed operation?')",
+        ):
+            self.assertIn(marker, html)
+
     def test_get_status_api(self):
         self.session.run("write_file", path="demo.txt", content="sample")
         response = self.client.get("/api/status")
