@@ -453,7 +453,7 @@
           <div class="surface-card rounded-xl p-4">
             <div class="flex items-center justify-between mb-2">
               <h3 class="font-headline font-bold text-xs uppercase tracking-wider text-zinc-400">Active API Key</h3>
-              <button type="button" onclick="generateKey()" class="text-xs text-[#84CC16] hover:text-[#A3E635] font-semibold cursor-pointer">Rotate Key</button>
+              <button type="button" onclick="generateKey()" class="text-xs text-[#84CC16] hover:text-[#A3E635] font-semibold cursor-pointer">Generate New Key</button>
             </div>
             <div class="flex items-center gap-2 bg-[#09090B] border border-[#27272A] rounded-lg px-3 py-2 font-mono text-xs text-zinc-200">
               <span class="truncate flex-1 select-all" id="api-key-display">Loading...</span>
@@ -1362,20 +1362,20 @@
 
     async function generateKey() {
       if (!isAuthenticated) { promptGoogleSignIn(); return; }
-      if (currentApiKey && !confirm('Rotate your API key? Agents using the current key may stop working until you update them.')) return;
+      if (currentApiKey && !confirm('Generate an additional API key? Existing keys will remain active. Update any agents that should use the new key.')) return;
       try {
         const res = await fetch('/api/keys/generate', { method: 'POST' });
         if (res.status === 401) { promptGoogleSignIn(); return; }
-        if (!res.ok) { showToast('Could not rotate the key. Your current key was not replaced.', 'error'); return; }
+        if (!res.ok) { showToast('Could not generate a new key. Existing keys were not changed.', 'error'); return; }
         const data = await res.json();
         if (!data || typeof data.key !== 'string' || !data.key) throw new Error('Invalid key response');
         currentApiKey = data.key;
         document.getElementById('api-key-display').innerText = currentApiKey;
         renderOnboardingSnippet();
         playSuccessChime();
-        showToast('Rotated BrineLock API key', 'success');
+        showToast('New BrineLock API key generated. Existing keys remain active.', 'success');
       } catch (e) {
-        showToast('Could not rotate the API key. Please retry.', 'error');
+        showToast('Could not generate a new API key. Please retry.', 'error');
       }
     }
 
