@@ -50,6 +50,19 @@ jobs:
       - name: Ruff fatal syntax and undefined-name check
         run: ruff check --select E9,F63,F7,F82 brinelock tests
 
+      - name: Check dashboard inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("brinelock/web/templates/dashboard.html").read_text()
+          scripts = re.findall(r'<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script\\s*>', html, flags=re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline dashboard scripts found")
+          Path("/tmp/brinelock-dashboard-inline.js").write_text("\\n;\\n".join(scripts))
+          PY
+          node --check /tmp/brinelock-dashboard-inline.js
+
       - name: Run BrineLock adversarial benchmarks (10/10 gate)
         run: |
           python brinelock_bench/run_benchmarks.py | tee bench.out
