@@ -430,6 +430,26 @@ def create_app(session: Optional[VibeSession] = None):
                 )
         raise HTTPException(status_code=404, detail="Vendor asset not found")
 
+    @app.get("/static/assets/cinema/{filename}")
+    def serve_cinema_asset(filename: str):
+        safe_name = os.path.basename(filename)
+        file_path = os.path.join(assets_dir, "cinema", safe_name)
+        if os.path.exists(file_path):
+            with open(file_path, "rb") as f:
+                content_type = "application/octet-stream"
+                if safe_name.endswith(".webp"):
+                    content_type = "image/webp"
+                elif safe_name.endswith(".png"):
+                    content_type = "image/png"
+                elif safe_name.endswith((".jpg", ".jpeg")):
+                    content_type = "image/jpeg"
+                return Response(
+                    content=f.read(),
+                    media_type=content_type,
+                    headers={"Cache-Control": "public, max-age=86400"},
+                )
+        raise HTTPException(status_code=404, detail="Cinema asset not found")
+
     @app.get("/static/assets/{filename}")
     def serve_static_asset(filename: str):
         safe_name = os.path.basename(filename)

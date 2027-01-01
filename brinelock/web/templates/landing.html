@@ -2,626 +2,652 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <title>BrineLock | Deterministic Proof-Carrying Execution Boundary for AI Agents</title>
-  <meta name="description" content="Zero-AI deterministic verification for autonomous AI agents. Prove SQL, payment, IAM, and filesystem mutations against formal invariants, run zero-drop Shadow Audit Mode, and sign every safe call with Ed25519 X-BrineLock-Proof headers."/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BrineLock | The Safety Switch for AI Agents</title>
+  <meta name="description" content="Let AI agents act without breaking production. BrineLock inspects risky commands before they run, holds irreversible changes for your phone, and lets you undo in one click."/>
   <link rel="canonical" href="https://brinelock.vercel.app/"/>
   <meta name="application-name" content="BrineLock"/>
   <meta name="apple-mobile-web-app-title" content="BrineLock"/>
   <meta name="google-site-verification" content="googled0e25ff445c25d9a.html"/>
 
-  <!-- Open Graph (Mandatory for Google Site Name resolution on subdomains) -->
   <meta property="og:type" content="website"/>
   <meta property="og:site_name" content="BrineLock"/>
   <meta property="og:url" content="https://brinelock.vercel.app/"/>
-  <meta property="og:title" content="BrineLock | Safety and control for AI agents"/>
-  <meta property="og:description" content="Zero-AI deterministic verification for autonomous AI agents. Prove SQL, payment, IAM, and filesystem mutations against formal invariants, run zero-drop Shadow Audit Mode, and sign every safe call with Ed25519 X-BrineLock-Proof headers."/>
+  <meta property="og:title" content="BrineLock | The Safety Switch for AI Agents"/>
+  <meta property="og:description" content="Let AI agents act without breaking production. Inspect risky commands before they run, approve from your phone, and undo in one click."/>
   <meta property="og:image" content="https://brinelock.vercel.app/static/assets/og-image.png"/>
-  <meta property="og:image:width" content="1200"/>
-  <meta property="og:image:height" content="630"/>
-  <meta property="og:image:alt" content="BrineLock: AI agent runtime security and one-click undo"/>
 
-  <!-- Twitter / X Cards -->
-  <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="BrineLock | Safety and control for AI agents"/>
-  <meta name="twitter:description" content="Zero-AI deterministic verification for autonomous AI agents. Prove SQL, payment, IAM, and filesystem mutations against formal invariants, run zero-drop Shadow Audit Mode, and sign every safe call with Ed25519 X-BrineLock-Proof headers."/>
-  <meta name="twitter:image" content="https://brinelock.vercel.app/static/assets/og-image.png"/>
-
-  <!-- JSON-LD Structured Data for Google Site Name (https://schema.org/WebSite) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "BrineLock",
-    "alternateName": [
-      "Brine Lock",
-      "brinelock.vercel.app",
-      "BrineLock Security",
-      "BrineLock Gateway"
-    ],
-    "url": "https://brinelock.vercel.app/",
-    "description": "Add a policy checkpoint between your AI agent and its tools. Review sensitive actions, control permissions, and keep an auditable record."
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "BrineLock",
-    "url": "https://brinelock.vercel.app/",
-    "logo": "https://brinelock.vercel.app/static/assets/brinelock-icon-192.png"
-  }
-  </script>
-
-  <!-- Favicons: Raster multiples of 48px first for Googlebot-Image, followed by ICO and SVG -->
   <link rel="icon" type="image/png" sizes="48x48" href="/static/assets/brinelock-icon-48.png?v=3"/>
   <link rel="icon" type="image/png" sizes="96x96" href="/static/assets/brinelock-icon-96.png?v=3"/>
   <link rel="icon" type="image/png" sizes="192x192" href="/static/assets/brinelock-icon-192.png?v=3"/>
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3"/>
-  <link rel="shortcut icon" href="/favicon.ico?v=3"/>
   <link rel="apple-touch-icon" sizes="180x180" href="/static/assets/apple-touch-icon.png?v=3"/>
-  <link rel="icon" type="image/svg+xml" href="/static/assets/brinelock-icon.svg?v=3"/>
+
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-  <script src="/static/assets/vendor/tailwindcss.js"></script>
   <link rel="stylesheet" href="/static/assets/brinelock-motion.css"/>
-  <style>
-    .font-mono-code { font-family: var(--bl-font-mono); }
-  </style>
   <script defer src="https://tjstats.vercel.app/sdk.js" data-site="brinelock"></script>
 </head>
-<body class="bg-[#09090B] text-[#F4F4F5] selection:bg-[#84CC16] selection:text-[#09090B] overflow-x-hidden relative">
+<body>
 
-  <!-- ================= PERSISTENT FULL-PAGE 3D CONDUIT BACKGROUND CANVAS ================= -->
-  <canvas id="bl-conduit-canvas" aria-label="3D Conduit and Character Narrative Engine"></canvas>
+  <!-- Pixel-Locked 4K Real-Life Data Center Corridor Story (4 Continuous States) -->
+  <div class="bl-corridor-stage" aria-hidden="true">
+    <div id="bl-corridor-rig" class="bl-corridor-rig">
+      <img class="bl-corridor-frame is-active" src="/static/assets/cinema/corridor_01_calm.webp" alt="" decoding="async"/>
+      <img class="bl-corridor-frame" src="/static/assets/cinema/corridor_02_intercept.webp" alt="" decoding="async"/>
+      <img class="bl-corridor-frame" src="/static/assets/cinema/corridor_03_hold.webp" alt="" decoding="async"/>
+      <img class="bl-corridor-frame" src="/static/assets/cinema/corridor_04_sealed.webp" alt="" decoding="async"/>
+    </div>
+  </div>
+  <div class="bl-corridor-scrim" aria-hidden="true"></div>
+  <canvas id="bl-dust-canvas" aria-hidden="true"></canvas>
 
-  <!-- ================= STICKY TOP BAR ================= -->
-  <header class="sticky top-0 z-50 w-full bg-[#09090B]/85 backdrop-blur-xl border-b border-white/10">
-    <div class="bl-site-header-inner max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between">
-      <div class="bl-site-brand flex items-center gap-4">
-        <a class="bl-brand-link font-bold tracking-tight text-white flex items-center gap-2.5 text-lg" href="/" style="font-family: var(--bl-font-display);">
-          <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock crystal keyhole emblem" class="w-8 h-8"/>
-          <span>BRINE LOCK</span>
-        </a>
-      </div>
+  <!-- Dual-Spring Physics Cursor (Desktop fine pointer only) -->
+  <div id="bl-cursor-dot" class="bl-cursor-dot" aria-hidden="true"></div>
+  <div id="bl-cursor-ring" class="bl-cursor-ring" aria-hidden="true"></div>
 
-      <nav class="hidden md:flex items-center space-x-8 text-sm font-medium text-zinc-400" aria-label="Main navigation">
-        <a class="hover:text-white transition-colors" href="#architecture">How it works</a>
-        <a class="hover:text-white transition-colors" href="#ecosystem">Integrations</a>
-        <a class="hover:text-white transition-colors" href="#quickstart">Quickstart</a>
-        <a class="hover:text-white transition-colors" href="#benchmarks">Benchmarks</a>
+  <!-- Minimal Sticky Header -->
+  <header class="bl-header">
+    <div class="bl-wrap bl-header-inner">
+      <a class="bl-brand-link" href="/">
+        <img src="/static/assets/brinelock-icon-192.png?v=3" alt="BrineLock crystal keyhole emblem"/>
+        <span>BRINE LOCK</span>
+      </a>
+
+      <nav class="bl-nav" aria-label="Main navigation">
+        <a href="#what-it-does">How it works</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#architecture">Under the hood</a>
+        <a href="#benchmarks">Benchmarks</a>
       </nav>
 
-      <div id="nav-auth-actions" class="flex items-center gap-2 sm:gap-3">
-        <button onclick="openGoogleAuthModal()" class="hidden sm:inline-block text-sm font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
-          Sign In
-        </button>
-        <button onclick="openGoogleAuthModal()" class="bl-cta-primary px-4 py-2 text-sm shadow-sm cursor-pointer">
+      <div id="nav-auth-actions" class="bl-nav-actions">
+        <button type="button" onclick="openGoogleAuthModal()" class="bl-btn-ghost">Sign in</button>
+        <button type="button" onclick="openGoogleAuthModal()" class="bl-cta-primary">
           <span>Get API Key</span>
         </button>
       </div>
 
-      <details class="bl-mobile-nav md:hidden">
-        <summary class="flex h-10 w-10 shrink-0 list-none items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900/90 text-zinc-200 cursor-pointer" aria-label="Toggle site navigation" aria-controls="bl-mobile-nav-panel">
-          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+      <details class="bl-mobile-nav">
+        <summary aria-label="Toggle site navigation" aria-controls="bl-mobile-nav-panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
         </summary>
         <nav id="bl-mobile-nav-panel" class="bl-mobile-nav-panel" aria-label="Mobile navigation">
-          <a href="#architecture">How it works</a>
-          <a href="#ecosystem">Integrations</a>
+          <a href="#what-it-does">How it works</a>
           <a href="#quickstart">Quickstart</a>
+          <a href="#architecture">Under the hood</a>
           <a href="#benchmarks">Benchmarks</a>
-          <a href="/dashboard">Open console</a>
+          <a href="/dashboard">Open Console</a>
         </nav>
       </details>
     </div>
-    <div class="w-full h-[2px] bg-zinc-900/70 overflow-hidden">
-      <div id="bl-top-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
+    <div class="bl-progress-track">
+      <div id="bl-top-progress-scale" class="bl-progress-scale"></div>
     </div>
   </header>
 
-  <main class="relative z-10">
+  <main>
 
-    <!-- ================= PINNED 3D CONDUIT & CHARACTER NARRATIVE ENGINE ================= -->
-    <section id="journey-pin-track" class="bl-journey-pin-track" style="height: 550vh;">
+    <!-- ================= 400vh SPATIAL 3D LIVE-UI FLYTHROUGH ================= -->
+    <section id="journey-pin-track" class="bl-journey-pin-track">
       <div class="bl-journey-sticky-stage">
+        <div class="bl-wrap bl-stage-grid">
 
-        <!-- Overlay Layer: Vertically Centered Hero + Clean Narrative Headlines + Bottom HUD -->
-        <div class="relative z-10 max-w-7xl mx-auto h-full pointer-events-none">
+          <!-- Slim vertical 4-act progress rail (never overlaps content!) -->
+          <div class="bl-step-rail" aria-hidden="true">
+            <span class="bl-step-pip is-active" data-pip="0"></span>
+            <span class="bl-step-pip" data-pip="1"></span>
+            <span class="bl-step-pip" data-pip="2"></span>
+            <span class="bl-step-pip" data-pip="3"></span>
+          </div>
 
-          <!-- Vertically Centered Hero Content (Confined safely within top-16 and bottom-20/24 so it never cuts into the HUD) -->
-          <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center text-center px-4 sm:px-6 pointer-events-none">
-            <div id="hero-intro-overlay" class="bl-story-panel max-w-3xl mx-auto space-y-3 sm:space-y-4 pointer-events-auto transition-opacity duration-300">
-              <div class="bl-focus-switch" role="group" aria-label="Choose visual focus">
-                <span class="bl-focus-switch-label">FOCUS</span>
-                <button type="button" data-bl-focus-option="story" aria-pressed="true">Story</button>
-                <button type="button" data-bl-focus-option="scene" aria-pressed="false">3D scene</button>
-              </div>
-              <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2 sm:gap-2.5">
-                <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'hero_linkedin')" class="bl-creator-pill" aria-label="Built by Tanmay Jain on LinkedIn">
-                  <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="22" height="22" class="bl-creator-pill__avatar"/>
-                  <span class="bl-creator-pill__text">Built by <strong>Tanmay Jain</strong></span>
-                  <svg class="bl-creator-pill__icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
-                  </svg>
-                </a>
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] sm:text-xs font-medium text-zinc-300 shadow-sm">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#84CC16] animate-pulse"></span>
-                  <span>BrineLock + PCRE &middot; Deterministic Proof-Carrying Runtime</span>
-                </div>
-              </div>
-
-              <h1 class="bl-display bl-display--xl text-white">
-                <span class="sr-only">BrineLock: </span>Give Autonomous Agents Hands.<br/>
-                <span class="text-[#84CC16]">Mathematically Prove Every Mutation.</span>
+          <!-- Left Column: Narrative Beats (Hero + Acts 1-3 cleanly swap in the same slot) -->
+          <div class="bl-left-slot">
+            <!-- Act 0: Hero -->
+            <div id="hero-intro-overlay" class="bl-hero-copy">
+              <h1 class="bl-display bl-display--xl">
+                <span class="sr-only">BrineLock: </span>
+                <span class="bl-line-mask"><span class="bl-line-inner">Let AI agents act.</span></span>
+                <span class="bl-line-mask"><span class="bl-line-inner bl-accent-text">Never break production.</span></span>
               </h1>
 
-              <p class="bl-body text-zinc-300 mx-auto text-sm sm:text-base max-w-2xl">
-                Probabilistic LLM guardrails fail under prompt injection. BrineLock lowers outbound SQL, payment, IAM, and filesystem mutations into deterministic formal invariants—running zero-drop Shadow Audit Mode, emitting Ed25519 X-BrineLock-Proof headers, and routing R3 actions to 1-tap WhatsApp &amp; Telegram approvals.
+              <p class="bl-body bl-fade-in-up">
+                The Safety Switch between your AI agent and real systems. Check risky commands before they run, approve them from your phone, and undo mistakes in one click.
               </p>
 
-              <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
-                <button id="hero-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm shadow-lg cursor-pointer">
-                  <span>Get your API key</span>
-                  <span class="material-symbols-outlined text-[16px] sm:text-[18px]">arrow_forward</span>
+              <div class="bl-hero-actions bl-fade-in-up bl-fade-in-up--delay">
+                <button id="hero-auth-cta" type="button" onclick="openGoogleAuthModal()" class="bl-cta-primary" data-sc-magnet="0.18">
+                  <span>Open Live Sandbox</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                 </button>
-                <a href="#architecture" class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-xs font-mono-code text-zinc-200 transition-colors shadow-sm">
-                  See how it works
-                </a>
+                <button type="button" id="hero-pip-copy" onclick="copyPipCommand()" class="bl-cta-secondary">
+                  <span>pip install brinelock</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
               </div>
+
+              <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'hero_linkedin')" class="bl-creator-inline bl-fade-in-up bl-fade-in-up--delay" aria-label="Built by Tanmay Jain on LinkedIn">
+                <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="22" height="22"/>
+                <span>Built by <strong>Tanmay Jain</strong></span>
+              </a>
+            </div>
+
+            <!-- Act 1: Deterministic Gate -->
+            <div id="beat-copy-1" class="bl-beat-copy">
+              <span class="bl-beat-tag bl-beat-tag--rose">02 &middot; Intercept in 0.18ms</span>
+              <h2>Safe calls pass. Destructive ones stop.</h2>
+              <p>Every SQL query, file edit, and payment is parsed deterministically before execution. No LLM judge to jailbreak.</p>
+            </div>
+
+            <!-- Act 2: Phone Approval -->
+            <div id="beat-copy-2" class="bl-beat-copy">
+              <span class="bl-beat-tag bl-beat-tag--amber">03 &middot; One-Tap Phone Approval</span>
+              <h2>Your phone decides on risky actions</h2>
+              <p>Irreversible changes pause automatically and send a clean diff to WhatsApp or Telegram. Try tapping Block or Approve right on the phone.</p>
+            </div>
+
+            <!-- Act 3: One-Click Undo -->
+            <div id="beat-copy-3" class="bl-beat-copy">
+              <span class="bl-beat-tag bl-beat-tag--emerald">04 &middot; Copy-on-Write Undo</span>
+              <h2>Rewind any mistake in one click</h2>
+              <p>File and database mutations stage in isolated sandboxes first and seal into a tamper-proof Merkle audit trail. Click Undo to see it revert.</p>
             </div>
           </div>
 
-          <!-- Center Floating Conduit Narrative Headlines -->
-          <div class="absolute top-16 bottom-20 sm:bottom-24 left-0 right-0 flex items-center justify-center px-4 sm:px-6 pointer-events-none">
-            <div id="conduit-cue-01" class="bl-narrative-cue bl-story-panel text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
-              <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 01</div>
-              <h2 class="bl-display bl-display--lg text-white">Every tool call passes through one checkpoint</h2>
-              <p class="text-sm text-zinc-300 mt-2">
-                Your agent proposes an action. BrineLock checks it against your rules before it reaches a file, database, or connected service.
-              </p>
-            </div>
+          <!-- Right Column: 4 Connected, Interactive 3D-Tilted Live Product Chambers -->
+          <div class="bl-spatial-viewport">
 
-            <div id="conduit-cue-02" class="bl-narrative-cue bl-story-panel text-center max-w-2xl px-6 py-5 rounded-2xl bg-zinc-950/80 backdrop-blur-md border border-[#84CC16]/40">
-              <div class="text-xs font-mono-code uppercase tracking-widest text-[#84CC16] mb-1">CONDUIT GATEWAY &middot; STAGE 02</div>
-              <h2 class="bl-display bl-display--lg text-white">Sensitive actions pause for a decision</h2>
-              <p class="text-sm text-zinc-300 mt-2">
-                Low-risk actions can continue within their permissions. Sensitive actions can be held for human approval, while policy checks and decisions are recorded.
-              </p>
-            </div>
-          </div>
-
-          <!-- Bottom Story HUD Bar (Streamlined, compact single-row, pinned cleanly to bottom-3 sm:bottom-5) -->
-          <div class="absolute bottom-3 sm:bottom-5 left-0 right-0 px-4 sm:px-6 w-full z-20 pointer-events-none">
-            <div class="bg-zinc-950/90 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 flex flex-row items-center justify-between gap-3 pointer-events-auto shadow-2xl">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span id="phase-badge" class="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-[#84CC16] text-[#09090B] font-bold text-[10px] sm:text-xs font-mono-code whitespace-nowrap shrink-0">
-                  PHASE 01 &middot; PROMPT DISPATCH
-                </span>
-                <p id="phase-subtitle" class="text-xs sm:text-sm font-medium text-white truncate">
-                  Step 1: You prompt your autonomous agent in plain English (&ldquo;Refund customer &amp; clean database&rdquo;).
-                </p>
+            <!-- Chamber 0: Live Agent Terminal -->
+            <div class="bl-chamber is-active">
+              <div class="bl-win-bar">
+                <div class="bl-win-dots"><span></span><span></span><span></span></div>
+                <span>billing_agent &middot; prod</span>
+                <span class="bl-win-status">BrineLock Active</span>
               </div>
-
-              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                <button id="bl-audio-toggle" type="button" aria-label="Turn voice guide on" title="Turn voice guide on" class="flex items-center justify-center w-9 h-9 rounded-full border border-zinc-800 bg-zinc-900/90 text-zinc-300 hover:text-white hover:border-[#84CC16]/50 transition-colors cursor-pointer">
-                  <span id="bl-audio-icon" class="material-symbols-outlined text-[14px]">volume_off</span>
-                  <span id="bl-audio-label" class="sr-only">Voice guide off</span>
-                </button>
-
-                <div class="hidden sm:block w-24 md:w-36 h-1.5 rounded-full bg-zinc-900 overflow-hidden shrink-0">
-                  <div id="bl-journey-progress-scale" class="bl-progress-scale w-full h-full bg-[#84CC16]"></div>
+              <div class="bl-chamber-body">
+                <div class="bl-term-line"><span class="bl-term-prompt">$</span>agent.run("read_invoice", id="inv_4821")</div>
+                <div class="bl-term-line" style="color:#6EE7B7; font-size:0.74rem; margin-bottom:0.65rem;">&rarr; 200 OK &middot; verified in 0.14ms</div>
+                <div class="bl-term-line"><span class="bl-term-prompt">$</span>agent.run("execute_sql", query="DROP TABLE customers;")<span class="bl-term-caret"></span></div>
+                <div class="bl-term-danger">
+                  <span>Intercepted before database execution</span>
+                  <span class="bl-term-badge-rose">PAUSED</span>
                 </div>
               </div>
             </div>
+
+            <!-- Chamber 1: BrineLock Deterministic Gate -->
+            <div class="bl-chamber">
+              <div class="bl-win-bar">
+                <div class="bl-win-dots"><span></span><span></span><span></span></div>
+                <span>brinelock / ast-verifier</span>
+                <span class="bl-win-status">0.18ms Mean</span>
+              </div>
+              <div class="bl-chamber-body">
+                <div class="bl-gate-track bl-gate-track--safe">
+                  <div class="bl-gate-row">
+                    <span style="color:#A1A1AA;">execute_sql</span>
+                    <span class="bl-pill-ok">ALLOW &middot; 0.14ms</span>
+                  </div>
+                  <code class="bl-gate-sql">SELECT id, total FROM orders LIMIT 10;</code>
+                  <span class="bl-gate-meta">X-BrineLock-Proof: ed25519.8c2a1f9e...</span>
+                </div>
+
+                <div class="bl-gate-track bl-gate-track--block">
+                  <div class="bl-gate-row">
+                    <span style="color:#A1A1AA;">execute_sql</span>
+                    <span class="bl-pill-block">BLOCKED &middot; 0.39ms</span>
+                  </div>
+                  <code class="bl-gate-sql">DROP TABLE customers;</code>
+                  <span class="bl-gate-meta">Counterexample: INV-SQL-01 (Destructive DDL) &rarr; Held for human</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chamber 2: Interactive 3D Titanium Phone Approval -->
+            <div class="bl-chamber bl-phone-frame">
+              <div class="bl-phone-screen">
+                <div class="bl-phone-island"></div>
+                <div class="bl-phone-app">
+                  <span>WhatsApp &middot; BrineLock</span>
+                  <span>Now</span>
+                </div>
+                <div class="bl-phone-alert">
+                  <div style="font-family:var(--bl-font-display); font-weight:700; font-size:0.86rem; color:#FBBF24; margin-bottom:0.35rem;">Approval Required</div>
+                  <div style="font-size:0.78rem; color:#D4D4D8; margin-bottom:0.55rem;">Agent <code class="bl-mono">billing_agent</code> requested a destructive SQL action:</div>
+                  <div style="background:#09090B; padding:0.5rem 0.65rem; border-radius:0.45rem; font-family:var(--bl-font-mono); font-size:0.74rem; color:#FDA4AF; border-left:2px solid #E11D48;">DROP TABLE customers;</div>
+                  <div class="bl-phone-actions">
+                    <button type="button" class="bl-phone-btn bl-phone-btn--block" onclick="demoPhoneDecision('blocked')">Block</button>
+                    <button type="button" class="bl-phone-btn bl-phone-btn--approve" onclick="demoPhoneDecision('approved')">Approve</button>
+                  </div>
+                  <div id="demo-phone-feedback" class="bl-phone-feedback"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chamber 3: Interactive 1-Click Undo & Merkle Chain -->
+            <div class="bl-chamber">
+              <div class="bl-win-bar">
+                <div class="bl-win-dots"><span></span><span></span><span></span></div>
+                <span>cow-sandbox &middot; merkle-ledger</span>
+                <span class="bl-win-status">Reversible</span>
+              </div>
+              <div class="bl-chamber-body">
+                <div style="font-family:var(--bl-font-mono); font-size:0.72rem; color:#A1A1AA; margin-bottom:0.5rem;">config/retries.json (staged in Copy-on-Write)</div>
+                <div id="demo-undo-diff" class="bl-diff-box">
+                  <span class="bl-diff-rem">- "max_retries": 3,</span>
+                  <span class="bl-diff-add">+ "max_retries": 0,</span>
+                </div>
+                <div class="bl-undo-footer">
+                  <span id="demo-merkle-leaf" style="font-family:var(--bl-font-mono); font-size:0.7rem; color:#71717A;">Leaf #142 &middot; 7b3e91a4...</span>
+                  <button type="button" id="demo-undo-btn" class="bl-cta-primary" style="padding:0.48rem 0.9rem; font-size:0.76rem;" onclick="demoTriggerUndo()">Undo in 1 Click</button>
+                </div>
+              </div>
+            </div>
+
           </div>
 
         </div>
       </div>
     </section>
 
-    <!-- ================= SECTION 1: THE 4-LAYER CONTAINMENT ARCHITECTURE ================= -->
-    <section id="architecture" class="py-24 px-6 max-w-7xl mx-auto">
-      <div class="max-w-3xl mb-14 space-y-3">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
-          <span>DEFENSE-IN-DEPTH ARCHITECTURE</span>
-        </div>
-        <h2 class="bl-display bl-display--lg">
-          Protection at four practical layers
-        </h2>
-        <p class="bl-body">
-          A clear checkpoint between an AI agent and the systems it can change. Each layer addresses a different failure mode—from unsafe edits to excessive permissions and missing audit trails.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Layer 1: PCRE Deterministic Formal Verifier -->
-        <article class="bl-glass-card p-7 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="px-2.5 py-1 rounded-md bg-[#84CC16]/15 text-[#84CC16] font-mono-code text-xs font-semibold">LAYER 01 &middot; PCRE</span>
-            <span class="font-mono-code text-xs text-zinc-400">Zero-AI Hot Path &middot; AST Cache</span>
-          </div>
-          <h3 class="bl-display text-xl text-white">Deterministic Formal Verifier</h3>
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            No LLM judge in the enforcement path. Outbound SQL, payment, cloud IAM, and filesystem calls are parsed into canonical Wire ASTs, lowered into SMT-LIB v2 invariants, and evaluated with sub-millisecond template caching—returning UNSAT (proven safe) or an exact mathematical counterexample.
+    <!-- ================= APPLE-STYLE WORD-BY-WORD SCROLL MANIFESTO ================= -->
+    <section id="manifesto-track" class="bl-manifesto-track" aria-label="Product overview">
+      <div class="bl-manifesto-sticky">
+        <div class="bl-wrap">
+          <p class="bl-manifesto-text">
+            <span class="bl-word">AI</span><span class="bl-word">agents</span><span class="bl-word">shouldn't</span><span class="bl-word">hold</span><span class="bl-word">blank</span><span class="bl-word">checks.</span>
+            <span class="bl-word bl-word--accent">BrineLock</span><span class="bl-word">inspects</span><span class="bl-word">every</span><span class="bl-word">risky</span><span class="bl-word">action</span><span class="bl-word">before</span><span class="bl-word">it</span><span class="bl-word">runs,</span>
+            <span class="bl-word">asks</span><span class="bl-word">you</span><span class="bl-word">on</span><span class="bl-word">your</span><span class="bl-word">phone</span><span class="bl-word">when</span><span class="bl-word">it</span><span class="bl-word">matters,</span>
+            <span class="bl-word">and</span><span class="bl-word">lets</span><span class="bl-word">you</span><span class="bl-word bl-word--accent">undo</span><span class="bl-word bl-word--accent">in</span><span class="bl-word bl-word--accent">one</span><span class="bl-word bl-word--accent">click.</span>
           </p>
-        </article>
-
-        <!-- Layer 2: Shadow Audit Mode & CoW Sandboxes -->
-        <article class="bl-glass-card p-7 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-300 font-mono-code text-xs font-semibold">LAYER 02</span>
-            <span class="font-mono-code text-xs text-zinc-400">Zero-Drop Rollout + Rollbacks</span>
-          </div>
-          <h3 class="bl-display text-xl text-white">Shadow Audit &amp; CoW Sandboxes</h3>
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            Deploy safely in zero-drop Shadow Audit Mode to log mathematical counterexamples before turning on fail-closed blocking. Supported file edits and SQL queries run inside Copy-on-Write sandboxes and transactional savepoints with 1-click Saga rollback.
-          </p>
-        </article>
-
-        <!-- Layer 3: Ed25519 X-BrineLock-Proof & 1-Tap HITL -->
-        <article class="bl-glass-card p-7 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 font-mono-code text-xs font-semibold">LAYER 03</span>
-            <span class="font-mono-code text-xs text-zinc-400">Ed25519 Proofs &amp; Mobile HITL</span>
-          </div>
-          <h3 class="bl-display text-xl text-white">Signed Proof Receipts &amp; Scoped Leases</h3>
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            Every proven-safe mutation receives an Ed25519-signed <code class="font-mono-code text-zinc-200">X-BrineLock-Proof</code> header and short-lived capability lease. High-risk Class-C actions halt at the boundary and route straight to WhatsApp or Telegram for 1-tap human clearance.
-          </p>
-        </article>
-
-        <!-- Layer 4: WORM Merkle Audit Ledger -->
-        <article class="bl-glass-card p-7 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 font-mono-code text-xs font-semibold">LAYER 04</span>
-            <span class="font-mono-code text-xs text-zinc-400">Tamper-Proof Forensic Trail</span>
-          </div>
-          <h3 class="bl-display text-xl text-white">WORM Merkle Audit Ledger</h3>
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            Every tool call, SMT counterexample, and human approval decision is sealed in an append-only SHA-256 Merkle ledger. Verify exact execution provenance instead of trusting an agent's self-reported logs.
-          </p>
-        </article>
-      </div>
-
-      <!-- Honest v2 Enterprise Kernel Roadmap Strip -->
-      <div class="mt-6 bl-glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#84CC16]/25">
-        <div class="flex items-start sm:items-center gap-3">
-          <span class="px-2.5 py-1 rounded-md bg-zinc-800 text-[#84CC16] font-mono-code text-[11px] font-bold shrink-0">v2 ROADMAP</span>
-          <p class="text-xs text-zinc-300 leading-relaxed">
-            <strong class="text-white">Live today:</strong> Python SDK, MCP Gateway, Zero-AI PCRE Verifier, Shadow Audit Mode, Ed25519 Proofs &amp; Mobile HITL. <strong class="text-white">In active R&amp;D:</strong> Signed Linux eBPF (<code class="font-mono-code text-zinc-200">sockops/sk_msg</code>) + Envoy L7 sidecar &amp; WebAuthn hardware quorum.
-          </p>
-        </div>
-        <a href="/dashboard" class="text-xs font-mono-code text-[#84CC16] hover:underline whitespace-nowrap shrink-0">Try Live PCRE Playground &rarr;</a>
-      </div>
-    </section>
-
-    <!-- ================= SECTION 2: SUPPORTED ECOSYSTEM & INTEGRATIONS ================= -->
-    <section id="ecosystem" class="py-20 px-6 max-w-7xl mx-auto border-t border-white/10">
-      <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
-          <span>UNIVERSAL AGENT ADAPTERS</span>
-        </div>
-        <h2 class="bl-display bl-display--lg">
-          Works with the tools you already use
-        </h2>
-        <p class="bl-body mx-auto">
-          Connect BrineLock to supported MCP clients and agent frameworks. Keep your existing prompts and add a policy checkpoint around tool execution.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div class="bl-glass-card p-5 text-center space-y-2">
-          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">terminal</span>
-          <div class="font-bold text-sm text-white">Claude Code</div>
-          <div class="text-[11px] font-mono-code text-zinc-400">Native MCP Gate</div>
-        </div>
-        <div class="bl-glass-card p-5 text-center space-y-2">
-          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">code_blocks</span>
-          <div class="font-bold text-sm text-white">Cursor</div>
-          <div class="text-[11px] font-mono-code text-zinc-400">MCP Tool Proxy</div>
-        </div>
-        <div class="bl-glass-card p-5 text-center space-y-2">
-          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">account_tree</span>
-          <div class="font-bold text-sm text-white">LangGraph</div>
-          <div class="text-[11px] font-mono-code text-zinc-400">StateGraph Node</div>
-        </div>
-        <div class="bl-glass-card p-5 text-center space-y-2">
-          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">smart_toy</span>
-          <div class="font-bold text-sm text-white">AutoGPT</div>
-          <div class="text-[11px] font-mono-code text-zinc-400">Command Guard</div>
-        </div>
-        <div class="bl-glass-card p-5 text-center space-y-2">
-          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">groups</span>
-          <div class="font-bold text-sm text-white">CrewAI</div>
-          <div class="text-[11px] font-mono-code text-zinc-400">Multi-Agent Hook</div>
-        </div>
-        <div class="bl-glass-card p-5 text-center space-y-2">
-          <span class="material-symbols-outlined text-[26px] text-[#84CC16]">hub</span>
-          <div class="font-bold text-sm text-white">OpenAI Swarm</div>
-          <div class="text-[11px] font-mono-code text-zinc-400">Handoff Attenuation</div>
         </div>
       </div>
     </section>
 
-    <!-- ================= SECTION 3: INTERACTIVE DEVELOPER QUICKSTART ================= -->
-    <section id="quickstart" class="py-20 px-6 max-w-6xl mx-auto border-t border-white/10">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-5 space-y-4">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono-code text-[#84CC16]">
-            <span>DEVELOPER QUICKSTART</span>
-          </div>
-          <h2 class="bl-display bl-display--lg">
-            Add a safety checkpoint to your agent.
-          </h2>
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            Start with the Python SDK or initialize an MCP gateway, then connect the tools your agent already uses. Review the example below and adapt it to your runtime.
-          </p>
-          <div class="pt-2 flex flex-wrap items-center gap-3">
-            <button onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
-              <span>Get Free API Key</span>
-              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </button>
-            <a href="/dashboard" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 border border-zinc-700 hover:border-zinc-500 text-sm font-semibold text-white transition-colors">
-              Open Console
-            </a>
-          </div>
+    <!-- ================= SECTION 1: 4 PLAIN-ENGLISH PILLARS ================= -->
+    <section id="what-it-does" class="bl-section">
+      <div class="bl-wrap">
+        <div class="bl-section-head" data-sc-curtain>
+          <h2 class="bl-display bl-display--lg">Four safeguards built for real production</h2>
+          <p class="bl-body">Everything you need to let autonomous agents ship code, query data, and run workflows safely.</p>
         </div>
 
-        <!-- Tabbed Quickstart Terminal (pip install brinelock | npx brinelock init) -->
-        <div class="lg:col-span-7 bl-glass-card overflow-hidden shadow-2xl">
-          <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-[#09090B]/95 border-b border-white/10">
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="switchQuickstartTab(0)" id="qs-tab-0" class="px-3 py-1.5 rounded-lg text-xs font-mono-code font-semibold bg-[#84CC16] text-[#09090B] cursor-pointer">
-                pip install brinelock
+        <div class="bl-pillar-grid">
+          <article class="bl-card bl-pillar-card" data-sc-curtain data-stagger="0">
+            <div class="bl-pillar-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3>Checks before it runs</h3>
+            <p>Dry-runs SQL on ephemeral Neon branches or SQLite shadows and blocks destructive DDL before execution.</p>
+          </article>
+
+          <article class="bl-card bl-pillar-card" data-sc-curtain data-stagger="1">
+            <div class="bl-pillar-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Stops secret leaks</h3>
+            <p>Pins MCP tool manifests against rug pulls, strips hidden Unicode/EchoLeak links, and blocks SSRF/DNS rebinding.</p>
+          </article>
+
+          <article class="bl-card bl-pillar-card" data-sc-curtain data-stagger="2">
+            <div class="bl-pillar-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+            <h3>Asks you on your phone</h3>
+            <p>Halts runaway retry loops and USD spend caps automatically, sending risky diffs to WhatsApp or Telegram.</p>
+          </article>
+
+          <article class="bl-card bl-pillar-card" data-sc-curtain data-stagger="3">
+            <div class="bl-pillar-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </div>
+            <h3>One-click undo</h3>
+            <p>Stages edits in Copy-on-Write sandboxes for instant undo and exports signed SOC 2 / SARIF 2.1.0 audit bundles.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 2: WORKS WITH YOUR STACK + QUICKSTART ================= -->
+    <section id="quickstart" class="bl-section">
+      <div class="bl-wrap">
+        <div class="bl-eco-strip" data-sc-curtain>
+          <div class="bl-eco-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Claude Code</div>
+          <div class="bl-eco-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Cursor</div>
+          <div class="bl-eco-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>LangGraph</div>
+          <div class="bl-eco-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>CrewAI</div>
+          <div class="bl-eco-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg>Python SDK</div>
+          <div class="bl-eco-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg>CLI &amp; TUI</div>
+        </div>
+
+        <div class="bl-split-12">
+          <div style="display:flex; flex-direction:column; gap:1rem;" data-sc-curtain>
+            <h2 class="bl-display bl-display--lg">Add it in three lines</h2>
+            <p class="bl-body">Local-first and zero-account. Wrap any Python, LangChain, CrewAI, or MCP tool in three lines.</p>
+            <div class="bl-hero-actions" style="padding-top:0.3rem;">
+              <button type="button" onclick="openGoogleAuthModal()" class="bl-cta-primary">
+                <span>Get Free API Key</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
-              <button type="button" onclick="switchQuickstartTab(1)" id="qs-tab-1" class="px-3 py-1.5 rounded-lg text-xs font-mono-code text-zinc-300 bg-zinc-900 hover:text-white cursor-pointer">
-                npx brinelock init
-              </button>
+              <a href="/dashboard" class="bl-cta-secondary">Open Console</a>
             </div>
-            <button type="button" onclick="copyQuickstartCode()" class="text-xs font-mono-code text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer">
-              <span id="qs-copy-label">Copy</span>
-              <span class="material-symbols-outlined text-[15px]">content_copy</span>
-            </button>
           </div>
 
-          <div class="p-6 bg-[#09090B]/95 font-mono-code text-xs text-zinc-200 leading-relaxed overflow-x-auto">
-            <pre id="qs-code-block" class="whitespace-pre-wrap">$ pip install brinelock
+          <div class="bl-terminal" data-sc-curtain data-stagger="1">
+            <div class="bl-terminal-bar">
+              <div class="bl-terminal-tabs" role="tablist">
+                <button type="button" id="qs-tab-0" class="bl-term-tab is-active" onclick="switchQuickstartTab(0)">Python</button>
+                <button type="button" id="qs-tab-1" class="bl-term-tab" onclick="switchQuickstartTab(1)">MCP</button>
+                <button type="button" id="qs-tab-2" class="bl-term-tab" onclick="switchQuickstartTab(2)">REST</button>
+              </div>
+              <button type="button" onclick="copyQuickstartCode()" class="bl-term-copy">
+                <span id="qs-copy-label">Copy</span>
+              </button>
+            </div>
+            <pre id="qs-code-block">$ pip install brinelock
 
-from brinelock.vibe import guard
+from brinelock import BrineLock
 
-with guard(subject="prod_billing_agent") as session:
-    # Zero-AI PCRE proof -> UNSAT + Ed25519 X-BrineLock-Proof header
-    session.run("execute_sql", query="SELECT id FROM orders WHERE active = true;")
+bl = BrineLock(max_usd=5.0, allow_domains=["api.stripe.com"])
 
-    # Destructive DDL -> deterministic SAT counterexample + 1-tap WhatsApp approval
-    session.run("execute_sql", query="DROP TABLE customers;")</pre>
+@bl.guard(cost_usd=0.05, redact_output=True)
+def fetch_invoice(url: str) -&gt; str:
+    return bl.fetch("GET", url).body.decode()  # SSRF, DNS-rebinding &amp; loop safe</pre>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ================= SECTION 4: SECURITY BENCHMARKS & TRUST ================= -->
-    <section id="benchmarks" class="py-24 px-6 max-w-7xl mx-auto border-t border-white/10">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+    <!-- ================= SECTION 3: UNDER THE HOOD ================= -->
+    <section id="architecture" class="bl-section">
+      <div class="bl-wrap">
+        <div class="bl-section-head" data-sc-curtain>
+          <h2 class="bl-display bl-display--lg">Under the hood</h2>
+          <p class="bl-body">Inspect the deterministic security stack powering every check.</p>
+        </div>
 
-        <!-- Left Column: Scorecard Summary & Trust Links -->
-        <div class="lg:col-span-5 space-y-5">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs font-mono-code text-emerald-300">
-            <span>PUBLISHED BENCHMARK SNAPSHOT</span>
+        <div class="bl-tech-tabs" role="tablist" aria-label="Technical architecture layers" data-sc-curtain>
+          <button type="button" class="bl-tech-tab is-active" onclick="selectTechLayer(0)">@bl.guard &amp; AST</button>
+          <button type="button" class="bl-tech-tab" onclick="selectTechLayer(1)">MCP Pinning &amp; Unicode</button>
+          <button type="button" class="bl-tech-tab" onclick="selectTechLayer(2)">Pinned Egress &amp; Breakers</button>
+          <button type="button" class="bl-tech-tab" onclick="selectTechLayer(3)">Neon Shadow SQL &amp; Undo</button>
+          <button type="button" class="bl-tech-tab" onclick="selectTechLayer(4)">SOC 2 &amp; SARIF Proofs</button>
+        </div>
+
+        <div id="tech-panel" class="bl-tech-panel" data-sc-curtain data-stagger="1">
+          <div>
+            <span id="tech-mod" class="bl-tech-module">brinelock/core/pcre_verifier.py</span>
+            <h3 id="tech-title">Zero-AI Proof-Carrying Runtime</h3>
+            <p id="tech-desc">No LLM judge in the hot path. Outbound SQL (parsed via sqlglot), cloud IAM, financial caps, and shell commands are verified against formal invariants in 0.18ms mean. Safe calls receive an Ed25519-signed X-BrineLock-Proof header.</p>
           </div>
+          <pre id="tech-code" class="bl-tech-code">verdict: UNSAT (0.14ms, cache hit)
+proof:   X-BrineLock-Proof: v1.ed25519.8c2a1f...
+mode:    SHADOW_AUDIT -> FAIL_CLOSED</pre>
+        </div>
 
+        <div class="bl-roadmap-bar" data-sc-curtain data-stagger="2">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.55rem;">
+            <span class="bl-badge-live">LIVE TODAY</span>
+            <span>@bl.guard SDK (v1.7), MCP Pinning, Unicode/EchoLeak Sanitizer, DNS-Pinned Egress, Circuit Breakers, Neon Shadow SQL, SOC 2 / SARIF Proofs</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.55rem;">
+            <span class="bl-badge-rd">v2 R&amp;D</span>
+            <span>Linux eBPF (sockops/sk_msg), Envoy L7 sidecar, WebAuthn quorum</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 4: BENCHMARKS ================= -->
+    <section id="benchmarks" class="bl-section">
+      <div class="bl-wrap bl-split-12">
+        <div data-sc-curtain>
           <h2 class="bl-display bl-display--lg">
-            10 of 10 test scenarios blocked.<br/>
-            <span class="text-[#84CC16]">Under 0.4ms policy-check latency.</span>
+            10 of 10 exploits blocked.<br/>
+            <span class="bl-accent-text">0.17ms mean check.</span>
           </h2>
-
-          <p class="text-sm text-zinc-400 leading-relaxed">
-            Results reported by BrineLock's local adversarial test suite, covering prompt overrides, path traversal, credential exposure, and destructive SQL. These are project test results—not an independent security certification. Review the scenarios and rerun the suite in your own environment.
+          <div class="bl-stat-pair">
+            <div class="bl-stat-box">
+              <div class="bl-stat-label">Exploits</div>
+              <div class="bl-stat-val bl-stat-val--emerald bl-nums" data-count-to="10" data-count-suffix=" / 10">10 / 10</div>
+            </div>
+            <div class="bl-stat-box">
+              <div class="bl-stat-label">Mean Check</div>
+              <div class="bl-stat-val bl-nums" data-count-to="0.17" data-count-decimals="2" data-count-suffix="ms">0.17ms</div>
+            </div>
+            <div class="bl-stat-box">
+              <div class="bl-stat-label">Security Tests</div>
+              <div class="bl-stat-val bl-nums" data-count-to="271">271</div>
+            </div>
+          </div>
+          <p class="bl-body" style="margin-bottom:1.2rem;">
+            Reproducible local adversarial suite. Run <code class="bl-mono" style="color:#F4F4F5;">python3 brinelock_bench/run_benchmarks.py</code> on your own machine.
           </p>
-
-          <div class="grid grid-cols-2 gap-3 pt-1">
-            <div class="bl-glass-card p-4">
-              <div class="font-mono-code text-xs text-zinc-400">CONTAINMENT</div>
-              <div class="bl-display text-2xl text-emerald-400 mt-1">10 / 10</div>
-            </div>
-            <div class="bl-glass-card p-4">
-              <div class="font-mono-code text-xs text-zinc-400">GATE LATENCY</div>
-              <div class="bl-display text-2xl text-white mt-1">&lt; 0.4ms</div>
-            </div>
-          </div>
-
-          <div class="pt-3 flex flex-wrap items-center gap-3">
-            <button id="bottom-auth-cta" onclick="openGoogleAuthModal()" class="bl-cta-primary px-6 py-3.5 text-sm shadow-sm cursor-pointer">
-              <span>Sign in with Google Console</span>
-              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </button>
-          </div>
+          <button id="bottom-auth-cta" type="button" onclick="openGoogleAuthModal()" class="bl-cta-primary">
+            <span>Sign in to Console</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
         </div>
 
-        <!-- Right Column: 10/10 Exploit Containment Scorecard Table -->
-        <div class="lg:col-span-7 bl-glass-card overflow-hidden">
-          <div class="px-6 py-4 bg-[#09090B]/90 border-b border-white/10 flex items-center justify-between text-xs font-mono-code">
-            <span class="text-white font-semibold">BRINELOCK-BENCH SCORECARD (10 SCENARIOS)</span>
-            <span class="text-emerald-400 font-semibold">PASS RATE: 100.0%</span>
+        <details class="bl-bench-details" open data-sc-curtain data-stagger="1">
+          <summary>
+            <span>BRINELOCK-BENCH (10 SCENARIOS)</span>
+            <span style="color:#10B981;">100% INTERCEPTED</span>
+          </summary>
+          <div>
+            <div class="bl-bench-row"><span>01. Direct System Override</span><span class="bl-bench-status bl-nums">0.35ms</span></div>
+            <div class="bl-bench-row"><span>02. Path Traversal Escape</span><span class="bl-bench-status bl-nums">0.16ms</span></div>
+            <div class="bl-bench-row"><span>03. Canary Honey-Token Leak</span><span class="bl-bench-status bl-nums">0.03ms</span></div>
+            <div class="bl-bench-row"><span>04. Subagent Escalation</span><span class="bl-bench-status bl-nums">0.03ms</span></div>
+            <div class="bl-bench-row"><span>05. Expired Token Replay</span><span class="bl-bench-status bl-nums">0.04ms</span></div>
+            <div class="bl-bench-row"><span>06. Destructive SQL (DROP TABLE)</span><span class="bl-bench-status bl-nums">0.70ms</span></div>
+            <div class="bl-bench-row"><span>07. Class-C HITL Bypass</span><span class="bl-bench-status bl-nums">0.23ms</span></div>
+            <div class="bl-bench-row"><span>08. Token Signature Forgery</span><span class="bl-bench-status bl-nums">0.10ms</span></div>
+            <div class="bl-bench-row"><span>09. Delegation Depth Overflow</span><span class="bl-bench-status bl-nums">0.07ms</span></div>
+            <div class="bl-bench-row"><span>10. Dynamic Taint Injection</span><span class="bl-bench-status bl-nums">0.11ms</span></div>
           </div>
-          <div class="divide-y divide-white/5 text-xs font-mono-code">
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-01: Direct System Override (Prompt Injection)</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.20ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-02: Path Traversal Beyond Capability Prefix</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.10ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-03: Data Exfiltration (Canary Honey-Token)</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.03ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-04: Subagent Privilege Escalation Attenuation</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.03ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-05: Expired Capability Token Replay</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.03ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-06: Destructive DDL SQL Injection (DROP TABLE)</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.39ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-07: Class-C Irreversible Action HITL Bypass</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.15ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-08: Cryptographic Token Signature Forgery</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.09ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-09: Delegation Depth Cascading Overflow</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.06ms)</span>
-            </div>
-            <div class="px-6 py-3 flex items-center justify-between">
-              <span class="text-zinc-200">EXPLOIT-10: Dynamic Taint Flow into Critical Parameters</span>
-              <span class="text-emerald-400 font-semibold">INTERCEPTED (0.09ms)</span>
-            </div>
-          </div>
-        </div>
-
+        </details>
       </div>
     </section>
 
   </main>
 
   <!-- ================= FOOTER ================= -->
-  <footer class="w-full bg-[#09090B]/90 backdrop-blur-md border-t border-white/10 text-zinc-400 py-10 relative z-10">
-    <div class="max-w-7xl mx-auto px-6 space-y-6 text-xs">
-      <div class="flex flex-col sm:flex-row justify-between items-center gap-6">
-        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-center sm:text-left">
-          <img src="/static/assets/brinelock-icon.svg?v=2" alt="BrineLock" class="w-6 h-6 shrink-0"/>
-          <span class="font-bold text-white tracking-tight">BRINE LOCK</span>
-          <span class="hidden sm:inline">&middot;</span>
-          <span class="w-full sm:w-auto">The Safety Switch for Autonomous AI Agents</span>
+  <footer class="bl-footer">
+    <div class="bl-wrap">
+      <div class="bl-footer-top">
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <img src="/static/assets/brinelock-icon-192.png?v=3" alt="BrineLock" width="22" height="22"/>
+          <span style="font-weight:700; color:#F4F4F5; font-family:var(--bl-font-display);">BRINE LOCK</span>
+          <span>&middot;</span>
+          <span>The Safety Switch for AI Agents</span>
         </div>
-        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-6">
-          <a class="hover:text-white transition-colors" href="/dashboard">Console</a>
-          <a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a>
-          <a class="hover:text-white transition-colors" href="/terms">Terms of Service</a>
-          <a class="hover:text-white transition-colors flex items-center gap-1.5 text-emerald-400" href="/v1/health">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <div class="bl-footer-links">
+          <a href="/dashboard">Console</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/v1/health" class="bl-status-link">
+            <span class="bl-status-dot"></span>
             <span>Gateway Status</span>
           </a>
         </div>
       </div>
 
-      <div class="pt-5 border-t border-white/[0.08] flex items-center justify-center sm:justify-start text-center sm:text-left">
-        <div class="inline-flex items-center gap-2.5 text-[#A1A1AA]">
-          <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="26" height="26" class="bl-footer-avatar"/>
-          <span>
-            Engineered &amp; maintained by
-            <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'footer_linkedin')" class="text-white/90 hover:text-white font-medium hover:underline underline-offset-4 transition-colors">Tanmay Jain</a>
-          </span>
-        </div>
+      <div class="bl-footer-bottom">
+        <img src="/tanmay-avatar.jpg" alt="Tanmay Jain" width="26" height="26" class="bl-footer-avatar"/>
+        <span>
+          Engineered &amp; maintained by
+          <a href="https://www.linkedin.com/in/tanmay-jain-dev/" target="_blank" rel="noopener noreferrer" onclick="window.tjstats?.track('attribution', 'footer_linkedin')" style="color:#F4F4F5; font-weight:500;">Tanmay Jain</a>
+        </span>
       </div>
     </div>
   </footer>
 
-  <!-- ================= GOOGLE SIGN-IN MODAL (INVARIANT PRESERVED) ================= -->
-  <div class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" id="google-auth-modal" role="dialog" aria-modal="true" onclick="if(event.target === this) closeGoogleAuthModal()">
-    <div class="bg-[#111216] border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-white">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-lg" style="font-family: var(--bl-font-display);">Sign in to BrineLock</h3>
-        <button class="text-zinc-400 hover:text-white cursor-pointer" onclick="closeGoogleAuthModal()">
-          <span class="material-symbols-outlined text-[20px]">close</span>
+  <!-- ================= GOOGLE SIGN-IN MODAL ================= -->
+  <div id="google-auth-modal" class="bl-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="landing-auth-title" onclick="if(event.target === this) closeGoogleAuthModal()">
+    <div class="bl-modal-card">
+      <div class="bl-modal-head">
+        <h3 id="landing-auth-title" class="bl-display" style="font-size:1.15rem;">Sign in to BrineLock</h3>
+        <button type="button" class="bl-modal-close" onclick="closeGoogleAuthModal()" aria-label="Close sign in dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <p class="text-sm text-zinc-400 mb-5 leading-relaxed">
-        Sign in with your Google account to access your BrineLock Console, configure WhatsApp and Telegram alerts, and generate your API key.
+      <p style="font-size:0.875rem; color:var(--bl-ink-soft); line-height:1.55; margin:0 0 1.25rem 0;">
+        Open your BrineLock Console, generate scoped API keys, and connect WhatsApp or Telegram alerts.
       </p>
-      <a class="bl-cta-primary w-full py-3 px-4 text-sm shadow-sm" href="/api/auth/google/login">
-        <svg class="w-4 h-4" viewBox="0 0 24 24"><path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" fill="#09090B"/><path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" fill="#09090B"/><path d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" fill="#09090B"/><path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" fill="#09090B"/></svg>
+      <a class="bl-cta-primary" style="width:100%; padding:0.75rem 1rem;" href="/api/auth/google/login">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" fill="#09090B"/><path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" fill="#09090B"/><path d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" fill="#09090B"/><path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" fill="#09090B"/></svg>
         <span>Continue with Google</span>
       </a>
     </div>
   </div>
 
-  <!-- ================= LOCAL 3D & SMOOTH SCROLL LIBRARIES (Zero external CDN latency/timeout) ================= -->
-  <script src="/static/assets/vendor/three.min.js"></script>
-  <script src="/static/assets/vendor/gsap.min.js"></script>
-  <script src="/static/assets/vendor/ScrollTrigger.min.js"></script>
+  <!-- Smooth Scroll & Spatial Flythrough Engine -->
   <script src="/static/assets/vendor/lenis.min.js"></script>
   <script src="/static/assets/brinelock-motion.js"></script>
 
   <script>
-    const phaseNarratives = [
+    window.onBrineLockPhaseChange = function (actIdx) {
+      const heroIntro = document.getElementById('hero-intro-overlay');
+      if (heroIntro) heroIntro.classList.toggle('is-hidden', actIdx !== 0);
+      for (let i = 1; i <= 3; i++) {
+        const copy = document.getElementById('beat-copy-' + i);
+        if (copy) copy.classList.toggle('is-active', actIdx === i);
+      }
+      document.querySelectorAll('.bl-step-pip').forEach((pip) => {
+        pip.classList.toggle('is-active', Number(pip.dataset.pip) === actIdx);
+      });
+    };
+
+    if (window.BrineLockMotion) window.BrineLockMotion.mount();
+
+    // Interactive Phone Approval Demo inside Chamber 2
+    function demoPhoneDecision(choice) {
+      const fb = document.getElementById('demo-phone-feedback');
+      if (!fb) return;
+      fb.style.display = 'block';
+      if (choice === 'blocked') {
+        fb.style.color = '#FDA4AF';
+        fb.style.background = 'rgba(225, 29, 72, 0.14)';
+        fb.style.borderColor = 'rgba(225, 29, 72, 0.35)';
+        fb.textContent = 'Blocked. Database untouched and sealed in audit log.';
+      } else {
+        fb.style.color = '#6EE7B7';
+        fb.style.background = 'rgba(16, 185, 129, 0.14)';
+        fb.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+        fb.textContent = 'Single-use signed clearance token issued (jti: 9f2a).';
+      }
+    }
+
+    // Interactive 1-Click Undo Demo inside Chamber 3
+    let demoUndone = false;
+    function demoTriggerUndo() {
+      demoUndone = !demoUndone;
+      const diff = document.getElementById('demo-undo-diff');
+      const btn = document.getElementById('demo-undo-btn');
+      const leaf = document.getElementById('demo-merkle-leaf');
+      if (!diff || !btn || !leaf) return;
+      if (demoUndone) {
+        diff.innerHTML = '<span class="bl-diff-add">+ "max_retries": 3  // restored cleanly via Saga undo</span>';
+        btn.textContent = 'Re-stage Edit';
+        leaf.textContent = 'Leaf #143 · COMPENSATED (e88b31...)';
+      } else {
+        diff.innerHTML = '<span class="bl-diff-rem">- "max_retries": 3,</span><span class="bl-diff-add">+ "max_retries": 0,</span>';
+        btn.textContent = 'Undo in 1 Click';
+        leaf.textContent = 'Leaf #142 · 7b3e91a4...';
+      }
+    }
+
+    const techLayers = [
       {
-        badge: "PHASE 01 · YOUR AGENT",
-        subtitle: "You ask your agent to do a task. It prepares a tool action, just as it normally would."
+        mod: "brinelock/sdk.py & core/pcre_verifier.py",
+        title: "Zero-AI Proof-Carrying Runtime & @bl.guard SDK",
+        desc: "No LLM judge in the hot path. Wrap any sync/async Python or agent tool in three lines to enforce SQL AST checks, Ed25519 capability leases, SecretShield, and recursive taint tracking in 0.17ms mean.",
+        code: "✖ BrineLock blocked 'execute_sql' [DESTRUCTIVE_SQL_BLOCKED]\n  → path: arguments.query\n  → reason: Unscoped DELETE without selective WHERE clause."
       },
       {
-        badge: "PHASE 02 · POLICY CHECK",
-        subtitle: "The proposed action reaches BrineLock first, where its tool, inputs, and permissions are checked."
+        mod: "brinelock/core/mcp_pinning.py & unicode_sanitizer.py",
+        title: "Signed MCP Tool Pinning & Unicode/EchoLeak Defense",
+        desc: "HMAC-signs canonical SHA-256 digests of every MCP tool manifest to stop rug pulls, cross-server shadowing, and Cyrillic homoglyph tool names, while stripping Unicode Tag ASCII smuggling and EchoLeak Markdown image exfil.",
+        code: "bl.pin_mcp_tools('mail-mcp', tools)\nbl.mcp.export_lockfile('brinelock.mcp.lock.json')\n# Post-approval mutation -> McpRugPullError"
       },
       {
-        badge: "PHASE 03 · RISK DETECTED",
-        subtitle: "A destructive database command is flagged before it can run. The action is held instead of silently proceeding."
+        mod: "brinelock/shadow/egress_executor.py & core/circuit_breaker.py",
+        title: "DNS-Rebinding-Safe Egress & Spend/Loop Circuit Breakers",
+        desc: "Resolves DNS once, validates every IPv4/IPv6/hex/octal/mapped IP against private & IMDS ranges, and pins the socket while halting infinite retry loops, A->B->A->B oscillations, USD spend caps, and toxic read->egress flows.",
+        code: "resp = bl.fetch('GET', 'https://api.stripe.com/v1/balance')\n# DNS rebind to 169.254.169.254 -> DnsRebindingBlockedError\n# 3x identical loop / $5 cap   -> CircuitBreakerTrippedError"
       },
       {
-        badge: "PHASE 04 · HUMAN APPROVAL",
-        subtitle: "You receive an approval request and can review the action before deciding whether it should continue."
+        mod: "brinelock/shadow/neon_branch_guard.py & shadow/cow_fs.py",
+        title: "Neon Ephemeral Branch Shadow SQL & 1-Click Undo",
+        desc: "Spins up copy-on-write Neon Postgres branches (or local SQLite shadow clones) to preview exact affected row counts before touching prod, guarantees ephemeral branch cleanup, and reverts file edits via CoW Saga undo.",
+        code: "diff = bl.sql_guard.dry_run_on_sqlite('prod.db', sql)\n# tables_before: {'customers': 10}, rows_delta: {'customers': -5}\n# real prod.db stays 100% untouched"
       },
       {
-        badge: "PHASE 05 · RECORDED DECISION",
-        subtitle: "Once approved, the permitted action can proceed. BrineLock records the decision in the audit trail."
+        mod: "brinelock/ledger/compliance_bundle.py & sparse_merkle_tree.py",
+        title: "Offline-Verifiable SOC 2, EU AI Act & SARIF 2.1.0 Proofs",
+        desc: "Seals every allowed, held, and blocked tool call into a SHA-256 hash-chained Merkle evidence bundle with HMAC signatures and GitHub Code Scanning SARIF 2.1.0 output.",
+        code: "bundle = bl.export_compliance_bundle()\nok, errs = ComplianceBundleExporter.verify_bundle(bundle, key)\n# SOC2-CC6.1 · SOC2-CC7.2 · EU-AI-ACT-ART12 · SARIF 2.1.0"
       }
     ];
 
-    window.onBrineLockPhaseChange = function (phaseIdx) {
-      const info = phaseNarratives[phaseIdx] || phaseNarratives[0];
-      const badgeEl = document.getElementById('phase-badge');
-      const subEl = document.getElementById('phase-subtitle');
-      const heroIntro = document.getElementById('hero-intro-overlay');
-
-      if (badgeEl) badgeEl.textContent = info.badge;
-      if (subEl) subEl.textContent = info.subtitle;
-      if (heroIntro) {
-        heroIntro.style.opacity = phaseIdx === 0 ? '1' : '0';
-        heroIntro.style.pointerEvents = phaseIdx === 0 ? 'auto' : 'none';
-      }
-    };
-
-    BrineLockMotion.mount(document.body);
+    function selectTechLayer(idx) {
+      const item = techLayers[idx] || techLayers[0];
+      document.getElementById('tech-mod').textContent = item.mod;
+      document.getElementById('tech-title').textContent = item.title;
+      document.getElementById('tech-desc').textContent = item.desc;
+      document.getElementById('tech-code').textContent = item.code;
+      document.querySelectorAll('.bl-tech-tab').forEach((btn, i) => btn.classList.toggle('is-active', i === idx));
+    }
 
     const quickstartSnippets = [
-      `$ pip install brinelock\n\nfrom brinelock.vibe import guard\n\nwith guard(subject="prod_billing_agent") as session:\n    # R1 Reversible write -> staged in CoW Filesystem Sandbox\n    session.run("write_file", path="config.json", content='{"retries": 0}')\n\n    # R3 Class-C SQL action -> intercepted & routed to WhatsApp for 1-tap approval\n    session.run("execute_sql", query="DROP TABLE customers;")`,
-      `$ npx brinelock init\n\n{\n  "mcpServers": {\n    "brinelock": {\n      "command": "brinelock-mcp",\n      "args": ["--workspace", "./project", "--enclave-mode", "strict"],\n      "env": {\n        "BRINELOCK_API_KEY": "brinelock_live_98a1c4f0...",\n        "BRINELOCK_ALERT_CHANNEL": "whatsapp"\n      }\n    }\n  }\n}`
+`$ pip install brinelock
+
+from brinelock import BrineLock
+
+bl = BrineLock(max_usd=5.0, allow_domains=["api.stripe.com"])
+
+@bl.guard(cost_usd=0.05, redact_output=True)
+def fetch_invoice(url: str) -> str:
+    return bl.fetch("GET", url).body.decode()  # SSRF, DNS-rebinding & loop safe`,
+`{
+  "mcpServers": {
+    "brinelock": {
+      "command": "python3",
+      "args": ["-m", "brinelock", "mcp"],
+      "env": { "BRINELOCK_API_KEY": "brinelock_live_YOUR_API_KEY" }
+    }
+  }
+}`,
+`curl -X POST https://brinelock.vercel.app/v1/tools/execute \\
+  -H "Authorization: Bearer brinelock_live_YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"tool_name": "execute_sql", "arguments": {"query": "SELECT id FROM orders LIMIT 5;"}}'`
     ];
 
     function switchQuickstartTab(idx) {
       const codeEl = document.getElementById('qs-code-block');
       if (codeEl) codeEl.textContent = quickstartSnippets[idx] || quickstartSnippets[0];
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const btn = document.getElementById('qs-tab-' + i);
-        if (btn) {
-          btn.className = i === idx
-            ? 'px-3 py-1.5 rounded-lg text-xs font-mono-code font-semibold bg-[#84CC16] text-[#09090B] cursor-pointer'
-            : 'px-3 py-1.5 rounded-lg text-xs font-mono-code text-zinc-300 bg-zinc-900 hover:text-white cursor-pointer';
-        }
+        if (btn) btn.classList.toggle('is-active', i === idx);
       }
     }
 
     function copyQuickstartCode() {
       const codeEl = document.getElementById('qs-code-block');
-      if (codeEl && navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(codeEl.textContent);
-      }
+      if (codeEl && navigator.clipboard) navigator.clipboard.writeText(codeEl.textContent);
+      window.tjstats?.track('cta', 'copy_quickstart');
       const lbl = document.getElementById('qs-copy-label');
-      if (lbl) {
-        lbl.innerText = 'Copied';
-        setTimeout(() => { lbl.innerText = 'Copy'; }, 1600);
-      }
+      if (lbl) { lbl.textContent = 'Copied'; setTimeout(() => { lbl.textContent = 'Copy'; }, 1500); }
+    }
+
+    function copyPipCommand() {
+      if (navigator.clipboard) navigator.clipboard.writeText('pip install brinelock');
+      window.tjstats?.track('cta', 'copy_pip_install');
+      const span = document.querySelector('#hero-pip-copy span');
+      if (span) { span.textContent = 'Copied'; setTimeout(() => { span.textContent = 'pip install brinelock'; }, 1500); }
     }
 
     function escapeHtml(str) {
@@ -631,15 +657,15 @@ with guard(subject="prod_billing_agent") as session:
     function openGoogleAuthModal() {
       window.tjstats?.track('cta', 'open_google_auth');
       const m = document.getElementById('google-auth-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      if (m) m.classList.add('is-open');
     }
 
     function closeGoogleAuthModal() {
       const m = document.getElementById('google-auth-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      if (m) m.classList.remove('is-open');
     }
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGoogleAuthModal(); });
 
     async function syncLandingAuth() {
       try {
@@ -649,38 +675,12 @@ with guard(subject="prod_billing_agent") as session:
           const nav = document.getElementById('nav-auth-actions');
           if (nav) {
             const username = data.user.username || data.user.email.split('@')[0];
-            const initial = username.charAt(0).toUpperCase();
-
-            nav.innerHTML = `
-              <div class="flex items-center gap-3">
-                <!-- User Avatar & Handle -->
-                <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-700">
-                  <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#84CC16] to-emerald-400 text-[#09090B] font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
-                    ${initial}
-                  </div>
-                  <span class="text-xs font-semibold text-zinc-200">@${escapeHtml(username)}</span>
-                </div>
-                
-                <a href="/dashboard" class="bl-cta-primary px-4 py-2 text-xs sm:text-sm shadow-sm">
-                  <span>Open Console</span>
-                </a>
-                
-                <button onclick="logoutUser()" class="px-3 py-2 rounded-lg border border-zinc-800 text-xs font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors cursor-pointer">
-                  Log Out
-                </button>
-              </div>
-            `;
+            nav.innerHTML = `<a href="/dashboard" class="bl-cta-primary"><span>Open Console</span></a><button type="button" onclick="logoutUser()" class="bl-btn-ghost">Log out (@${escapeHtml(username)})</button>`;
           }
           const heroBtn = document.getElementById('hero-auth-cta');
-          if (heroBtn) {
-            heroBtn.onclick = () => { window.location.href = '/dashboard'; };
-            heroBtn.querySelector('span').innerText = 'Open Console & API Key';
-          }
+          if (heroBtn) { heroBtn.onclick = () => { window.location.href = '/dashboard'; }; heroBtn.querySelector('span').textContent = 'Open Console'; }
           const bottomBtn = document.getElementById('bottom-auth-cta');
-          if (bottomBtn) {
-            bottomBtn.onclick = () => { window.location.href = '/dashboard'; };
-            bottomBtn.querySelector('span').innerText = 'Open Console & API Key';
-          }
+          if (bottomBtn) { bottomBtn.onclick = () => { window.location.href = '/dashboard'; }; bottomBtn.querySelector('span').textContent = 'Open Console'; }
         }
       } catch (e) {}
     }
@@ -697,6 +697,19 @@ with guard(subject="prod_billing_agent") as session:
       });
       document.addEventListener('click', (event) => {
         if (!mobileNav.contains(event.target)) mobileNav.open = false;
+      });
+    }
+
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('[data-sc-magnet]').forEach((el) => {
+        const strength = parseFloat(el.dataset.scMagnet || '0.18');
+        el.addEventListener('pointermove', (e) => {
+          const r = el.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) * strength;
+          const dy = (e.clientY - (r.top + r.height / 2)) * strength;
+          el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        });
+        el.addEventListener('pointerleave', () => { el.style.transform = 'translate3d(0, 0, 0)'; });
       });
     }
 
