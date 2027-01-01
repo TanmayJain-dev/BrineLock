@@ -49,6 +49,21 @@ def cmd_token_mint(args):
         console.print(json.dumps(token.to_dict(), indent=2))
 
 
+
+
+def cmd_doctor(args):
+    from brinelock.cli.doctor import BrineLockDoctor
+    doctor = BrineLockDoctor()
+    report = doctor.scan_directory(args.path)
+    if args.sarif:
+        print(json.dumps(report.to_sarif(), indent=2))
+    elif args.json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        print(report.format_pretty())
+    sys.exit(0 if report.passed else 1)
+
+
 def cmd_bench(args):
     suite = SentinelBenchmarkSuite()
     success = suite.run_all()
@@ -131,6 +146,13 @@ def main():
     # status
     subparsers.add_parser("status", help="Show active security session status")
 
+
+    doc_p = subparsers.add_parser("doctor", help="Audit local MCP configs, .env files, and lockfiles for vulnerabilities")
+    doc_p.add_argument("path", nargs="?", default=".", help="Project directory to audit (default: .)")
+    doc_p.add_argument("--json", action="store_true", help="Output machine-readable JSON report")
+    doc_p.add_argument("--sarif", action="store_true", help="Output SARIF 2.1.0 report for GitHub Security")
+    doc_p.set_defaults(func=cmd_doctor)
+
     args = parser.parse_args()
 
     if args.command == "token-mint":
@@ -145,6 +167,8 @@ def main():
         cmd_undo(args)
     elif args.command == "status":
         cmd_status(args)
+    elif args.command == "doctor":
+        cmd_doctor(args)
     else:
         render_banner()
         parser.print_help()

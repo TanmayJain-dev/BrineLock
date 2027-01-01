@@ -76,7 +76,36 @@ except ImportError:
     AuthStore = None  # type: ignore
     UserAccount = None  # type: ignore
 
-__version__ = "1.5.0"
+from brinelock.core.unicode_sanitizer import UnicodeSanitizer, SanitizationResult
+from brinelock.core.mcp_pinning import (
+    McpManifestPinner,
+    McpPinningError,
+    McpToolPoisoningError,
+    McpRugPullError,
+    McpToolShadowingError,
+    McpLockfileTamperedError,
+)
+from brinelock.core.circuit_breaker import (
+    AgentCircuitBreaker,
+    BreakerPolicy,
+    CircuitBreakerTrippedError,
+)
+from brinelock.shadow.egress_executor import (
+    PinnedEgressExecutor,
+    PinnedHttpResponse,
+    DnsRebindingBlockedError,
+    RedirectBlockedError,
+    ResponseTooLargeError,
+)
+from brinelock.shadow.neon_branch_guard import (
+    NeonBranchGuard,
+    SqlShadowDiff,
+    DestructiveSqlBlockedError,
+)
+from brinelock.ledger.compliance_bundle import ComplianceBundleExporter, AuditRecord
+from brinelock.sdk import BrineLock, BrineLockBlockedError
+
+__version__ = "1.7.0"
 
 __all__ = [
     "guard",

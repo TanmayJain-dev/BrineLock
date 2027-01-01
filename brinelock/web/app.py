@@ -179,7 +179,15 @@ def create_app(session: Optional[VibeSession] = None):
     user_approval_mgrs: dict[int, ApprovalConsoleManager] = {}
     default_pcre_verifier = PCREVerifier(shadow_audit_mode=False)
     user_pcre_verifiers: dict[int, PCREVerifier] = {}
-    rate_limiter = SlidingWindowRateLimiter()
+    try:
+        from brinelock.web.rate_limiter import PersistentRateLimiter
+        rate_limiter = PersistentRateLimiter()
+        _rl_backend = "postgres" if rate_limiter.is_postgres else "sqlite_wal"
+    except Exception:
+        rate_limiter = SlidingWindowRateLimiter()
+        _rl_backend = "memory_fallback"
+    from brinelock.web.sse_stream import EventStreamBroker
+    sse_broker = EventStreamBroker()
     capability_master_secret, capability_key_persistence = load_capability_master_secret()
 
     @app.exception_handler(DatabaseUnavailableError)
@@ -1643,4 +1651,12 @@ def create_app(session: Optional[VibeSession] = None):
             }
         }
 
+    from brinelock.web.routers.stream_router import build_stream_router
+    app.include_router(
+        build_stream_router(
+            broker=sse_broker,
+            get_current_user=get_current_user,
+            rate_limiter_backend=_rl_backend,
+        )
+    )
     return app

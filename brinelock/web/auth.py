@@ -93,8 +93,8 @@ class UserStore:
     falls back to SQLite for local development or ephemeral serverless execution.
     """
 
-    KNOWN_SEED_KEY = "sentinel_live_5a02b2f4cac340409b16e59aa4da595e"
-    BRINELOCK_SEED_KEY = "brinelock_live_5a02b2f4cac340409b16e59aa4da595e"
+    KNOWN_SEED_KEY = os.environ.get("BRINELOCK_DEV_SEED_KEY", "")
+    BRINELOCK_SEED_KEY = os.environ.get("BRINELOCK_DEV_SEED_KEY", "")
     SEED_EMAIL = "tanmay@brinelock.dev"
 
     def __init__(self, db_path: Optional[str] = None):

@@ -106,17 +106,28 @@ class Caveat:
         if ctype == "path_prefix":
             if not isinstance(arg_val, str):
                 return False, f"Parameter '{param_name}' must be a string path"
-            target_norm = os.path.abspath(arg_val)
-            prefix_norm = os.path.abspath(constraint)
-            # Prevent directory traversal attacks and partial folder name matches
-            if not (target_norm == prefix_norm or target_norm.startswith(prefix_norm + os.sep)):
-                return False, f"Path '{target_norm}' is outside permitted prefix '{prefix_norm}'"
+            if "\x00" in arg_val:
+                return False, f"Null byte detected in path parameter '{param_name}'"
+            from urllib.parse import unquote
+            decoded = arg_val
+            for _ in range(5):
+                nxt = unquote(decoded)
+                if nxt == decoded:
+                    break
+                decoded = nxt
+            target_real = os.path.realpath(os.path.abspath(decoded))
+            prefix_real = os.path.realpath(os.path.abspath(constraint))
+            try:
+                if os.path.commonpath([target_real, prefix_real]) != prefix_real:
+                    return False, f"Path '{target_real}' is outside permitted prefix '{prefix_real}'"
+            except ValueError:
+                return False, f"Path '{target_real}' is on a different drive/root than '{prefix_real}'"
             return True, ""
 
         elif ctype == "param_eq":
             try:
                 expected = json.loads(constraint)
-                if arg_val != expected:
+                if isinstance(arg_val, bool) != isinstance(expected, bool) or arg_val != expected:
                     return False, f"Parameter '{param_name}' value '{arg_val}' does not equal expected '{expected}'"
                 return True, ""
             except json.JSONDecodeError:
@@ -127,7 +138,13 @@ class Caveat:
         elif ctype == "param_in":
             try:
                 allowed_list = json.loads(constraint)
-                if arg_val not in allowed_list:
+                if not isinstance(allowed_list, list):
+                    return False, f"Malformed param_in caveat: '{constraint}'"
+                matched = any(
+                    isinstance(arg_val, bool) == isinstance(item, bool) and arg_val == item
+                    for item in allowed_list
+                )
+                if not matched:
                     return False, f"Parameter '{param_name}' with value '{arg_val}' not in permitted set {allowed_list}"
                 return True, ""
             except json.JSONDecodeError:
@@ -136,6 +153,8 @@ class Caveat:
         elif ctype == "param_regex":
             if not isinstance(arg_val, str):
                 arg_val = str(arg_val)
+            if len(arg_val) > 8192:
+                return False, f"Parameter '{param_name}' exceeds maximum regex evaluation length (8192 chars)"
             if not re.search(constraint, arg_val):
                 return False, f"Parameter '{param_name}' does not match regex pattern '{constraint}'"
             return True, ""

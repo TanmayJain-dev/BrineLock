@@ -141,7 +141,7 @@ def check_csrf_origin(request) -> Optional[str]:
         return None
 
     sec_fetch = (request.headers.get("sec-fetch-site") or "").strip().lower()
-    if sec_fetch == "cross-site":
+    if sec_fetch in ("cross-site", "same-site"):
         return "Cross-site request blocked (CSRF protection)."
 
     req_host = (
@@ -154,19 +154,35 @@ def check_csrf_origin(request) -> Optional[str]:
         o.strip().lower() for o in os.environ.get("BRINELOCK_ALLOWED_ORIGINS", "").split(",") if o.strip()
     }
     origin = (request.headers.get("origin") or "").strip()
+    referer = (request.headers.get("referer") or "").strip()
+
     if origin:
         if origin.lower() == "null":
             return "Invalid Origin header (CSRF protection)."
-        origin_host = urllib.parse.urlparse(origin).netloc.lower()
+        parsed_origin = urllib.parse.urlparse(origin)
+        origin_host = (parsed_origin.netloc or "").lower()
+        if parsed_origin.scheme not in ("http", "https") or not origin_host:
+            return "Malformed Origin header (CSRF protection)."
         if origin.lower() not in allowed_origins and origin_host != req_host:
             return "Origin mismatch blocked (CSRF protection)."
-    elif not sec_fetch:
-        referer = (request.headers.get("referer") or "").strip()
-        if referer:
-            ref_host = urllib.parse.urlparse(referer).netloc.lower()
-            if ref_host and ref_host != req_host:
-                return "Referer mismatch blocked (CSRF protection)."
-    return None
+        return None
+
+    if referer:
+        parsed_ref = urllib.parse.urlparse(referer)
+        ref_host = (parsed_ref.netloc or "").lower()
+        if parsed_ref.scheme not in ("http", "https") or not ref_host:
+            return "Malformed Referer header (CSRF protection)."
+        if ref_host != req_host:
+            return "Referer mismatch blocked (CSRF protection)."
+        return None
+
+    if sec_fetch in ("same-origin", "none"):
+        return None
+
+    # Allow non-destructive logout without browser origin headers; fail closed on all other cookie mutations.
+    if request.url.path == "/api/auth/logout":
+        return None
+    return "Missing Origin/Referer header on cookie-authenticated mutation (CSRF protection)."
 
 
 def apply_security_headers(response, is_https: bool, request_id: str) -> None:

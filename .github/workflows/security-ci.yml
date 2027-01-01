@@ -1,0 +1,40 @@
+name: BrineLock Security & Regression CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  security-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies & security linters
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest bandit pip-audit
+
+      - name: Run full unit & adversarial security test suite
+        run: pytest tests/ -v
+
+      - name: Run BrineLock-Bench 10/10 exploit suite
+        run: python brinelock_bench/run_benchmarks.py
+
+      - name: Static security analysis (Bandit)
+        run: bandit -r brinelock/ -ll -ii
+
+      - name: Dependency CVE audit (pip-audit)
+        run: pip-audit --strict
