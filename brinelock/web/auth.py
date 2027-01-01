@@ -759,11 +759,11 @@ class UserStore:
         try:
             if self.is_postgres:
                 cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-                cur.execute("SELECT key, label, created_at, last_used_at, is_active FROM api_keys WHERE user_id = %s", (user_id,))
+                cur.execute("SELECT key, label, created_at, last_used_at, is_active FROM api_keys WHERE user_id = %s ORDER BY created_at DESC, key DESC", (user_id,))
                 rows = cur.fetchall()
             else:
                 cur = conn.cursor()
-                cur.execute("SELECT key, label, created_at, last_used_at, is_active FROM api_keys WHERE user_id = ?", (user_id,))
+                cur.execute("SELECT key, label, created_at, last_used_at, is_active FROM api_keys WHERE user_id = ? ORDER BY created_at DESC, key DESC", (user_id,))
                 rows = cur.fetchall()
             return [dict(r) for r in rows]
         finally:
