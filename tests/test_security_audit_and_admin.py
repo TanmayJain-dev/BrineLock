@@ -61,6 +61,7 @@ class TestSecurityAuditAndAdmin(unittest.TestCase):
         # Register User #2 (regular user)
         r2 = self.client.post(
             "/api/auth/register",
+            headers={"Origin": "http://testserver"},
             json={"email": "member@acme.org", "password": "StrongPassword123!"},
         )
         self.assertEqual(r2.status_code, 200)

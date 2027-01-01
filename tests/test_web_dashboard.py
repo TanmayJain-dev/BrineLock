@@ -70,7 +70,7 @@ class TestWebPlatform(unittest.TestCase):
         # Register/login and verify authenticated key generation works
         reg = self.client.post("/api/auth/register", json={"email": f"auth_test_{uuid.uuid4().hex[:8]}@example.com", "password": "StrongPass123!"})
         self.assertEqual(reg.status_code, 200)
-        res2 = self.client.post("/api/keys/generate")
+        res2 = self.client.post("/api/keys/generate", headers={"Origin": "http://testserver"})
         self.assertEqual(res2.status_code, 200)
         self.assertTrue(res2.json()["key"].startswith("brinelock_live_") or res2.json()["key"].startswith("sentinel_live_"))
 

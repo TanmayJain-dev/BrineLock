@@ -42,22 +42,34 @@ class TestRemoteApiAndAuth(unittest.TestCase):
         self.assertEqual(data["user"]["email"], "tanmay@test.dev")
         self.assertTrue(data["api_key"].startswith("brinelock_live_") or data["api_key"].startswith("sentinel_live_"))
 
-        dup_res = self.client.post("/api/auth/register", json={
-            "email": "tanmay@test.dev",
-            "password": "password123",
-        })
+        dup_res = self.client.post(
+            "/api/auth/register",
+            headers={"Origin": "http://testserver"},
+            json={
+                "email": "tanmay@test.dev",
+                "password": "password123",
+            },
+        )
         self.assertEqual(dup_res.status_code, 400)
 
-        login_res = self.client.post("/api/auth/login", json={
-            "email": "tanmay@test.dev",
-            "password": "supersecretpassword",
-        })
+        login_res = self.client.post(
+            "/api/auth/login",
+            headers={"Origin": "http://testserver"},
+            json={
+                "email": "tanmay@test.dev",
+                "password": "supersecretpassword",
+            },
+        )
         self.assertEqual(login_res.status_code, 200)
 
-        bad_login = self.client.post("/api/auth/login", json={
-            "email": "tanmay@test.dev",
-            "password": "wrongpassword",
-        })
+        bad_login = self.client.post(
+            "/api/auth/login",
+            headers={"Origin": "http://testserver"},
+            json={
+                "email": "tanmay@test.dev",
+                "password": "wrongpassword",
+            },
+        )
         self.assertEqual(bad_login.status_code, 401)
 
     def test_remote_tool_execution_api_with_api_key(self):
