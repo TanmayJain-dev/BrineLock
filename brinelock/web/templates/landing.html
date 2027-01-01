@@ -239,7 +239,7 @@
                   <span class="bl-diff-add">+ "max_retries": 0,</span>
                 </div>
                 <div class="bl-undo-footer">
-                  <span id="demo-merkle-leaf" style="font-family:var(--bl-font-mono); font-size:0.7rem; color:#71717A;">Leaf #142 &middot; 7b3e91a4...</span>
+                  <span id="demo-merkle-leaf" style="font-family:var(--bl-font-mono); font-size:0.7rem; color:var(--bl-ink-muted);">Leaf #142 &middot; 7b3e91a4...</span>
                   <button type="button" id="demo-undo-btn" class="bl-cta-primary" style="padding:0.48rem 0.9rem; font-size:0.76rem;" onclick="demoTriggerUndo()">Undo in 1 Click</button>
                 </div>
               </div>
@@ -256,10 +256,7 @@
       <div class="bl-manifesto-sticky">
         <div class="bl-wrap">
           <p class="bl-manifesto-text">
-            <span class="bl-word">AI</span><span class="bl-word">agents</span><span class="bl-word">shouldn't</span><span class="bl-word">hold</span><span class="bl-word">blank</span><span class="bl-word">checks.</span>
-            <span class="bl-word bl-word--accent">BrineLock</span><span class="bl-word">inspects</span><span class="bl-word">every</span><span class="bl-word">risky</span><span class="bl-word">action</span><span class="bl-word">before</span><span class="bl-word">it</span><span class="bl-word">runs,</span>
-            <span class="bl-word">asks</span><span class="bl-word">you</span><span class="bl-word">on</span><span class="bl-word">your</span><span class="bl-word">phone</span><span class="bl-word">when</span><span class="bl-word">it</span><span class="bl-word">matters,</span>
-            <span class="bl-word">and</span><span class="bl-word">lets</span><span class="bl-word">you</span><span class="bl-word bl-word--accent">undo</span><span class="bl-word bl-word--accent">in</span><span class="bl-word bl-word--accent">one</span><span class="bl-word bl-word--accent">click.</span>
+            <span class="bl-word">AI</span> <span class="bl-word">agents</span> <span class="bl-word">shouldn't</span> <span class="bl-word">hold</span> <span class="bl-word">blank</span> <span class="bl-word">checks.</span> <span class="bl-word bl-word--accent">BrineLock</span> <span class="bl-word">inspects</span> <span class="bl-word">every</span> <span class="bl-word">risky</span> <span class="bl-word">action</span> <span class="bl-word">before</span> <span class="bl-word">it</span> <span class="bl-word">runs,</span> <span class="bl-word">asks</span> <span class="bl-word">you</span> <span class="bl-word">on</span> <span class="bl-word">your</span> <span class="bl-word">phone</span> <span class="bl-word">when</span> <span class="bl-word">it</span> <span class="bl-word">matters,</span> <span class="bl-word">and</span> <span class="bl-word">lets</span> <span class="bl-word">you</span> <span class="bl-word bl-word--accent">undo</span> <span class="bl-word bl-word--accent">in</span> <span class="bl-word bl-word--accent">one</span> <span class="bl-word bl-word--accent">click.</span>
           </p>
         </div>
       </div>
@@ -405,7 +402,7 @@ mode:    SHADOW_AUDIT -> FAIL_CLOSED</pre>
         <div data-sc-curtain>
           <h2 class="bl-display bl-display--lg">
             10 of 10 exploits blocked.<br/>
-            <span class="bl-accent-text">0.17ms mean check.</span>
+            <span class="bl-accent-text">0.18ms mean check.</span>
           </h2>
           <div class="bl-stat-pair">
             <div class="bl-stat-box">
@@ -414,11 +411,11 @@ mode:    SHADOW_AUDIT -> FAIL_CLOSED</pre>
             </div>
             <div class="bl-stat-box">
               <div class="bl-stat-label">Mean Check</div>
-              <div class="bl-stat-val bl-nums" data-count-to="0.17" data-count-decimals="2" data-count-suffix="ms">0.17ms</div>
+              <div class="bl-stat-val bl-nums" data-count-to="0.18" data-count-decimals="2" data-count-suffix="ms">0.18ms</div>
             </div>
             <div class="bl-stat-box">
               <div class="bl-stat-label">Security Tests</div>
-              <div class="bl-stat-val bl-nums" data-count-to="271">271</div>
+              <div class="bl-stat-val bl-nums" data-count-to="352">352</div>
             </div>
           </div>
           <p class="bl-body" style="margin-bottom:1.2rem;">
@@ -563,7 +560,7 @@ mode:    SHADOW_AUDIT -> FAIL_CLOSED</pre>
       {
         mod: "brinelock/sdk.py & core/pcre_verifier.py",
         title: "Zero-AI Proof-Carrying Runtime & @bl.guard SDK",
-        desc: "No LLM judge in the hot path. Wrap any sync/async Python or agent tool in three lines to enforce SQL AST checks, Ed25519 capability leases, SecretShield, and recursive taint tracking in 0.17ms mean.",
+        desc: "No LLM judge in the hot path. Wrap any sync/async Python or agent tool in three lines to enforce SQL AST checks, Ed25519 capability leases, SecretShield, and recursive taint tracking in 0.18ms mean.",
         code: "✖ BrineLock blocked 'execute_sql' [DESTRUCTIVE_SQL_BLOCKED]\n  → path: arguments.query\n  → reason: Unscoped DELETE without selective WHERE clause."
       },
       {
@@ -654,15 +651,33 @@ def fetch_invoice(url: str) -> str:
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function openGoogleAuthModal() {
+    let _authModalOpener = null;
+    let _authOpenedByKeyboard = false;
+
+    function openGoogleAuthModal(ev) {
       window.tjstats?.track('cta', 'open_google_auth');
+      const e = ev || window.event;
+      _authModalOpener = document.activeElement;
+      _authOpenedByKeyboard = Boolean(e && e.detail === 0);
       const m = document.getElementById('google-auth-modal');
-      if (m) m.classList.add('is-open');
+      if (m) {
+        m.classList.add('is-open');
+        const closeBtn = m.querySelector('.bl-modal-close');
+        if (_authOpenedByKeyboard && closeBtn) closeBtn.focus();
+      }
     }
 
     function closeGoogleAuthModal() {
       const m = document.getElementById('google-auth-modal');
       if (m) m.classList.remove('is-open');
+      if (_authOpenedByKeyboard && _authModalOpener && typeof _authModalOpener.focus === 'function') {
+        _authModalOpener.focus();
+      } else {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+        if (_authModalOpener && typeof _authModalOpener.blur === 'function') _authModalOpener.blur();
+      }
+      _authModalOpener = null;
+      _authOpenedByKeyboard = false;
     }
 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGoogleAuthModal(); });

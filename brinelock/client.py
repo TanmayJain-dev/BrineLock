@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from typing import Any, Optional
+import urllib.parse
 import urllib.request
 import urllib.error
 
@@ -34,6 +35,9 @@ class RemoteBrineLockClient:
 
     def _request(self, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
         url = f"{self.base_url}{endpoint}"
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise BrineLockError(f"Unsupported BrineLock gateway URL scheme: {url!r}")
         req_bytes = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url,
@@ -47,7 +51,8 @@ class RemoteBrineLockClient:
         )
 
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            # URL scheme validated to http/https above.
+            with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310
                 resp_bytes = resp.read()
                 return json.loads(resp_bytes.decode("utf-8"))
         except urllib.error.HTTPError as e:

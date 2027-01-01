@@ -20,6 +20,7 @@ import json
 import time
 import uuid
 import secrets
+import tempfile
 import urllib.parse
 import urllib.request
 from typing import Optional, Any
@@ -158,7 +159,7 @@ def create_app(session: Optional[VibeSession] = None):
     app = FastAPI(
         title="BrineLock Commercial Cloud Platform",
         description="Cryptographic Capability Envelope & Deterministic Rollback Gateway for AI Coding Agents",
-        version="1.6.0",
+        version="1.7.0",
     )
 
     auth_store = AuthStore()
@@ -168,8 +169,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     is_serverless = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
     if is_serverless and not session:
-        default_ws = "/tmp/brinelock_workspace_default"
-        os.makedirs(default_ws, exist_ok=True)
+        default_ws = os.path.join(tempfile.gettempdir(), "brinelock_workspace_default")
+        os.makedirs(default_ws, mode=0o700, exist_ok=True)
         default_session = VibeSession(workspace=default_ws, subject="serverless_default_agent")
     else:
         default_session = session or get_default_session()
@@ -291,8 +292,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     def get_or_create_user_session(user_id: int) -> tuple[VibeSession, ApprovalConsoleManager]:
         if user_id not in user_sessions:
-            ws = f"/tmp/brinelock_workspace_{user_id}"
-            os.makedirs(ws, exist_ok=True)
+            ws = os.path.join(tempfile.gettempdir(), f"brinelock_workspace_{user_id}")
+            os.makedirs(ws, mode=0o700, exist_ok=True)
             tenant_secret = derive_tenant_secret(capability_master_secret, user_id)
             user_sess = VibeSession(workspace=ws, subject=f"user_{user_id}_agent", root_secret=tenant_secret)
             user_sessions[user_id] = user_sess
@@ -645,24 +646,32 @@ def create_app(session: Optional[VibeSession] = None):
             "grant_type": "authorization_code",
         }).encode("utf-8")
 
+        token_url = "https://oauth2.googleapis.com/token"
+        if urllib.parse.urlparse(token_url).scheme != "https":
+            raise HTTPException(status_code=500, detail="Invalid OAuth token endpoint configuration")
         token_req = urllib.request.Request(
-            "https://oauth2.googleapis.com/token",
+            token_url,
             data=token_data,
             headers={"Content-Type": "application/x-www-form-urlencoded"},
             method="POST",
         )
-        with urllib.request.urlopen(token_req, timeout=10) as token_resp:
+        # Fixed HTTPS Google OAuth token endpoint validated above.
+        with urllib.request.urlopen(token_req, timeout=10) as token_resp:  # nosec B310
             token_json = json.loads(token_resp.read().decode("utf-8"))
 
         access_token = token_json.get("access_token")
         if not access_token:
             raise HTTPException(status_code=400, detail="Failed to retrieve Google access token")
 
+        userinfo_url = "https://www.googleapis.com/oauth2/v2/userinfo"
+        if urllib.parse.urlparse(userinfo_url).scheme != "https":
+            raise HTTPException(status_code=500, detail="Invalid OAuth userinfo endpoint configuration")
         userinfo_req = urllib.request.Request(
-            "https://www.googleapis.com/oauth2/v2/userinfo",
+            userinfo_url,
             headers={"Authorization": f"Bearer {access_token}"},
         )
-        with urllib.request.urlopen(userinfo_req, timeout=10) as user_resp:
+        # Fixed HTTPS Google OAuth userinfo endpoint validated above.
+        with urllib.request.urlopen(userinfo_req, timeout=10) as user_resp:  # nosec B310
             userinfo = json.loads(user_resp.read().decode("utf-8"))
 
         email = userinfo.get("email")
@@ -1646,7 +1655,7 @@ def create_app(session: Optional[VibeSession] = None):
         return {
             "status": "healthy" if db_ok else "degraded",
             "database": "connected" if db_ok else "unreachable",
-            "version": "1.6.0",
+            "version": "1.7.0",
             "service": "brinelock-cloud-gateway",
             "timestamp": time.time(),
         }

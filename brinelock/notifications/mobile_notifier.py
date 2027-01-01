@@ -178,12 +178,25 @@ class MobileNotifier:
             return None
         return user_id
 
+    @staticmethod
+    def _https_json_request(req: urllib.request.Request, expected_host: str, timeout: int = 10) -> dict[str, Any]:
+        parsed = urllib.parse.urlparse(req.full_url)
+        if parsed.scheme != "https" or parsed.netloc != expected_host:
+            raise ValueError(f"Disallowed notification endpoint: {req.full_url!r}")
+        # Scheme=https and allowlisted host validated above.
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
+            return json.loads(resp.read().decode("utf-8"))
+
     def _telegram_api(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
         bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
         if not bot_token:
             raise NotificationProviderNotConfiguredError(
                 "Telegram integration is not configured. Set TELEGRAM_BOT_TOKEN environment variable."
             )
+        if not re.fullmatch(r"[A-Za-z]+", method):
+            raise ValueError(f"Invalid Telegram API method: {method!r}")
+        if not re.fullmatch(r"[A-Za-z0-9:_-]+", bot_token):
+            raise ValueError("Invalid TELEGRAM_BOT_TOKEN format.")
         url = f"https://api.telegram.org/bot{bot_token}/{method}"
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
@@ -192,8 +205,7 @@ class MobileNotifier:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        return self._https_json_request(req, "api.telegram.org", timeout=10)
 
     def send_telegram_message(
         self,
@@ -226,6 +238,8 @@ class MobileNotifier:
         wa_token = os.environ.get("WHATSAPP_ACCESS_TOKEN", "").strip()
         wa_phone_id = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
         if wa_token and wa_phone_id:
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", wa_phone_id):
+                raise ValueError("Invalid WHATSAPP_PHONE_NUMBER_ID format.")
             url = f"https://graph.facebook.com/v20.0/{wa_phone_id}/messages"
             payload = json.dumps({
                 "messaging_product": "whatsapp",
@@ -242,14 +256,15 @@ class MobileNotifier:
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+            return self._https_json_request(req, "graph.facebook.com", timeout=10)
 
         tw_sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
         tw_token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
         tw_wa_from = os.environ.get("TWILIO_WHATSAPP_FROM", "").strip()
         tw_sms_from = os.environ.get("TWILIO_SMS_FROM", "").strip()
         if tw_sid and tw_token and (tw_wa_from or tw_sms_from):
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", tw_sid):
+                raise ValueError("Invalid TWILIO_ACCOUNT_SID format.")
             use_wa = bool(tw_wa_from)
             from_addr = f"whatsapp:{tw_wa_from}" if use_wa and not tw_wa_from.startswith("whatsapp:") else (tw_wa_from or tw_sms_from)
             to_addr = f"whatsapp:{to_phone}" if use_wa else to_phone
@@ -265,8 +280,7 @@ class MobileNotifier:
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+            return self._https_json_request(req, "api.twilio.com", timeout=10)
 
         raise NotificationProviderNotConfiguredError(
             "WhatsApp/SMS provider is not configured. Set WHATSAPP_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID or TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM."

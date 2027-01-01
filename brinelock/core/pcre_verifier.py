@@ -28,6 +28,7 @@ import os
 import posixpath
 import re
 import shlex
+import tempfile
 import time
 import urllib.parse
 from collections import OrderedDict, deque
@@ -151,7 +152,7 @@ class PCREVerifier:
         "ETH": 4500.0,
         "SOL": 300.0,
     }
-    DEFAULT_WORKSPACE_ROOTS = ("/app", "/workspace", "/tmp/brinelock")
+    DEFAULT_WORKSPACE_ROOTS = ("/app", "/workspace", os.path.join(tempfile.gettempdir(), "brinelock"))
 
     def __init__(
         self,

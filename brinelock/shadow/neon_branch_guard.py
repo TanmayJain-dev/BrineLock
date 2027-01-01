@@ -22,6 +22,7 @@ import shutil
 import sqlite3
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -142,9 +143,13 @@ class NeonBranchGuard:
         if self._http_client is not None:
             return self._http_client(method, url, headers, payload)
 
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme != "https" or parsed.netloc != "console.neon.tech":
+            raise ValueError(f"Disallowed Neon API endpoint: {url!r}")
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        # Scheme=https and console.neon.tech host validated above.
+        with urllib.request.urlopen(req, timeout=15) as resp:  # nosec B310
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else {}
 
@@ -216,7 +221,8 @@ class NeonBranchGuard:
         counts: dict[str, int] = {}
         for t in tables:
             safe_t = t.replace('"', '""')
-            counts[t] = int(cur.execute(f'SELECT COUNT(*) FROM "{safe_t}"').fetchone()[0])
+            # Table name originates from sqlite_master and is double-quote escaped.
+            counts[t] = int(cur.execute(f'SELECT COUNT(*) FROM "{safe_t}"').fetchone()[0])  # nosec B608
         return counts
 
     def dry_run_on_sqlite(

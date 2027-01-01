@@ -24,7 +24,7 @@ from typing import Optional
 
 CSP_POLICY = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://tjstats.vercel.app; "
+    "script-src 'self' 'unsafe-inline' https://tjstats.vercel.app; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
     "img-src 'self' data: https: blob:; "
@@ -83,10 +83,14 @@ class SlidingWindowRateLimiter:
         try:
             now_bucket = int(time.time() // window_seconds)
             rkey = f"bl:rl:{key}:{now_bucket}"
+            url = f"{self._upstash_url}/pipeline"
+            parsed = urllib.parse.urlparse(url)
+            if parsed.scheme not in ("http", "https") or not parsed.netloc:
+                return None
             # Pipeline INCR + EXPIRE via Upstash REST API
             body = json.dumps([["INCR", rkey], ["EXPIRE", rkey, window_seconds + 5]]).encode("utf-8")
             req = urllib.request.Request(
-                f"{self._upstash_url}/pipeline",
+                url,
                 data=body,
                 headers={
                     "Authorization": f"Bearer {self._upstash_token}",
@@ -94,7 +98,8 @@ class SlidingWindowRateLimiter:
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=1.5) as resp:
+            # Upstash URL scheme validated to http/https above.
+            with urllib.request.urlopen(req, timeout=1.5) as resp:  # nosec B310
                 data = json.loads(resp.read().decode("utf-8"))
             count = int(data[0]["result"])
             if count > limit:

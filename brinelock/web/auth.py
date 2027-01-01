@@ -16,6 +16,7 @@ import hmac
 import hashlib
 import sys
 import sqlite3
+import tempfile
 from typing import Optional
 from dataclasses import dataclass, asdict
 
@@ -124,7 +125,7 @@ class UserStore:
             auth_db_env = os.environ.get("BRINELOCK_AUTH_DB") or os.environ.get("SENTINEL_AUTH_DB")
             if not db_path and not auth_db_env:
                 if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
-                    raw_path = "/tmp/brinelock_users.db"
+                    raw_path = os.path.join(tempfile.gettempdir(), "brinelock_users.db")
                 else:
                     raw_path = "brinelock_users.db"
             else:
@@ -1086,9 +1087,10 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
             cur.execute(
-                f"SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = {ph} AND request_id = {ph}",
+                "SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = %s AND request_id = %s"
+                if self.is_postgres
+                else "SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = ? AND request_id = ?",
                 (user_id, request_id),
             )
             row = cur.fetchone()
@@ -1112,9 +1114,10 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
             cur.execute(
-                f"SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = {ph} AND status = 'PENDING' ORDER BY created_at DESC LIMIT 100",
+                "SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = %s AND status = 'PENDING' ORDER BY created_at DESC LIMIT 100"
+                if self.is_postgres
+                else "SELECT request_id, tool_name, arguments_json, state_diff_json, agent_id, status, rejection_reason, approval_token, created_at FROM approval_requests WHERE user_id = ? AND status = 'PENDING' ORDER BY created_at DESC LIMIT 100",
                 (user_id,),
             )
             rows = cur.fetchall()
@@ -1146,9 +1149,10 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
             cur.execute(
-                f"UPDATE approval_requests SET status = {ph}, approval_token = {ph}, rejection_reason = {ph} WHERE user_id = {ph} AND request_id = {ph} AND status = 'PENDING'",
+                "UPDATE approval_requests SET status = %s, approval_token = %s, rejection_reason = %s WHERE user_id = %s AND request_id = %s AND status = 'PENDING'"
+                if self.is_postgres
+                else "UPDATE approval_requests SET status = ?, approval_token = ?, rejection_reason = ? WHERE user_id = ? AND request_id = ? AND status = 'PENDING'",
                 (status, approval_token, rejection_reason, user_id, request_id),
             )
             updated = cur.rowcount == 1
@@ -1238,9 +1242,10 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
             cur.execute(
-                f"SELECT id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, created_at FROM audit_log WHERE user_id = {ph} ORDER BY id ASC",
+                "SELECT id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, created_at FROM audit_log WHERE user_id = %s ORDER BY id ASC"
+                if self.is_postgres
+                else "SELECT id, event_type, tool_name, verdict, action, detail_json, prev_hash, entry_hash, created_at FROM audit_log WHERE user_id = ? ORDER BY id ASC",
                 (user_id,),
             )
             rows = cur.fetchall()
@@ -1283,8 +1288,12 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
-            cur.execute(f"SELECT config_json FROM policy_studio_configs WHERE user_id = {ph}", (user_id,))
+            cur.execute(
+                "SELECT config_json FROM policy_studio_configs WHERE user_id = %s"
+                if self.is_postgres
+                else "SELECT config_json FROM policy_studio_configs WHERE user_id = ?",
+                (user_id,),
+            )
             row = cur.fetchone()
             if not row or not row[0]:
                 return None
@@ -1390,10 +1399,16 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
-            cur.execute(f"DELETE FROM otp_records WHERE expires_at < {ph}", (now,))
             cur.execute(
-                f"SELECT phone_number, otp_hash, salt, expires_at, created_at, attempts, verified FROM otp_records WHERE user_id = {ph}",
+                "DELETE FROM otp_records WHERE expires_at < %s"
+                if self.is_postgres
+                else "DELETE FROM otp_records WHERE expires_at < ?",
+                (now,),
+            )
+            cur.execute(
+                "SELECT phone_number, otp_hash, salt, expires_at, created_at, attempts, verified FROM otp_records WHERE user_id = %s"
+                if self.is_postgres
+                else "SELECT phone_number, otp_hash, salt, expires_at, created_at, attempts, verified FROM otp_records WHERE user_id = ?",
                 (user_id,),
             )
             row = cur.fetchone()
@@ -1416,8 +1431,12 @@ class UserStore:
         conn = self._get_conn()
         try:
             cur = conn.cursor()
-            ph = "%s" if self.is_postgres else "?"
-            cur.execute(f"DELETE FROM otp_records WHERE user_id = {ph}", (user_id,))
+            cur.execute(
+                "DELETE FROM otp_records WHERE user_id = %s"
+                if self.is_postgres
+                else "DELETE FROM otp_records WHERE user_id = ?",
+                (user_id,),
+            )
             conn.commit()
         finally:
             conn.close()

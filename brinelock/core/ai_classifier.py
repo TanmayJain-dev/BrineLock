@@ -11,6 +11,8 @@ with a fast deterministic semantic analyzer fallback.
 from __future__ import annotations
 import json
 import os
+import re
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, asdict
 from typing import Any, Optional
@@ -145,8 +147,12 @@ class AIToolClassifier:
             f"Return JSON with keys: mode (one of AUTO_PERMIT, HOLD_QUEUE, REQUIRE_APPROVAL, STRICTLY_BLOCKED), "
             f"risk_tier (R0, R1, R2, or R3), category (short string), rationale (1 sentence)."
         )
+        url = "https://api.openai.com/v1/chat/completions"
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme != "https" or parsed.netloc != "api.openai.com":
+            raise ValueError(f"Unexpected OpenAI endpoint: {url!r}")
         req = urllib.request.Request(
-            "https://api.openai.com/v1/chat/completions",
+            url,
             data=json.dumps({
                 "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
                 "response_format": {"type": "json_object"},
@@ -156,7 +162,8 @@ class AIToolClassifier:
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        # Scheme=https and api.openai.com host validated above.
+        with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310
             data = json.loads(resp.read().decode("utf-8"))
         parsed = json.loads(data["choices"][0]["message"]["content"])
         mode = EnforcementMode(parsed["mode"])
@@ -177,8 +184,13 @@ class AIToolClassifier:
             f"Respond ONLY with JSON: {{\"mode\": \"AUTO_PERMIT|HOLD_QUEUE|REQUIRE_APPROVAL|STRICTLY_BLOCKED\", "
             f"\"risk_tier\": \"R0|R1|R2|R3\", \"category\": \"...\", \"rationale\": \"...\"}}"
         )
-        model = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+        model = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash").strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", model):
+            raise ValueError(f"Invalid GEMINI_MODEL identifier: {model!r}")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={urllib.parse.quote(api_key, safe='')}"
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme != "https" or parsed.netloc != "generativelanguage.googleapis.com":
+            raise ValueError(f"Unexpected Gemini endpoint: {url!r}")
         req = urllib.request.Request(
             url,
             data=json.dumps({
@@ -188,7 +200,8 @@ class AIToolClassifier:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        # Scheme=https, Gemini host, and model identifier validated above.
+        with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310
             data = json.loads(resp.read().decode("utf-8"))
         raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
         parsed = json.loads(raw_text)

@@ -136,7 +136,7 @@ def main():
 
     # dashboard
     dash_p = subparsers.add_parser("dashboard", help="Start the live real-time web dashboard console")
-    dash_p.add_argument("--host", default="0.0.0.0", help="Host interface (defaults to 0.0.0.0 for cloud)")
+    dash_p.add_argument("--host", default="127.0.0.1", help="Host interface (defaults to 127.0.0.1; set HOST=0.0.0.0 or --host 0.0.0.0 for cloud)")
     dash_p.add_argument("--port", type=int, default=8000, help="Port to listen on")
 
     # undo

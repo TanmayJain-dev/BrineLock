@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import tempfile
 import threading
 import time
 from typing import Callable, Optional
@@ -45,7 +46,7 @@ class PersistentRateLimiter:
         self.db_url = env_url if self.is_postgres else None
         if not self.is_postgres:
             default_path = (
-                "/tmp/brinelock_ratelimit.db"
+                os.path.join(tempfile.gettempdir(), "brinelock_ratelimit.db")
                 if (os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
                 else "brinelock_ratelimit.db"
             )

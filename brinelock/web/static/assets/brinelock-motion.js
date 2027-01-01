@@ -119,6 +119,32 @@
         });
       }
 
+      const revealVisible = () => {
+        const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+        document.querySelectorAll('[data-sc-curtain]').forEach((el) => {
+          if (el.classList.contains('is-revealed')) return;
+          const r = el.getBoundingClientRect();
+          if (r.top < vh * 0.96) el.classList.add('is-revealed');
+        });
+      };
+
+      const startCounter = (el) => {
+        if (!el.dataset.countTo || el.dataset.counted === '1') return;
+        el.dataset.counted = '1';
+        const target = parseFloat(el.dataset.countTo);
+        const decimals = parseInt(el.dataset.countDecimals || '0', 10);
+        const suffix = el.dataset.countSuffix || '';
+        const start = performance.now();
+        const dur = 750;
+        const step = (ts) => {
+          const t = Math.min(1, (ts - start) / dur);
+          const ease = 1 - Math.pow(1 - t, 3);
+          el.textContent = (t >= 1 ? target.toFixed(decimals) : (target * ease).toFixed(decimals)) + suffix;
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+
       // 3. Scroll Choreography (4-Act Z-Space Flythrough + Word-by-Word Manifesto)
       const updateScroll = () => {
         const scrollY = window.scrollY || window.pageYOffset || 0;
@@ -163,6 +189,8 @@
             words[i].classList.toggle('is-lit', i < litCount);
           }
         }
+
+        if (!reducedMotion) revealVisible();
       };
 
       window.addEventListener('scroll', updateScroll, { passive: true });
@@ -245,23 +273,10 @@
             if (!entry.isIntersecting) return;
             const el = entry.target;
             el.classList.add('is-revealed');
-            if (el.dataset.countTo) {
-              const target = parseFloat(el.dataset.countTo);
-              const decimals = parseInt(el.dataset.countDecimals || '0', 10);
-              const suffix = el.dataset.countSuffix || '';
-              const start = performance.now();
-              const dur = 750;
-              const step = (ts) => {
-                const t = Math.min(1, (ts - start) / dur);
-                const ease = 1 - Math.pow(1 - t, 3);
-                el.textContent = (target * ease).toFixed(decimals) + suffix;
-                if (t < 1) requestAnimationFrame(step);
-              };
-              requestAnimationFrame(step);
-            }
+            startCounter(el);
             io.unobserve(el);
           });
-        }, { threshold: 0.14 });
+        }, { threshold: 0.06 });
 
         document.querySelectorAll('[data-sc-curtain], [data-count-to]').forEach((el) => {
           if (el.hasAttribute('data-sc-curtain') && el.dataset.stagger) {

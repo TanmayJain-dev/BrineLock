@@ -7,10 +7,13 @@ inverse SQL statements for Class A rollbacks.
 """
 
 from __future__ import annotations
+import re
 import sqlite3
 import json
 from dataclasses import dataclass, asdict
 from typing import Any, Optional
+
+_SQL_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 @dataclass
@@ -42,6 +45,16 @@ class DatabaseShadow:
         conn.row_factory = sqlite3.Row
         return conn
 
+    @staticmethod
+    def _resolve_existing_table(cursor: sqlite3.Cursor, table_name: str) -> Optional[str]:
+        if not _SQL_IDENT_RE.fullmatch(table_name):
+            raise ValueError(f"Invalid SQLite table identifier: {table_name!r}")
+        row = cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?",
+            (table_name,),
+        ).fetchone()
+        return row[0] if row else None
+
     def preview_mutation(
         self,
         table_name: str,
@@ -54,16 +67,24 @@ class DatabaseShadow:
         Executes a dry-run mutation using an explicit SAVEPOINT and captures row diffs.
         Unconditionally rolls back before returning.
         """
+        if not _SQL_IDENT_RE.fullmatch(table_name):
+            raise ValueError(f"Invalid SQLite table identifier: {table_name!r}")
+        if not _SQL_IDENT_RE.fullmatch(pk_column):
+            raise ValueError(f"Invalid SQLite column identifier: {pk_column!r}")
+
         conn = self._get_connection()
         savepoint_name = "sentinel_dry_run_sp"
 
         try:
             # 1. Capture before state of table
             cursor = conn.cursor()
-            try:
-                cursor.execute(f"SELECT * FROM {table_name}")
+            resolved_before = self._resolve_existing_table(cursor, table_name)
+            if resolved_before is not None:
+                safe_before = resolved_before.replace('"', '""')
+                # Identifier validated by regex and sqlite_master allowlist above.
+                cursor.execute(f'SELECT * FROM "{safe_before}"')  # nosec B608
                 before_rows = [dict(row) for row in cursor.fetchall()]
-            except sqlite3.OperationalError:
+            else:
                 before_rows = []
 
             # 2. Begin savepoint
@@ -74,10 +95,13 @@ class DatabaseShadow:
             rows_affected = cursor.rowcount
 
             # 4. Capture after state
-            try:
-                cursor.execute(f"SELECT * FROM {table_name}")
+            resolved_after = self._resolve_existing_table(cursor, table_name)
+            if resolved_after is not None:
+                safe_after = resolved_after.replace('"', '""')
+                # Identifier validated by regex and sqlite_master allowlist above.
+                cursor.execute(f'SELECT * FROM "{safe_after}"')  # nosec B608
                 after_rows = [dict(row) for row in cursor.fetchall()]
-            except sqlite3.OperationalError:
+            else:
                 after_rows = []
 
             # 5. Compute inverse SQL

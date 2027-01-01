@@ -57,7 +57,7 @@ jobs:
 
       - name: Dependency audit (advisory)
         continue-on-error: true
-        run: pip-audit --strict --progress-spinner off
+        run: pip-audit --strict --skip-editable --progress-spinner off
 
   postgres-integration:
     runs-on: ubuntu-latest

@@ -66,6 +66,16 @@ class SqlProxySandbox:
         cmd_type = f"DDL_{first_word}" if is_ddl else first_word
         return cmd_type, table_name, is_ddl
 
+    @staticmethod
+    def _resolve_existing_table(cur: sqlite3.Cursor, table_name: str) -> Optional[str]:
+        if not table_name or table_name == "unknown" or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_name):
+            return None
+        row = cur.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?",
+            (table_name,),
+        ).fetchone()
+        return row[0] if row else None
+
     def preview_sql(self, query: str, params: tuple = ()) -> SqlProxyDiff:
         cmd_type, table_name, is_destructive = self.parse_command(query)
 
@@ -89,12 +99,12 @@ class SqlProxySandbox:
         try:
             # Capture before rows
             before_rows = []
-            if table_name != "unknown":
-                try:
-                    cur.execute(f"SELECT * FROM {table_name}")
-                    before_rows = [dict(r) for r in cur.fetchall()]
-                except sqlite3.OperationalError:
-                    pass
+            resolved_before = self._resolve_existing_table(cur, table_name)
+            if resolved_before is not None:
+                safe_before = resolved_before.replace('"', '""')
+                # Identifier validated by regex and sqlite_master allowlist above.
+                cur.execute(f'SELECT * FROM "{safe_before}"')  # nosec B608
+                before_rows = [dict(r) for r in cur.fetchall()]
 
             cur.execute(f"SAVEPOINT {savepoint}")
             cur.execute(query, params)
@@ -102,12 +112,12 @@ class SqlProxySandbox:
 
             # Capture after rows
             after_rows = []
-            if table_name != "unknown":
-                try:
-                    cur.execute(f"SELECT * FROM {table_name}")
-                    after_rows = [dict(r) for r in cur.fetchall()]
-                except sqlite3.OperationalError:
-                    pass
+            resolved_after = self._resolve_existing_table(cur, table_name)
+            if resolved_after is not None:
+                safe_after = resolved_after.replace('"', '""')
+                # Identifier validated by regex and sqlite_master allowlist above.
+                cur.execute(f'SELECT * FROM "{safe_after}"')  # nosec B608
+                after_rows = [dict(r) for r in cur.fetchall()]
 
             # Compute inverse SQL
             inverse_sql: list[str] = []
