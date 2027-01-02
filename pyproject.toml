@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brinelock"
-version = "1.5.0"
+version = "1.7.0"
 description = "BrineLock: Cryptographic Capability Envelope & Deterministic Rollback Gateway for AI Coding Agents"
 readme = "README.md"
 authors = [{ name = "Tanmay", email = "tanmay@brinelock.dev" }]
@@ -45,5 +45,6 @@ include = ["brinelock*", "brinelock_bench*"]
     "static/img/*",
     "static/assets/*",
     "static/assets/vendor/*",
+    "static/assets/cinema/*",
 ]
 

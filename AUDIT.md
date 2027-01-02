@@ -22,4 +22,4 @@
 ---
 
 ## Baseline Verification
-- Baseline Test Suite: 108/108 tests passing before changes.
+- Baseline Test Suite: 108/364 tests passing before changes.

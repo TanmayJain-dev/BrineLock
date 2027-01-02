@@ -776,3 +776,7 @@ main { position: relative; z-index: 10; }
   .bl-word { opacity: 1 !important; transform: none !important; }
   [data-sc-curtain] { opacity: 1 !important; clip-path: none !important; transform: none !important; transition: none !important; }
 }
+
+/* Consolidated dark scrollbar styling */
+html { color-scheme: dark; }
+.bl-terminal pre { scrollbar-width: thin; scrollbar-color: #3f3f46 #09090b; }

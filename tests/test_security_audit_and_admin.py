@@ -141,18 +141,28 @@ class TestSecurityAuditAndAdmin(unittest.TestCase):
         req_id = exec_res.json()["request_id"]
 
         # Attacker with different Telegram chat_id ("999999") attempts to approve victim's request
-        attack_res = self.client.post(
-            "/api/webhooks/telegram",
-            json={"message": {"chat": {"id": "999999"}, "text": f"/approve {req_id}"}},
-        )
-        self.assertEqual(attack_res.status_code, 403)
+        prev_tg_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET")
+        os.environ["TELEGRAM_WEBHOOK_SECRET"] = "test-tg-webhook-secret"
+        try:
+            attack_res = self.client.post(
+                "/api/webhooks/telegram",
+                json={"message": {"chat": {"id": "999999"}, "text": f"/approve {req_id}"}},
+                headers={"X-Telegram-Bot-Api-Secret-Token": "test-tg-webhook-secret"},
+            )
+            self.assertEqual(attack_res.status_code, 403)
 
-        # Legitimate owner ("111111") approves successfully
-        ok_res = self.client.post(
-            "/api/webhooks/telegram",
-            json={"message": {"chat": {"id": "111111"}, "text": f"/approve {req_id}"}},
-        )
-        self.assertEqual(ok_res.status_code, 200)
+            # Legitimate owner ("111111") approves successfully
+            ok_res = self.client.post(
+                "/api/webhooks/telegram",
+                json={"message": {"chat": {"id": "111111"}, "text": f"/approve {req_id}"}},
+                headers={"X-Telegram-Bot-Api-Secret-Token": "test-tg-webhook-secret"},
+            )
+            self.assertEqual(ok_res.status_code, 200)
+        finally:
+            if prev_tg_secret is None:
+                os.environ.pop("TELEGRAM_WEBHOOK_SECRET", None)
+            else:
+                os.environ["TELEGRAM_WEBHOOK_SECRET"] = prev_tg_secret
         self.assertEqual(ok_res.json()["status"], "approved")
 
     def test_cow_fs_and_vibe_path_traversal_blocked(self):

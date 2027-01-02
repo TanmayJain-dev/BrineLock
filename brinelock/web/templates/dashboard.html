@@ -38,6 +38,7 @@
   </script>
 
   <style>
+    html, body { color-scheme: dark; }
     :root {
       --bl-canvas: #09090B;
       --bl-panel: #121215;
@@ -489,7 +490,7 @@
                 <button type="button" onclick="fireLiveConsoleProbe('wire_cap')" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 font-mono text-rose-300 cursor-pointer">$250k Wire</button>
                 <button type="button" onclick="fireLiveConsoleProbe('ssrf_imds')" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 font-mono text-rose-300 cursor-pointer">SSRF IMDS</button>
               </div>
-              <span id="live-probe-status" class="font-mono text-[11px] text-zinc-400 truncate max-w-[240px]">Ready &middot; click any probe</span>
+              <span id="live-probe-status" class="font-mono text-[11px] text-zinc-400 truncate max-w-[340px]">Ready &middot; click any probe</span>
             </div>
 
             <div class="px-4 py-2 border-b border-[#27272A] flex flex-wrap items-center gap-3 text-xs text-zinc-400">
@@ -1111,6 +1112,7 @@
     }
 
     async function fetchPolicies() {
+      if (!isAuthenticated) return;
       try {
         const res = await fetch('/api/policies');
         const data = await res.json();
@@ -1784,6 +1786,7 @@
     }
 
     async function logoutUser() {
+      if (_sseSource) { _sseSource.close(); _sseSource = null; }
       await fetch('/api/auth/logout', { method: 'POST' });
       window.location.href = '/';
     }
@@ -2052,12 +2055,15 @@
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        updateLatencySparkline(data.latency_us || 165);
+        const rawUs = Number(data.latency_us || 165);
+        const fmtLat = rawUs >= 1000 ? `${(rawUs / 1000).toFixed(2)}ms` : `${Math.round(rawUs)}&micro;s`;
+        updateLatencySparkline(rawUs);
+        if (typeof markQuickstartStep === 'function') markQuickstartStep(2);
         const blocked = data.verdict !== 'UNSAT' || kind === 'ssrf_imds';
         if (statusEl) {
           statusEl.innerHTML = blocked
-            ? `<span class="text-rose-400 font-semibold">BLOCKED</span> &middot; ${escapeHtml(reqBody.tool_name)} (${data.latency_us || 165}&micro;s)`
-            : `<span class="text-emerald-400 font-semibold">PROVEN SAFE</span> &middot; ${escapeHtml(reqBody.tool_name)} (${data.latency_us || 140}&micro;s)`;
+            ? `<span class="text-rose-400 font-semibold">BLOCKED</span> &middot; ${escapeHtml(reqBody.tool_name)} (${fmtLat})`
+            : `<span class="text-emerald-400 font-semibold">PROVEN SAFE</span> &middot; ${escapeHtml(reqBody.tool_name)} (${fmtLat})`;
         }
         showToast(blocked ? `Intercepted ${reqBody.tool_name} pre-execution` : `Verified ${reqBody.tool_name} safe`, blocked ? 'warning' : 'success');
         if (data.telemetry) renderPCRETelemetry(data.telemetry);
@@ -2296,7 +2302,61 @@
     loadNotificationStatus();
     fetchPolicies();
     fetchStatus();
-    setInterval(fetchStatus, 4000);
+
+    // Visibility-aware polling (pauses when tab is hidden; resumes & refreshes immediately on return)
+    setInterval(() => {
+      if (!document.hidden) fetchStatus();
+    }, 4000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        fetchStatus();
+        if (isAuthenticated && !_sseSource) connectLiveEventStream();
+      }
+    });
+
+    // Connect real-time SSE stream once authentication resolves
+    setTimeout(() => { if (isAuthenticated) { connectLiveEventStream(); fetchPolicies(); } }, 600);
+
+    // Centralized WCAG 2.2 AA Modal Focus Trap & Focus Restoration for all [aria-modal="true"] dialogs
+    (function initAccessibleModals() {
+      let activeModal = null;
+      let previousFocus = null;
+      const focusableSel = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+      document.querySelectorAll('[aria-modal="true"]').forEach((modal) => {
+        const obs = new MutationObserver(() => {
+          const isOpen = !modal.classList.contains('hidden');
+          if (isOpen && activeModal !== modal) {
+            previousFocus = document.activeElement;
+            activeModal = modal;
+            const first = modal.querySelector(focusableSel);
+            if (first) setTimeout(() => first.focus(), 10);
+          } else if (!isOpen && activeModal === modal) {
+            activeModal = null;
+            if (previousFocus && typeof previousFocus.focus === 'function') {
+              previousFocus.focus();
+            }
+            previousFocus = null;
+          }
+        });
+        obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!activeModal || e.key !== 'Tab') return;
+        const nodes = Array.from(activeModal.querySelectorAll(focusableSel)).filter((el) => el.offsetParent !== null);
+        if (!nodes.length) return;
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      });
+    })();
   </script>
 </body>
 </html>

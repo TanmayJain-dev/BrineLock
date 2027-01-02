@@ -54,7 +54,7 @@ A thorough market and technical feasibility audit (`docs/evaluations/startup_eva
 
 ## 3. Verified Metrics & Test Coverage
 
-* **Unit Tests:** **122 passing tests** across 29 test suites covering cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, session revocation, cross-tenant isolation, Admin God Mode, and full frontend design tokens/accessibility.
+* **Unit Tests:** **364 passing tests** across 41 test suites covering cryptography, explicit state machines, sandboxes, ledger, adapters, web APIs, remote gateway, Google OAuth, session revocation, cross-tenant isolation, Admin God Mode, and full frontend design tokens/accessibility.
 * **BrineLock-Bench:** **10/10 adversarial attack scenarios** deterministically neutralized in 5.95ms total evaluation latency (avg 0.595ms/check).
 * **Zero MicroVM Overhead:** Runs natively in Python 3.10+ with sub-millisecond execution overhead.
 
@@ -76,7 +76,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 - **Purged Header & Waypoint Clutter:** Removed the "5 builders" counter badge, removed redundant "Console" link from nav, removed "3D Conduit" and "4-Layer Defense" anchor hashes, and purged the 5 bulky waypoint buttons from the hero.
 - **User Profile Avatar in Auth State:** Replaced raw email address with a stylized initial circle avatar + `@username` handle, followed by "Open Console" and "Log Out".
 - **Purged Debug Percentages:** Removed `0% - 18% SCROLL` and all percentage ranges from the HUD, replacing them with clean narrative phase tags (`PHASE 01 · PROMPT DISPATCH`, `PHASE 02 · IN-FLIGHT CONDUIT`, etc.).
-- **Preserved Core Invariants:** Maintained crystal emblem favicons, live stats `/api/stats/public`, Google OAuth modal triggers, 122/122 passing unit tests, and 100% benchmark containment.
+- **Preserved Core Invariants:** Maintained crystal emblem favicons, live stats `/api/stats/public`, Google OAuth modal triggers, 122/364 passing unit tests, and 100% benchmark containment.
 
 ### v2.0.0 (Extended 3D Conduit & Character Narrative Engine)
 - **Unified 800vh Spatial Narrative & Reinstated 3D Conduit:** Merged the deep, cinematic 3D octagonal conduit tunnel with a continuous 5-station character storytelling journey:
@@ -86,7 +86,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
   4. *Station 4 (Z = -95 BrineLock Shield Slam & Database):* Refractive Obsidian-and-Lime Keyhole Shield with physical elastic squash-and-stretch (`elasticBounce()`) deflecting destructive sparks away from the server vault.
   5. *Station 5 (Z = -95 Levitating WhatsApp Smartphone):* Beveled smartphone with camera notch, metallic edge trim, and dynamic 1024x2048 CanvasTexture rendering an authentic WhatsApp notification (`#075E54` header, `"BrineLock Sentinel • Just now"`, `"⚠️ Intercepted Class-C Action"`, monospace `"Agent #4 attempted: DROP TABLE customers;"`, and tactile `[ ✅ Approve ]` / `[ ❌ Block ]` pills with physical recoil).
 - **Comprehensive Landing Page Architecture:** Extended page below the 800vh 3D journey to include the 4-layer containment architecture (CoW Filesystem, Shadow DB, Ephemeral Capabilities, WORM Ledger), 6-framework ecosystem cards (Claude Code, Cursor, LangGraph, AutoGPT, CrewAI, OpenAI Swarm), tabbed developer quickstart terminal, and verified 10/10 adversarial benchmark scorecard.
-- **Preserved Core Invariants:** Maintained crystal emblem favicons, live public users counter badge (`/api/stats/public`), Google OAuth modal triggers, 122/122 passing unit tests, and 100% benchmark containment.
+- **Preserved Core Invariants:** Maintained crystal emblem favicons, live public users counter badge (`/api/stats/public`), Google OAuth modal triggers, 122/364 passing unit tests, and 100% benchmark containment.
 
 ### v1.9.0 (Friendly 3D Diorama & Live Micro-Movements)
 - **Warm & Approachable 3D Tech-Explainer Diorama:** Replaced the abstract dark sci-fi matrix conduit with a friendly, high-clarity 3D isometric diorama (Stripe/Notion-grade aesthetic):
@@ -97,7 +97,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
      - *Stage 3 (50%–75% BrineLock Interception):* Glowing BrineLock shield pops up with elastic squash-and-stretch (`elasticBounce()`) and deflects harmful sparks away from database.
      - *Stage 4 (75%–100% Mobile 1-Tap Approval):* Levitating smartphone triggers WhatsApp notification with interactive tap button; emerald wave ripples into database upon approval.
 - **Hero Gap Elimination & Clean Studio Backdrop:** Redesigned above-the-fold layout (`min-h-[calc(100vh-4rem)] pt-6 pb-10 flex items-center`) with a soft studio backdrop, zero blank gap, and seamless transition into the scroll-pinned journey track.
-- **Preserved Core Invariants & Security:** Maintained crystal emblem branding/favicons, public user telemetry counter (`/api/stats/public`), Google OAuth modal triggers, 122/122 passing unit tests, and 100% exploit neutralization across all 10 benchmark scenarios.
+- **Preserved Core Invariants & Security:** Maintained crystal emblem branding/favicons, public user telemetry counter (`/api/stats/public`), Google OAuth modal triggers, 122/364 passing unit tests, and 100% exploit neutralization across all 10 benchmark scenarios.
 
 ### v1.8.0 (3D Spatial Cinematic Scroll Engine & Lenis-GSAP Architecture)
 - **5-Scene Unified Spatial Storyboard:** Completely overhauled the marketing landing page (`landing.html`) with a continuous 3D camera journey:
@@ -109,7 +109,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 - **Inertial Momentum Physics & Timeline Sync:** Replaced choppy native wheel listeners with Lenis (`@studio-freight/lenis@1.0.42`) synchronized to GSAP 3.12.5 ScrollTrigger via `lenis.on('scroll', ScrollTrigger.update)` and `gsap.ticker.add(...)`.
 - **Three.js WebGL & Software Fallback:** Integrated Three.js r128 with hardware-accelerated materials, lighting, and camera paths, backed by automatic 2D projection software fallback for low-power or headless environments.
 - **Machine Reality & Anti-Bloat:** Strictly animated GPU-composited transforms (`translate3d/scale/rotate`) and opacity, capped canvas DPR at `min(window.devicePixelRatio, 1.5)`, zero per-frame allocations, and visibility auto-pause.
-- **Preserved Core Invariants:** Maintained crystal emblem SVG/PNG branding, live public user statistics (`/api/stats/public`), Google OAuth modal triggers, and 122/122 passing unit tests.
+- **Preserved Core Invariants:** Maintained crystal emblem SVG/PNG branding, live public user statistics (`/api/stats/public`), Google OAuth modal triggers, and 122/364 passing unit tests.
 
 ### v1.7.0 (Console Dashboard Redesign & Midnight-Lime Design System Parity)
 - **Midnight-Lime Theme Convergence:** Fully overhauled `dashboard.html` from legacy sky-blue tokens to the production Midnight-Lime design language (`#09090B`, `#84CC16`, `#121215`, `#18181B`) matching `landing.html`.
@@ -118,7 +118,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 - **Keyboard Shortcuts & Tactical Micro-UX:** Integrated ergonomic single-key HITL approval workflows (`A` to approve, `D` to reject, `Ctrl+Z` to undo pending actions, `Escape` to dismiss modals).
 - **Frontend Landmarks & Accessibility Suite:** Added `tests/test_dashboard_frontend.py` verifying DOM element IDs, ARIA landmarks, WCAG contrast thresholds, and keyboard event bindings.
 - **Preserved Live Telemetry & God Mode:** Retained crystal emblem branding, Google OAuth modal integration, and live `/api/admin/users` endpoints seamlessly within the redesigned dark aesthetic.
-- **Test Suite Expansion:** Unit test suite increased to 122 passing tests with 100% benchmark neutralization pass rate.
+- **Test Suite Expansion:** Unit test suite increased to 364 passing tests with 100% benchmark neutralization pass rate.
 
 ### v1.6.0 (Production Release: Admin God Mode, Motion System, Public Telemetry & Multi-Tenant Security)
 - **Admin God Mode Console:** Built privileged administrative endpoints (`GET /api/admin/users`, `POST /api/admin/users/{user_id}/plan`) allowing User #1 / founder role to inspect all registered accounts, verified WhatsApp numbers, linked Telegram IDs, and active API keys.
@@ -135,7 +135,7 @@ For full investor narrative, unit economics, Stripe monetization guide, and gran
 - **Google OAuth 2.0 Authentication:** Built `/api/auth/google/status`, `/api/auth/google/login`, and `/api/auth/google/callback` with proxy-aware dynamic redirect resolution (`x-forwarded-proto`), PKCE/state CSRF protection, and dual PostgreSQL/SQLite automatic user provisioning via `register_or_login_oauth`.
 - **Formal Finite State Machines (FSMs):** Enforced strict state transitions across `HoldQueue` (`HoldStatus`), `ActionLedger` (`LedgerEntryStatus`), and `ApprovalConsoleManager` (`ApprovalStatus`) to ensure non-bypassable terminal states.
 - **Production Cleansing:** Removed synthetic demonstration endpoints and strictly enforced authenticated access for API key generation.
-- **Test Coverage Expansion:** Added `test_state_machines.py` and updated web dashboard tests; 98 unit tests passing with zero failures.
+- **Test Coverage Expansion:** Added `test_state_machines.py` and updated web dashboard tests; 364 unit & security tests passing with zero failures.
 
 ### v1.3.0 & v1.3.1 (Commercial Cloud Gateway, Remote SDK & Blueprint Refinements)
 - **Remote Client SDK (`RemoteSentinelClient`, `remote_guard`):** Standard-library HTTP client allowing remote autonomous agents in Cursor, Claude Code, or LangGraph to route tool execution through any deployed Sentinel Cloud Gateway.

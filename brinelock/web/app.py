@@ -334,6 +334,13 @@ def create_app(session: Optional[VibeSession] = None):
                 return u
         return None
 
+    def require_user(request: Request) -> UserAccount:
+        """Resolve an authenticated tenant or reject the request; never use shared defaults."""
+        user = resolve_user_from_req(request)
+        if user is None:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        return user
+
     # =========================================================================
     # 1. Marketing & Front-End Pages
     # =========================================================================
@@ -793,8 +800,8 @@ def create_app(session: Optional[VibeSession] = None):
     # =========================================================================
     @app.get("/api/policies")
     def get_policies(request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         return {
             "active_profile": sess.policy_studio.active_profile.to_dict(),
             "available_profiles": sess.policy_studio.list_profiles(),
@@ -802,8 +809,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/policies/switch")
     def switch_policy_profile(payload: SwitchProfilePayload, request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         try:
             profile = sess.policy_studio.switch_profile(payload.profile_id)
             if user:
@@ -814,8 +821,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/policies/create")
     def create_policy_profile(payload: CreateProfilePayload, request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         try:
             profile = sess.policy_studio.create_profile(
                 profile_id=payload.profile_id,
@@ -834,8 +841,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.delete("/api/policies/{profile_id}")
     def delete_policy_profile(profile_id: str, request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         try:
             sess.policy_studio.delete_profile(profile_id)
             if user:
@@ -846,8 +853,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/policies/update-rule")
     def update_policy_rule(payload: UpdateRulePayload, request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         try:
             mode_enum = EnforcementMode(payload.mode)
             rule = sess.policy_studio.update_rule(
@@ -869,8 +876,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.delete("/api/policies/rule/{tool_name}")
     def delete_policy_rule(tool_name: str, request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         try:
             sess.policy_studio.delete_rule(tool_name)
             if user:
@@ -1049,10 +1056,11 @@ def create_app(session: Optional[VibeSession] = None):
     @app.post("/api/webhooks/telegram")
     async def telegram_webhook(request: Request):
         tg_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
-        if tg_secret:
-            hdr_tok = (request.headers.get("X-Telegram-Bot-Api-Secret-Token") or "").strip()
-            if not hdr_tok or not secrets.compare_digest(tg_secret, hdr_tok):
-                raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret token")
+        if not tg_secret:
+            raise HTTPException(status_code=503, detail="Telegram webhook is not configured.")
+        hdr_tok = (request.headers.get("X-Telegram-Bot-Api-Secret-Token") or "").strip()
+        if not hdr_tok or not secrets.compare_digest(tg_secret, hdr_tok):
+            raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret token")
 
         body = await request.json()
 
@@ -1127,12 +1135,13 @@ def create_app(session: Optional[VibeSession] = None):
     @app.post("/api/webhooks/whatsapp")
     async def whatsapp_webhook(request: Request):
         wa_app_secret = os.environ.get("WHATSAPP_APP_SECRET", "").strip()
+        if not wa_app_secret:
+            raise HTTPException(status_code=503, detail="WhatsApp webhook is not configured.")
         raw_body = await request.body()
-        if wa_app_secret:
-            sig_hdr = (request.headers.get("X-Hub-Signature-256") or "").strip()
-            expected_sig = "sha256=" + hmac.new(wa_app_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-            if not sig_hdr or not secrets.compare_digest(sig_hdr, expected_sig):
-                raise HTTPException(status_code=403, detail="Invalid WhatsApp webhook signature")
+        sig_hdr = (request.headers.get("X-Hub-Signature-256") or "").strip()
+        expected_sig = "sha256=" + hmac.new(wa_app_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+        if not sig_hdr or not secrets.compare_digest(sig_hdr, expected_sig):
+            raise HTTPException(status_code=403, detail="Invalid WhatsApp webhook signature")
 
         ctype = request.headers.get("content-type", "")
         sender = ""
@@ -1215,12 +1224,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/approve/{request_id}")
     def approve(request_id: str, request: Request):
-        user = resolve_user_from_req(request)
-        if user:
-            sess, app_mgr = get_or_create_user_session(user.id)
-        else:
-            sess = default_session
-            app_mgr = default_approval_mgr
+        user = require_user(request)
+        sess, app_mgr = get_or_create_user_session(user.id)
 
         token = None
         if app_mgr.get_request(request_id) is not None:
@@ -1251,12 +1256,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/reject/{request_id}")
     def reject(request_id: str, request: Request):
-        user = resolve_user_from_req(request)
-        if user:
-            sess, app_mgr = get_or_create_user_session(user.id)
-        else:
-            sess = default_session
-            app_mgr = default_approval_mgr
+        user = require_user(request)
+        sess, app_mgr = get_or_create_user_session(user.id)
 
         ok = False
         tool_name = "unknown"
@@ -1278,8 +1279,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/undo")
     def undo_last_action(request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         rolled_back = sess.undo(steps=1)
         return {
             "status": "rolled_back",
@@ -1290,8 +1291,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.get("/api/held")
     def list_held(request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         held_items = sess.list_held()
         return {
             "held_count": len(held_items),
@@ -1300,8 +1301,8 @@ def create_app(session: Optional[VibeSession] = None):
 
     @app.post("/api/cancel-held/{hold_id}")
     def cancel_held(hold_id: str, request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
         ok = sess.cancel_held(hold_id)
         if not ok:
             raise HTTPException(status_code=400, detail="Unable to cancel held action")
@@ -1404,6 +1405,17 @@ def create_app(session: Optional[VibeSession] = None):
         out = result.to_dict()
         out["queued_request_id"] = queued_request_id
         out["telemetry"] = verifier.telemetry()
+        if user is not None:
+            sse_broker.publish(
+                user.id,
+                "pcre_verdict",
+                {
+                    "tool_name": payload.tool_name,
+                    "verdict": out.get("verdict"),
+                    "enforcement_action": out.get("enforcement_action"),
+                    "latency_us": out.get("latency_us"),
+                },
+            )
         return out
 
     # =========================================================================
@@ -1411,8 +1423,8 @@ def create_app(session: Optional[VibeSession] = None):
     # =========================================================================
     @app.get("/v1/agent/manifest")
     def get_agent_manifest(request: Request):
-        user = resolve_user_from_req(request)
-        sess = get_or_create_user_session(user.id)[0] if user else default_session
+        user = require_user(request)
+        sess = get_or_create_user_session(user.id)[0]
 
         base_url = str(request.base_url).rstrip("/")
         proto = request.headers.get("x-forwarded-proto")
@@ -1689,7 +1701,7 @@ def create_app(session: Optional[VibeSession] = None):
     app.include_router(
         build_stream_router(
             broker=sse_broker,
-            get_current_user=get_current_user,
+            get_current_user=resolve_user_from_req,
             rate_limiter_backend=_rl_backend,
         )
     )

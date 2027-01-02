@@ -16,6 +16,7 @@
   <style>
     a:focus-visible { outline: 2px solid #84CC16; outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } * { transition: none !important; } }
+    html { color-scheme: dark; }
     body {
       font-family: 'Inter', sans-serif;
       background-color: #09090B;
@@ -96,7 +97,7 @@
           <span class="text-lime-400 font-mono text-base">03.</span> User Accounts & API Key Security
         </h2>
         <p class="mb-3">
-          You are responsible for safeguarding your login credentials (passwords or Google OAuth tokens) and any API keys minted under your account (`brinelock_live_...`).
+          You are responsible for safeguarding your login credentials (passwords or Google OAuth tokens) and any API keys minted under your account (<code class="font-mono text-xs text-lime-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">brinelock_live_...</code>).
         </p>
         <ul class="list-disc list-inside space-y-1.5 text-zinc-300 pl-2">
           <li>You must immediately notify us at <a href="mailto:jainptanmay@gmail.com" class="text-lime-400">jainptanmay@gmail.com</a> if you suspect any unauthorized access to your account or API keys.</li>
@@ -177,7 +178,7 @@
   </main>
 
   <!-- Footer -->
-  <footer class="border-t border-zinc-800/80 bg-[#05070d] py-8 text-xs text-zinc-500">
+  <footer class="border-t border-zinc-800/80 bg-[#09090B] py-8 text-xs text-zinc-500">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div class="flex items-center gap-2">
         <img src="/static/img/logo-120x120.png" alt="BrineLock" class="w-5 h-5 rounded">

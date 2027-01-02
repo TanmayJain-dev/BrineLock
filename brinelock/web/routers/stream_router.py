@@ -1,7 +1,8 @@
 """Modular FastAPI router for BrineLock v1.7 SSE telemetry and capability introspection."""
-from __future__ import annotations
+from typing import Callable
 
-from typing import Callable, Optional
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from brinelock.web.sse_stream import EventStreamBroker
 
@@ -12,9 +13,6 @@ def build_stream_router(
     rate_limiter_backend: str = "sqlite_wal",
 ):
     """Build a FastAPI APIRouter for /api/stream/events and /api/v1.7/capabilities."""
-    from fastapi import APIRouter, Request
-    from fastapi.responses import JSONResponse, StreamingResponse
-
     router = APIRouter(tags=["brinelock-v1.7-stream"])
 
     @router.get("/api/stream/events")

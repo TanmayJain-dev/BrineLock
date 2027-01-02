@@ -100,7 +100,7 @@ if state["hitl_interrupted"]:
 ## 🧪 Testing & Verification
 
 ```bash
-# Run all 98 unit tests across crypto, state machines, shadow sandboxes, and web APIs
+# Run all 364 unit and security regression tests across crypto, state machines, shadow sandboxes, and web APIs
 python3 -m unittest discover tests
 
 # Run the 10-exploit adversarial attack benchmark
