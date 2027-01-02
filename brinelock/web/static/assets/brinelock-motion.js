@@ -2,7 +2,7 @@
  * BrineLock Spatial 3D Live-UI Flythrough & Cursor Physics Engine (brinelock-motion.js)
  * - Dual-spring physics cursor (inner dot + damped outer ring + magnetic hover snap)
  * - Live 3D tilt & specular cursor spotlight (--mx, --my, --tilt-x, --tilt-y)
- * - 4-Act Z-Axis Spatial Chamber Flythrough synced to smooth scroll (Lenis)
+ * - 4-Act Z-Axis Spatial Chamber Flythrough synced to native scrolling
  * - Apple-style word-by-word scroll manifesto + clip-path curtain reveals + counter roll-ups
  * - Feather-light ambient bokeh dust canvas
  */
@@ -29,7 +29,6 @@
 
       const state = {
         rafId: null,
-        lenis: null,
         listeners: [],
         activeAct: -1,
         mouseX: window.innerWidth * 0.5,
@@ -44,21 +43,7 @@
       };
       this._state = state;
 
-      // 1. Lenis Smooth Scroll on desktop fine pointer
-      if (!reducedMotion && isFinePointer && typeof global.Lenis === 'function') {
-        try {
-          state.lenis = new global.Lenis({
-            duration: 1.38,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            smoothWheel: true,
-            wheelMultiplier: 0.55
-          });
-        } catch (e) {
-          state.lenis = null;
-        }
-      }
-
-      // 2. Dual-Spring Physics Cursor + Specular Spotlight + 3D Chamber Tilt
+      // 1. Dual-Spring Physics Cursor + Specular Spotlight + 3D Chamber Tilt
       const dotEl = document.getElementById('bl-cursor-dot');
       const ringEl = document.getElementById('bl-cursor-ring');
 
@@ -145,7 +130,7 @@
         requestAnimationFrame(step);
       };
 
-      // 3. Scroll Choreography (4-Act Z-Space Flythrough + Word-by-Word Manifesto)
+      // 2. Scroll Choreography (4-Act Z-Space Flythrough + Word-by-Word Manifesto)
       const updateScroll = () => {
         const scrollY = window.scrollY || window.pageYOffset || 0;
         const maxDoc = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -196,7 +181,7 @@
       window.addEventListener('scroll', updateScroll, { passive: true });
       state.listeners.push(() => window.removeEventListener('scroll', updateScroll));
 
-      // 4. Ambient Optical Dust Canvas
+      // 3. Ambient Optical Dust Canvas
       let ctx = null;
       let particles = [];
       const setupDust = () => {
@@ -221,9 +206,8 @@
       window.addEventListener('resize', setupDust, { passive: true });
       state.listeners.push(() => window.removeEventListener('resize', setupDust));
 
-      // 5. RAF Loop: Spring Physics Cursor + Ambient Dust + Lenis
-      const tick = (now) => {
-        if (state.lenis) state.lenis.raf(now);
+      // 4. RAF Loop: Spring Physics Cursor + Ambient Dust
+      const tick = () => {
         state.stageP += (state.targetStageP - state.stageP) * 0.065;
         if (corridorRig && !reducedMotion) {
           const scale = 1.01 + state.stageP * 0.095;
@@ -266,7 +250,7 @@
         if (!reducedMotion) state.rafId = window.requestAnimationFrame(tick);
       };
 
-      // 6. Clip-Path Curtain Reveals + Smooth Counter Roll-Up
+      // 5. Clip-Path Curtain Reveals + Smooth Counter Roll-Up
       if ('IntersectionObserver' in window && !reducedMotion) {
         const io = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
@@ -296,7 +280,6 @@
       const s = this._state;
       if (!s) return;
       if (s.rafId) window.cancelAnimationFrame(s.rafId);
-      if (s.lenis && typeof s.lenis.destroy === 'function') s.lenis.destroy();
       s.listeners.forEach((fn) => { try { fn(); } catch (e) {} });
       this._state = null;
     }
